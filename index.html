@@ -951,7 +951,7 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 7 (COMPLETE): 3 रंगीन बॉक्स + सर्च QR कैमरा + प्रोफ़ाइल क्लीनअप === -->
+<!-- === ADD-ON 7 (SMART MATCH): 3 रंगीन बॉक्स + सटीक बैटरी-से-प्रोफ़ाइल स्कैनर === -->
 <style>
   #inProfileScanBtn { display: none !important; }
   #mlsColorStatsGrid {
@@ -1017,14 +1017,24 @@
     document.getElementById("mlsBigAlert").style.display = "flex";
   }
 
+  function splitCodes(val) {
+    if (!val) return new Array();
+    if (Array.isArray(val)) return val.map(function(x) { return String(x).trim().toUpperCase(); });
+    return String(val).split(/[\s,;|]+/).map(function(x) { return x.trim().toUpperCase(); }).filter(Boolean);
+  }
+
   function findOwner(code) {
     var c = String(code || "").trim().toUpperCase();
     if (!c || typeof STATE === "undefined") return null;
     var all = (STATE.dailyList || new Array()).concat(STATE.marketHistoryList || new Array());
     for (var i = 0; i < all.length; i++) {
-      var p = all[i].pending || new Array();
-      for (var j = 0; j < p.length; j++) {
-        if (String(p[j]).trim().toUpperCase() === c) return all[i];
+      var item = all[i];
+      var pendArr = splitCodes(item.pending);
+      if (pendArr.indexOf(c) !== -1) return item;
+      var issArr = splitCodes(item.issued);
+      var retArr = splitCodes(item.returned);
+      if (issArr.indexOf(c) !== -1 && retArr.indexOf(c) === -1 && Number(item.pendingCount || 0) > 0) {
+        return item;
       }
     }
     return null;
@@ -1120,6 +1130,7 @@
   }, 400);
 })();
 </script>
+
 
 </body>
 </html>
