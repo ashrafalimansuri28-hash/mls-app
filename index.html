@@ -951,21 +951,25 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 6: 3 रंगीन स्टैट्स बॉक्स + AppSheet QR सर्च बटन + ऑटो-लोड कैमरा === -->
+<!-- === ADD-ON 6 (FINAL): फुल-विड्थ 3 स्टैट्स बॉक्स + वन-क्लिक लाइव कैमरा स्कैनर === -->
 <style>
   #mlsColorStatsGrid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin: 6px 0 10px 0;
-    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    margin: 8px 0 10px 0 !important;
+    width: 100% !important;
+    flex-basis: 100% !important;
+    order: 5 !important;
   }
   .mls-stat-box {
     border-radius: 12px;
-    padding: 10px 6px;
+    padding: 10px 4px;
     text-align: center;
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    width: 100%;
+    box-sizing: border-box;
   }
   .mls-stat-box .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
   .mls-stat-box .lbl { font-size: 11px; font-weight: 700; margin-top: 4px; opacity: 0.95; }
@@ -1022,6 +1026,17 @@
     position: fixed; inset: 0; background: #0f172a; z-index: 999990;
     display: none; flex-direction: column; padding: 14px;
   }
+  #mlsNativeVideoWrap {
+    position: relative; width: 100%; max-width: 400px; margin: auto;
+    border-radius: 14px; overflow: hidden; border: 2px solid #3b82f6; background: #000;
+  }
+  #mlsNativeVideo {
+    width: 100%; height: 300px; object-fit: cover; display: block;
+  }
+  .mls-scan-line {
+    position: absolute; left: 12%; right: 12%; top: 50%; height: 3px;
+    background: #22c55e; box-shadow: 0 0 12px #22c55e;
+  }
 </style>
 
 <div id="mlsBigAlert">
@@ -1037,25 +1052,18 @@
     <div style="color:#60a5fa;font-size:16px;font-weight:800;">📷 बैटरी स्कैन करें (प्रोफ़ाइल खुलेगी)</div>
     <button onclick="closeProfileScanner()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;">✖ बंद करें</button>
   </div>
-  <div id="mlsProfileQrReader" style="width:100%;max-width:420px;margin:auto;border-radius:12px;overflow:hidden;background:#000;min-height:260px;"></div>
+  <div id="mlsNativeVideoWrap">
+    <video id="mlsNativeVideo" playsinline autoplay muted></video>
+    <div class="mls-scan-line"></div>
+  </div>
   <div id="mlsScanStatusTxt" style="text-align:center;color:#fbbf24;margin-top:12px;font-size:14px;font-weight:700;">कैमरा चालू हो रहा है...</div>
 </div>
 
 <script>
 (function() {
   var globalIss = 0, globalPend = 0, globalRet = 0;
-  var profileScannerInst = null;
-
-  function ensureQrLib(callback) {
-    if (typeof Html5Qrcode !== "undefined") { callback(); return; }
-    var sc = document.createElement("script");
-    sc.src = "https://unpkg.com";
-    sc.onload = callback;
-    sc.onerror = function() {
-      showMlsRedAlert("⚠️ इंटरनेट त्रुटि", "स्कैनर लाइब्रेरी लोड नहीं हो सकी। कृपया इंटरनेट जांचें।");
-    };
-    document.head.appendChild(sc);
-  }
+  var camStream = null;
+  var scanTimer = null;
 
   window.showMlsRedAlert = function(title, htmlMsg) {
     document.getElementById("mlsAlertTitle").innerText = title;
@@ -1077,6 +1085,90 @@
     return null;
   }
 
+  function handleDetectedCode(rawCode) {
+    var code = String(rawCode || "").trim().toUpperCase();
+    if (!code) return;
+    closeProfileScanner();
+    var owner = findPendingOwner(code);
+    if (owner && typeof openEntryDetail === "function") {
+      openEntryDetail(owner);
+    } else {
+      showMlsRedAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <span style='color:#fbbf24;font-size:20px;'>" + code + "</span> अभी किसी भी ग्राहक के पास बाकी नहीं है।");
+    }
+  }
+
+  // 1. एक क्लिक में तुरंत फ़ोन का असली कैमरा खोलना (Zero External Delay)
+  window.openProfileScanner = function() {
+    var modal = document.getElementById("mlsProfileScanModal");
+    var video = document.getElementById("mlsNativeVideo");
+    var st = document.getElementById("mlsScanStatusTxt");
+    modal.style.display = "flex";
+    st.innerText = "⏳ कैमरा चालू हो रहा है...";
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      closeProfileScanner();
+      showMlsRedAlert("⚠️ कैमरा समर्थित नहीं है", "कृपया Chrome ब्राउज़र का उपयोग करें।");
+      return;
+    }
+
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    }).then(function(stream) {
+      camStream = stream;
+      video.srcObject = stream;
+      video.play();
+      st.innerText = "✅ बैटरी के QR कोड पर कैमरा ले जाएं—स्कैन होते ही प्रोफ़ाइल खुलेगी";
+
+      // Android Chrome का इन-बिल्ट तेज़ BarcodeDetector इस्तेमाल करें
+      if ("BarcodeDetector" in window) {
+        var detector = new BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13"] });
+        scanTimer = setInterval(function() {
+          if (video.readyState === video.HAVE_ENOUGH_DATA) {
+            detector.detect(video).then(function(codes) {
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                handleDetectedCode(codes[0].rawValue);
+              }
+            }).catch(function() {});
+          }
+        }, 250);
+      } else {
+        // फ़ॉलबैक: यदि पुराना फोन है तो jsQR लोड करें
+        var sc = document.createElement("script");
+        sc.src = "https://jsdelivr.net";
+        sc.onload = function() {
+          var cvs = document.createElement("canvas");
+          var ctx = cvs.getContext("2d");
+          scanTimer = setInterval(function() {
+            if (video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR !== "undefined") {
+              cvs.width = video.videoWidth;
+              cvs.height = video.videoHeight;
+              ctx.drawImage(video, 0, 0, cvs.width, cvs.height);
+              var imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+              var qr = jsQR(imgData.data, imgData.width, imgData.height);
+              if (qr && qr.data) handleDetectedCode(qr.data);
+            }
+          }, 250);
+        };
+        document.head.appendChild(sc);
+      }
+    }).catch(function() {
+      closeProfileScanner();
+      showMlsRedAlert("⚠️ कैमरा अनुमति चाहिए", "कृपया ब्राउज़र में कैमरा चालू करने की अनुमति (Allow) दें।");
+    });
+  };
+
+  window.closeProfileScanner = function() {
+    var modal = document.getElementById("mlsProfileScanModal");
+    modal.style.display = "none";
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (camStream) {
+      camStream.getTracks().forEach(function(t) { t.stop(); });
+      camStream = null;
+    }
+  };
+
+  // 2. सर्च बॉक्स के अंदर AppSheet जैसा QR आइकन लगाना
   function attachAppSheetQrIcon() {
     var searchInp = document.getElementById("dailySearch");
     if (!searchInp || document.getElementById("mlsSearchQrIconBtn")) return;
@@ -1094,45 +1186,7 @@
     wrap.appendChild(btn);
   }
 
-  window.openProfileScanner = function() {
-    var modal = document.getElementById("mlsProfileScanModal");
-    var st = document.getElementById("mlsScanStatusTxt");
-    modal.style.display = "flex";
-    st.innerText = "⏳ कैमरा तैयार हो रहा है...";
-
-    ensureQrLib(function() {
-      st.innerText = "बैटरी के QR कोड पर कैमरा ले जाएं—स्कैन होते ही प्रोफ़ाइल खुलेगी";
-      profileScannerInst = new Html5Qrcode("mlsProfileQrReader");
-      profileScannerInst.start(
-        { facingMode: "environment" },
-        { fps: 12, qrbox: { width: 230, height: 230 } },
-        function(decodedText) {
-          var code = String(decodedText || "").trim().toUpperCase();
-          closeProfileScanner();
-          var owner = findPendingOwner(code);
-          if (owner && typeof openEntryDetail === "function") {
-            openEntryDetail(owner);
-          } else {
-            showMlsRedAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <span style='color:#fbbf24;font-size:20px;'>" + code + "</span> अभी किसी भी ग्राहक के पास बाकी नहीं है।");
-          }
-        },
-        function() {}
-      ).catch(function() {
-        closeProfileScanner();
-        showMlsRedAlert("⚠️ कैमरा अनुमति चाहिए", "कृपया ब्राउज़र सेटिंग में कैमरा चालू करने की अनुमति दें।");
-      });
-    });
-  };
-
-  window.closeProfileScanner = function() {
-    var modal = document.getElementById("mlsProfileScanModal");
-    modal.style.display = "none";
-    if (profileScannerInst) {
-      profileScannerInst.stop().then(function() { profileScannerInst.clear(); }).catch(function() {});
-      profileScannerInst = null;
-    }
-  };
-
+  // 3. तीनों रंगीन स्टैट्स बॉक्स को पूरी चौड़ाई (100% बराबर) में सेट करना
   function updateColorStatBoxes() {
     var statBar = Array.from(document.querySelectorAll("div, span")).find(function(el) {
       return el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:");
@@ -1142,44 +1196,12 @@
     var grid = document.getElementById("mlsColorStatsGrid");
     if (!grid) {
       statBar.style.display = "none";
-      grid = document.createElement("div");
-      grid.id = "mlsColorStatsGrid";
-      grid.innerHTML =
-        '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsBoxIss">0</div><div class="lbl">कुल इश्यू बैटरी</div></div>' +
-        '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsBoxPend">0</div><div class="lbl">कुल बाकी बैटरी</div></div>' +
-        '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsBoxRet">0</div><div class="lbl">कुल जमा बैटरी</div></div>';
-      statBar.parentNode.insertBefore(grid, statBar.nextSibling);
-    }
-
-    var detScreen = document.getElementById("detailScreen");
-    var isDetailOpen = detScreen && !detScreen.classList.contains("hidden");
-
-    if (!isDetailOpen) {
-      var m = statBar.innerText.match(/Iss:\s*(\d+).*?Pend:\s*(\d+).*?Ret:\s*(\d+)/);
-      if (m && (Number(m.at(1)) > 0 || Number(m.at(2)) > 0 || Number(m.at(3)) > 0)) {
-        globalIss = Number(m.at(1));
-        globalPend = Number(m.at(2));
-        globalRet = Number(m.at(3));
+      var parentRow = statBar.parentElement;
+      if (parentRow) {
+        parentRow.style.flexWrap = "wrap";
+        parentRow.style.width = "100%";
       }
-      document.getElementById("mlsBoxIss").innerText = globalIss;
-      document.getElementById("mlsBoxPend").innerText = globalPend;
-      document.getElementById("mlsBoxRet").innerText = globalRet;
-    } else if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) {
-      var pend = (ACTIVE_ENTRY.pending || new Array()).length;
-      var iss = Number(ACTIVE_ENTRY.totalBattery || pend);
-      var ret = Math.max(0, iss - pend);
-      document.getElementById("mlsBoxIss").innerText = iss;
-      document.getElementById("mlsBoxPend").innerText = pend;
-      document.getElementById("mlsBoxRet").innerText = ret;
-    }
-  }
-
-  setInterval(function() {
-    attachAppSheetQrIcon();
-    updateColorStatBoxes();
-  }, 400);
-})();
-</script>
+      grid = document.createElement("div");
 
 </body>
 </html>
