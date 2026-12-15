@@ -6,144 +6,174 @@
   <title>मुशर्रफ़ लाइटिंग सॉल्यूशन</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 60px; }
-    .topbar { background: #1e293b; border-bottom: 1px solid #334155; padding: 14px 16px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; }
-    .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: #38bdf8; }
-    .pill { font-size: 12px; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 12px; border-radius: 20px; font-weight: 800; }
-    .warn-strip { background: #fef08a; color: #854d0e; padding: 8px; font-size: 13px; font-weight: 700; text-align: center; }
-    .wrap { max-width: 520px; margin: auto; padding: 12px; }
-    .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .st-box { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 6px; text-align: center; }
-    .st-num { font-size: 20px; font-weight: 900; }
-    .st-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; font-weight: 600; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 75px; }
+    .topbar { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 14px; position: sticky; top: 0; z-index: 30; display: flex; justify-content: space-between; align-items: center; }
+    .top-stats { font-size: 13px; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+    .pill-admin { font-size: 11px; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 10px; border-radius: 16px; font-weight: 800; }
+    .wrap { max-width: 520px; margin: auto; padding: 10px; }
+    .search-box { width: 100%; padding: 10px 12px; border: 1.5px solid #334155; border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: #1e293b; color: #fff; outline: none; }
+    
+    /* AppSheet जैसा Red / Green एंट्री कार्ड */
+    .tx-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; margin-bottom: 9px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+    .tx-card.is-red { border-left: 5px solid #ef4444; }
+    .tx-card.is-green { border-left: 5px solid #22c55e; }
+    .c-pic { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; margin-right: 11px; background: #0284c7; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; color: #fff; flex-shrink: 0; }
+    .c-title-red { color: #f87171; font-weight: 800; font-size: 15px; }
+    .c-title-green { color: #4ade80; font-weight: 800; font-size: 15px; }
+    .c-sub { font-size: 12px; color: #38bdf8; margin-top: 3px; font-weight: 600; }
+    .bat-count-red { color: #f87171; font-weight: 900; font-size: 17px; text-align: right; }
+    .bat-count-green { color: #4ade80; font-weight: 900; font-size: 17px; text-align: right; }
+
+    /* नीचे दाईं तरफ तैरते हुए 2 गोल बटन (Camera + Plus) */
+    .fab-stack { position: fixed; right: 16px; bottom: 72px; display: flex; flex-direction: column; gap: 12px; z-index: 40; }
+    .fab-btn { width: 54px; height: 54px; border-radius: 50%; border: none; background: #2563eb; color: #fff; font-size: 24px; font-weight: 900; box-shadow: 0 6px 16px rgba(37,99,235,0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* नीचे 5 टैब बार */
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: #0b1120; border-top: 1px solid #334155; display: grid; grid-template-columns: repeat(5, 1fr); z-index: 40; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #94a3b8; cursor: pointer; font-weight: 700; text-align: center; padding: 2px; }
+    .nav-item.active { background: #1d4ed8; color: #fff; }
+
+    /* A-to-Z डिटेल रो और फॉर्म */
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .det-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 13px; }
+    .det-lbl { color: #94a3b8; font-weight: 600; }
+    .det-val { color: #fff; font-weight: 700; text-align: right; }
     .fld-lbl { display: block; font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
-    input, select { width: 100%; padding: 11px 12px; border: 1.5px solid #475569; border-radius: 10px; font-size: 15px; margin-bottom: 12px; outline: none; background: #0f172a; color: #fff; }
-    input[readonly] { background: #0b1120; color: #94a3b8; border-color: #334155; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    input, select { width: 100%; padding: 11px; border: 1.5px solid #475569; border-radius: 10px; font-size: 14px; margin-bottom: 10px; background: #0f172a; color: #fff; outline: none; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
     .btn-blue { background: #2563eb; color: #fff; }
     .btn-green { background: #16a34a; color: #fff; }
-    .btn-orange { background: #ea580c; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
     .btn-slate { background: #334155; color: #fff; margin-bottom: 10px; }
-    .cust-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid #334155; cursor: pointer; }
-    .avatar { width: 42px; height: 42px; border-radius: 50%; background: #0284c7; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; }
-    .prof-pic { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid #38bdf8; background: #0284c7; margin-right: 14px; cursor: pointer; flex-shrink: 0; }
-    .alert-pending { background: rgba(234,88,12,0.18); border-left: 5px solid #f97316; color: #fdba74; padding: 12px; border-radius: 8px; font-weight: 700; margin: 12px 0; font-size: 14px; }
-    .alert-blocked { background: rgba(220,38,38,0.2); border: 2px solid #ef4444; color: #fca5a5; padding: 14px; border-radius: 10px; font-weight: 800; text-align: center; margin: 12px 0; }
     .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(220,38,38,0.25); color: #fca5a5; border: 1px solid #ef4444; padding: 6px 12px; border-radius: 20px; font-weight: 700; margin: 4px; font-size: 13px; }
-    .chip button { width: auto; padding: 4px 10px; font-size: 12px; background: #16a34a; color: #fff; border-radius: 14px; }
-    .bat-tag { display: inline-flex; align-items: center; gap: 6px; background: #1d4ed8; color: #fff; padding: 6px 12px; border-radius: 20px; font-weight: 800; margin: 4px; font-size: 14px; }
-    .bat-tag span { cursor: pointer; color: #fca5a5; font-weight: 900; padding-left: 4px; }
-    .lock-overlay { position: fixed; inset: 0; background: #020617; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28px; text-align: center; z-index: 999; }
+    .chip button { width: auto; padding: 4px 10px; font-size: 12px; background: #16a34a; color: #fff; border: none; border-radius: 14px; }
+    .bat-tag { display: inline-flex; align-items: center; gap: 6px; background: #1d4ed8; color: #fff; padding: 6px 12px; border-radius: 20px; font-weight: 800; margin: 4px; font-size: 13px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div id="lockScreen" class="lock-overlay hidden">
-    <div style="font-size:56px;">🔒</div>
-    <h2 style="color:#f87171;">रिचार्ज समाप्त हो गया है</h2>
-    <p style="color:#94a3b8;">सेवा दोबारा चालू करने के लिए एडमिन से संपर्क करें:</p>
-    <div id="lockSupportPhone" style="font-size:20px;font-weight:800;color:#38bdf8;"></div>
-  </div>
-
+  <!-- टॉप हेडर: Iss | Pend | Ret -->
   <div class="topbar">
-    <h1 id="headerTitle">💡 मुशर्रफ़ लाइटिंग सॉल्यूशन</h1>
-    <span class="pill">👑 एडमिन</span>
+    <div class="top-stats" id="topStatText">🔋 Iss: 0 | ⏳ Pend: 0 | ✅ Ret: 0</div>
+    <span class="pill-admin">👑 एडमिन</span>
   </div>
-  <div id="expiryWarning" class="warn-strip hidden"></div>
 
   <div class="wrap">
-    <div id="loadingBox" class="card" style="text-align:center;font-weight:700;color:#38bdf8;">⏳ लाइव डेटा लोड हो रहा है...</div>
+    <div id="loadingBox" class="card" style="text-align:center;color:#38bdf8;font-weight:700;">⏳ लाइव डेटा लोड हो रहा है...</div>
 
-    <div id="homeScreen" class="hidden">
-      <div class="stats-bar">
-        <div class="st-box"><div class="st-num" style="color:#38bdf8;" id="stCust">0</div><div class="st-lbl">👥 कुल ग्राहक</div></div>
-        <div class="st-box"><div class="st-num" style="color:#4ade80;" id="stToday">0</div><div class="st-lbl">🔋 आज इश्यू</div></div>
-        <div class="st-box"><div class="st-num" style="color:#fb923c;" id="stPend">0</div><div class="st-lbl">⏳ कुल बाकी</div></div>
-      </div>
-
-      <div class="card">
-        <button class="btn-orange" style="margin-bottom:10px;" onclick="startDirectQrCamera('RETURN')">📷 बैटरी वापस जमा करें (Scan Return QR)</button>
-        <input type="text" id="searchInput" placeholder="🔍 नाम, फ़ोन या ID (GR00001) खोजें..." oninput="filterCustomers()">
-        <button class="btn-blue" onclick="toggleAddForm()">+ नया ग्राहक जोड़ें</button>
-        <div id="addCustBox" class="hidden" style="margin-top:12px;">
-          <input type="text" id="regName" placeholder="ग्राहक का पूरा नाम">
-          <input type="tel" id="regPhone" placeholder="मोबाइल नंबर">
-          <button class="btn-green" id="btnSaveCust" onclick="createCustomer()">✅ नया ग्राहक सेव करें</button>
-        </div>
-      </div>
-      <div class="card" id="custListContainer"></div>
+    <!-- टैब 1: Daily Entry (आज की Red/Green कार्ड लिस्ट) -->
+    <div id="tabDaily" class="hidden">
+      <input type="text" id="dailySearch" class="search-box" placeholder="🔍 आज की एंट्री में नाम, ID या बैटरी खोजें..." oninput="renderDailyList()">
+      <div id="dailyCardsBox"></div>
     </div>
 
-    <div id="profileScreen" class="hidden">
-      <button class="btn-slate" onclick="goHome()">← वापस ग्राहक सूची पर जाएं</button>
+    <!-- टैब 2, 3, 4: Staff Report / Staff Out / Staff History -->
+    <div id="tabStaff" class="hidden">
       <div class="card">
-        <div style="display:flex;align-items:center;">
-          <img id="profPhotoImg" class="prof-pic hidden" src="" onclick="zoomCustomerPhoto()">
-          <div id="profPhotoFallback" class="avatar" style="width:68px;height:68px;font-size:26px;">G</div>
+        <h3 style="margin-top:0;color:#38bdf8;" id="staffTabTitle">📊 स्टाफ रिपोर्ट</h3>
+        <div id="staffReportBox"></div>
+      </div>
+    </div>
+
+    <!-- टैब 5: Market History (पुरानी हिस्ट्री) -->
+    <div id="tabHistory" class="hidden">
+      <input type="text" id="histSearch" class="search-box" placeholder="🔍 पुरानी हिस्ट्री में नाम या ID खोजें..." oninput="renderHistoryList()">
+      <div id="historyCardsBox"></div>
+    </div>
+
+    <!-- A-to-Z फुल डिटेल स्क्रीन (किसी भी कार्ड पर क्लिक करने से खुलेगा) -->
+    <div id="detailScreen" class="hidden">
+      <button class="btn btn-slate" onclick="closeSubScreens()">← वापस सूची पर जाएं</button>
+      <div class="card">
+        <div style="display:flex;align-items:center;margin-bottom:12px;">
+          <img id="detPhotoImg" class="c-pic hidden" style="width:68px;height:68px;border-radius:50%;border:2px solid #38bdf8;cursor:pointer;" onclick="zoomDetPhoto()">
+          <div id="detPhotoFb" class="c-pic" style="width:68px;height:68px;border-radius:50%;font-size:24px;">G</div>
           <div style="flex:1;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h2 id="profName" style="margin:0;font-size:20px;color:#fff;"></h2>
-              <span id="profBadge" style="font-weight:800;font-size:12px;"></span>
-            </div>
-            <div id="profSub" style="color:#94a3b8;font-size:14px;margin-top:4px;"></div>
+            <h2 id="detTitle" style="margin:0;font-size:19px;"></h2>
+            <div id="detPhone" style="color:#94a3b8;font-size:13px;margin-top:3px;"></div>
           </div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <a id="callBtn" href="#" style="flex:1;text-align:center;background:#0284c7;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">📞 कॉल करें</a>
-          <a id="waBtn" href="#" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">💬 WhatsApp</a>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <a id="detCallBtn" href="#" style="flex:1;text-align:center;background:#0284c7;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;">📞 कॉल करें</a>
+          <a id="detWaBtn" href="#" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;">💬 WhatsApp</a>
         </div>
-        <button id="adminBlockBtn" class="btn-red" style="margin-top:10px;" onclick="handleAdminBlock()"></button>
-        <div id="blockedMsg" class="alert-blocked hidden">🚫 प्रतिबंधित ग्राहक (BLOCKED) — इस ग्राहक को ब्लॉक किया गया है। नई बैटरी देना मना है!</div>
-        <div id="pendingBox" class="alert-pending hidden"></div>
-        <div id="returnChipsBox"></div>
-        <button class="btn-orange" style="margin-top:10px;" onclick="startDirectQrCamera('RETURN')">📷 QR स्कैन करके बैटरी वापस जमा करें</button>
-      </div>
 
-      <div class="card" id="issueCard">
-        <h3 style="margin-top:0;color:#38bdf8;border-bottom:1px solid #334155;padding-bottom:8px;">📝 Daily Transactions Form (नई बैटरी दें)</h3>
-        <label class="fld-lbl">Customer_ID *</label>
-        <input type="text" id="fCustId" readonly>
-        <label class="fld-lbl">Customer_Name *</label>
-        <input type="text" id="fCustName" readonly>
-        <label class="fld-lbl">Phone_Number</label>
-        <input type="text" id="fCustPhone" readonly>
-        <label class="fld-lbl">Day</label>
+        <div id="detReturnChips" style="margin-bottom:10px;"></div>
+        <button class="btn" style="background:#ea580c;color:#fff;margin-bottom:12px;" onclick="startDirectQrCamera('RETURN')">📷 QR स्कैन करके बैटरी वापस जमा करें</button>
+
+        <!-- A-to-Z सभी कॉलम का विवरण -->
+        <div id="detRowsBox"></div>
+
+        <button id="detBlockBtn" class="btn btn-red" style="margin-top:14px;" onclick="toggleDetailCustomerBlock()"></button>
+      </div>
+    </div>
+
+    <!-- नया बैटरी इश्यू फॉर्म (नीचे तैरते हुए + बटन से खुलेगा) -->
+    <div id="issueFormScreen" class="hidden">
+      <button class="btn btn-slate" onclick="closeSubScreens()">← वापस जाएं</button>
+      <div class="card">
+        <h3 style="margin-top:0;color:#38bdf8;border-bottom:1px solid #334155;padding-bottom:8px;">➕ नई बैटरी इश्यू फॉर्म</h3>
+        
+        <label class="fld-lbl">1. ग्राहक चुनें (नाम, नंबर या ID लिखें) *</label>
+        <input type="text" id="custPickerInput" list="custDatalist" placeholder="ग्राहक का नाम या GR00001 लिखें..." onchange="onSelectCustomerForIssue()">
+        <datalist id="custDatalist"></datalist>
+        <button type="button" class="btn btn-slate" style="font-size:13px;padding:8px;" onclick="document.getElementById('quickNewCust').classList.toggle('hidden')">+ नया ग्राहक रजिस्टर करें</button>
+        
+        <div id="quickNewCust" class="hidden" style="background:#0f172a;padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid #334155;">
+          <input type="text" id="newCName" placeholder="नए ग्राहक का पूरा नाम">
+          <input type="tel" id="newCPhone" placeholder="10 अंकों का मोबाइल नंबर">
+          <button type="button" class="btn btn-green" onclick="saveQuickNewCustomer()">✅ ग्राहक जोड़ें</button>
+        </div>
+
+        <div id="selectedCustInfoBox" class="hidden" style="background:#0f172a;padding:10px;border-radius:10px;margin-bottom:10px;border-left:4px solid #38bdf8;font-size:13px;"></div>
+
+        <label class="fld-lbl">2. Day (दिन)</label>
         <select id="fDaySelect">
           <option value="Sunday">Sunday</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
           <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option>
         </select>
-        <label class="fld-lbl">Market_Name *</label>
+
+        <label class="fld-lbl">3. Market_Name (बाज़ार चुनें) *</label>
         <select id="marketSelect"></select>
-        <label class="fld-lbl">Scan_Now * (कैमरा से स्कैन करें या लिस्ट से चुनें)</label>
+
+        <label class="fld-lbl">4. Scan_Now (कैमरा से स्कैन करें या बैटरी चुनें) *</label>
         <div style="display:flex;gap:8px;margin-bottom:8px;">
           <input type="text" id="batPickerInput" list="batteryDatalist" placeholder="बैटरी नंबर (जैसे: A001)..." style="margin-bottom:0;flex:1;" onchange="addBatteryFromPicker()">
-          <button type="button" class="btn-blue" style="width:auto;padding:0 16px;" onclick="startDirectQrCamera('ISSUE')">📷 स्कैन</button>
+          <button type="button" class="btn btn-blue" style="width:auto;padding:0 16px;" onclick="startDirectQrCamera('ISSUE')">📷 स्कैन</button>
         </div>
         <datalist id="batteryDatalist"></datalist>
         <div id="selectedBatChips" style="margin-bottom:12px;"></div>
-        <button class="btn-green" id="btnIssueSubmit" onclick="submitBatteryIssue()">✅ Save (बैटरी इश्यू सेव करें)</button>
-      </div>
 
-      <div class="card">
-        <h3 style="margin-top:0;color:#38bdf8;">📜 ग्राहक की पूरी हिस्ट्री</h3>
-        <div id="profHistory" style="font-size:13px;color:#cbd5e1;"></div>
+        <button class="btn btn-green" id="btnIssueSubmit" onclick="submitBatteryIssue()">✅ Save (बैटरी इश्यू सेव करें)</button>
       </div>
     </div>
   </div>
 
+  <!-- नीचे दाईं तरफ तैरते हुए 2 गोल बटन (Camera + Plus) -->
+  <div class="fab-stack" id="fabButtons">
+    <button class="fab-btn" onclick="startDirectQrCamera('RETURN')" title="QR स्कैन से बैटरी वापस जमा करें">📷</button>
+    <button class="fab-btn" onclick="openIssueForm()" title="नई बैटरी इश्यू करें">+</button>
+  </div>
+
+  <!-- नीचे 5 टैब बार -->
+  <div class="bottom-nav">
+    <div class="nav-item active" id="navDaily" onclick="switchMainTab('DAILY')">📋<br>Daily Entry</div>
+    <div class="nav-item" id="navReport" onclick="switchMainTab('REPORT')">📊<br>Staff Report</div>
+    <div class="nav-item" id="navOut" onclick="switchMainTab('OUT')">🔋<br>Staff Out</div>
+    <div class="nav-item" id="navStaffHist" onclick="switchMainTab('STAFF_HIST')">📜<br>Staff History</div>
+    <div class="nav-item" id="navMktHist" onclick="switchMainTab('MKT_HIST')">🏪<br>Market History</div>
+  </div>
   <!-- फ़ोटो ज़ूम बॉक्स -->
   <div id="photoZoomModal" class="hidden" onclick="this.classList.add('hidden')" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:2200;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px;">
     <img id="zoomedPhotoEl" src="" style="max-width:95%;max-height:80vh;border-radius:14px;border:3px solid #38bdf8;">
     <div style="color:#fff;margin-top:12px;font-weight:700;">✖ बंद करने के लिए कहीं भी टैप करें</div>
   </div>
 
-  <!-- फुल-स्क्रीन लाइव QR कैमरा ओवरले (ISSUE + RETURN दोनों के लिए) -->
+  <!-- फुल-स्क्रीन लाइव QR कैमरा ओवरले -->
   <div id="fullQrOverlay" class="hidden" style="position:fixed;inset:0;background:#000;z-index:2000;display:flex;flex-direction:column;">
     <div style="padding:14px 16px;background:#0f172a;color:#fff;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;">
       <span id="qrModeTitle" style="font-weight:800;font-size:16px;color:#38bdf8;">📷 लाइव बैटरी QR स्कैनर</span>
-      <button onclick="stopDirectQrCamera()" style="width:auto;padding:8px 16px;background:#dc2626;color:#fff;border-radius:10px;">✖ बंद करें</button>
+      <button onclick="stopDirectQrCamera()" style="width:auto;padding:8px 16px;background:#dc2626;color:#fff;border:none;border-radius:10px;font-weight:700;">✖ बंद करें</button>
     </div>
     <div style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
       <video id="qrVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;"></video>
@@ -154,7 +184,8 @@
 
   <script>
     var API_URL = ["https://script", "google", "com/macros/s/AKfycbx1WZImKXbou73oR6hz_RU5RhlJD6HY0iSA01d0pBCsaE3a_EBufhze-BDfWwKKw0E/exec"].join(".");
-    var STATE = null, SELECTED_ID = null, SELECTED_BATS = new Array(), camStream = null, scanTimer = null, QR_MODE = "ISSUE", LAST_SCAN_CODE = "";
+    var STATE = null, ACTIVE_TAB = "DAILY", ACTIVE_ENTRY = null, ISSUE_CUST = null, SELECTED_BATS = new Array();
+    var camStream = null, scanTimer = null, QR_MODE = "ISSUE", LAST_SCAN_CODE = "";
 
     window.onload = function() { fetchLiveAppData(); };
 
@@ -162,7 +193,7 @@
       fetch(API_URL + "?action=api")
         .then(function(r) { return r.json(); })
         .then(onDataReady)
-        .catch(function(err) { document.getElementById('loadingBox').innerText = "❌ डेटा लोड त्रुटि: " + err.message; });
+        .catch(function(err) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + err.message; });
     }
 
     function postApiData(bodyObj, cb) {
@@ -176,23 +207,15 @@
       if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
       STATE = res;
       document.getElementById('loadingBox').classList.add('hidden');
-      document.getElementById('headerTitle').innerText = "💡 मुशर्रफ़ लाइटिंग सॉल्यूशन";
-
-      if (!res.license.valid) {
-        document.getElementById('lockScreen').classList.remove('hidden');
-        document.getElementById('lockSupportPhone').innerText = "📞 " + (res.license.support || "एडमिन से संपर्क करें");
-        return;
-      }
-      if (res.license.daysLeft <= 5) {
-        var w = document.getElementById('expiryWarning');
-        w.innerText = "⚠️ रिचार्ज चेतावनी: आपका प्लान " + res.license.daysLeft + " दिन (" + res.license.expiry + ") में समाप्त होगा।";
-        w.classList.remove('hidden');
-      }
       if (res.stats) {
-        document.getElementById('stCust').innerText = res.stats.totalCustomers;
-        document.getElementById('stToday').innerText = res.stats.todayIssued;
-        document.getElementById('stPend').innerText = res.stats.totalPending;
+        document.getElementById('topStatText').innerText = "🔋 Iss: " + res.stats.todayIssued + " | ⏳ Pend: " + res.stats.todayPending + " | ✅ Ret: " + res.stats.todayReturned;
       }
+
+      var cHtml = "";
+      (res.customers || new Array()).forEach(function(c) {
+        cHtml += '<option value="' + c.id + ' - ' + c.name + ' (' + c.phone + ')">';
+      });
+      document.getElementById('custDatalist').innerHTML = cHtml;
 
       var mHtml = '<option value="">-- बाज़ार चुनें (Market Name) --</option>';
       (res.markets || new Array()).forEach(function(m) {
@@ -203,90 +226,208 @@
       var bHtml = "";
       (res.batteries || new Array()).forEach(function(b) { bHtml += '<option value="' + b.id + '">' + b.id + ' (' + b.status + ')</option>'; });
       document.getElementById('batteryDatalist').innerHTML = bHtml;
+      if (res.todayDay) document.getElementById('fDaySelect').value = res.todayDay;
 
-      document.getElementById('homeScreen').classList.remove('hidden');
-      filterCustomers();
-      if (SELECTED_ID) showCustomerProfile(SELECTED_ID);
-    }
-    function filterCustomers() {
-      var term = document.getElementById('searchInput').value.toLowerCase().trim();
-      var box = document.getElementById('custListContainer');
-      var list = (STATE.customers || new Array()).filter(function(c) {
-        return c.id.toLowerCase().indexOf(term) !== -1 || c.name.toLowerCase().indexOf(term) !== -1 || c.phone.indexOf(term) !== -1;
-      });
-      if (list.length === 0) { box.innerHTML = "<div style='text-align:center;color:#94a3b8;'>कोई ग्राहक नहीं मिला</div>"; return; }
-      var html = "", limit = Math.min(list.length, 60);
-      for (var i = 0; i < limit; i++) {
-        var c = list[i], pend = (STATE.txMap[c.id] && STATE.txMap[c.id].pending) ? STATE.txMap[c.id].pending.length : 0;
-        var tag = '<span style="background:rgba(22,163,74,0.2);color:#4ade80;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700;">✅ क्लियर</span>';
-        if (c.status.indexOf("BLOCKED") !== -1) tag = '<span style="background:rgba(220,38,38,0.25);color:#f87171;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:800;">🚫 ब्लॉक</span>';
-        else if (pend > 0) tag = '<span style="background:rgba(234,88,12,0.25);color:#fb923c;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:800;">⚠️ ' + pend + ' बाकी</span>';
-        html += '<div class="cust-row" onclick="showCustomerProfile(\'' + c.id + '\')"><div style="display:flex;align-items:center;"><div class="avatar">' + (c.name || "G").charAt(0).toUpperCase() + '</div><div><b style="color:#fff;">' + c.name + '</b> <small style="color:#94a3b8;">(' + c.id + ')</small><div style="color:#94a3b8;font-size:13px;">📞 ' + c.phone + '</div></div></div><div>' + tag + '</div></div>';
+      switchMainTab(ACTIVE_TAB);
+      if (ACTIVE_ENTRY) {
+        var updated = (res.dailyList || new Array()).concat(res.marketHistoryList || new Array()).find(function(x) { return x.sheet === ACTIVE_ENTRY.sheet && x.rowIdx === ACTIVE_ENTRY.rowIdx; });
+        if (updated) openEntryDetail(updated);
       }
-      box.innerHTML = html;
     }
 
-    function showCustomerProfile(custId) {
-      SELECTED_ID = custId; SELECTED_BATS = new Array(); renderSelectedBatChips();
-      var cust = STATE.customers.find(function(c) { return c.id === custId; });
-      if (!cust) return;
-      document.getElementById('homeScreen').classList.add('hidden');
-      document.getElementById('profileScreen').classList.remove('hidden');
-      document.getElementById('profName').innerText = cust.name;
-      document.getElementById('profSub').innerText = "ID: " + cust.id + " | 📞 " + cust.phone;
-      document.getElementById('profBadge').innerText = cust.status;
-      document.getElementById('callBtn').href = "tel:" + cust.phone;
-      document.getElementById('waBtn').href = "https://wa.me" + cust.phone.replace(/\D/g, '');
+    function switchMainTab(tab) {
+      ACTIVE_TAB = tab;
+      document.getElementById('detailScreen').classList.add('hidden');
+      document.getElementById('issueFormScreen').classList.add('hidden');
+      document.getElementById('fabButtons').classList.remove('hidden');
+      document.getElementById('tabDaily').classList.add('hidden');
+      document.getElementById('tabStaff').classList.add('hidden');
+      document.getElementById('tabHistory').classList.add('hidden');
 
-      // AppSheet Form के सभी फ़ील्ड भरें
-      document.getElementById('fCustId').value = cust.id;
-      document.getElementById('fCustName').value = cust.name;
-      document.getElementById('fCustPhone').value = cust.phone;
-      if (STATE.todayDay) document.getElementById('fDaySelect').value = STATE.todayDay;
+      ["navDaily", "navReport", "navOut", "navStaffHist", "navMktHist"].forEach(function(id) { document.getElementById(id).classList.remove('active'); });
 
-      // ग्राहक की असली ड्राइव फ़ोटो लोड करें
-      var imgEl = document.getElementById('profPhotoImg');
-      var fbEl = document.getElementById('profPhotoFallback');
+      if (tab === "DAILY") {
+        document.getElementById('navDaily').classList.add('active');
+        document.getElementById('tabDaily').classList.remove('hidden');
+        renderDailyList();
+      } else if (tab === "MKT_HIST") {
+        document.getElementById('navMktHist').classList.add('active');
+        document.getElementById('tabHistory').classList.remove('hidden');
+        renderHistoryList();
+      } else {
+        var navMap = { REPORT: "navReport", OUT: "navOut", STAFF_HIST: "navStaffHist" };
+        document.getElementById(navMap[tab]).classList.add('active');
+        document.getElementById('tabStaff').classList.remove('hidden');
+        renderStaffTab(tab);
+      }
+    }
+    function buildCardHtml(item, idx, listType) {
+      var isRed = item.pendingCount > 0;
+      var cardCls = isRed ? "tx-card is-red" : "tx-card is-green";
+      var titleCls = isRed ? "c-title-red" : "c-title-green";
+      var countCls = isRed ? "bat-count-red" : "bat-count-green";
+      var firstChar = (item.custName || "G").charAt(0).toUpperCase();
+      return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
+             '<div style="display:flex;align-items:center;flex:1;min-width:0;">' +
+             '<div class="c-pic">' + firstChar + '</div>' +
+             '<div style="min-width:0;">' +
+             '<div class="' + titleCls + '">' + item.custId + ' - ' + item.custName + '</div>' +
+             '<div class="c-sub">📶 ' + (item.staff || 'Admin') + ' | 🏪 ' + (item.market || '-') + '</div>' +
+             '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🔋 ' + item.issued + '</div>' +
+             '</div></div>' +
+             '<div style="text-align:right;margin-left:8px;">' +
+             '<div class="' + countCls + '">🔋 ' + item.pendingCount + '</div>' +
+             '<div style="font-size:11px;color:' + (isRed ? '#f87171' : '#4ade80') + ';font-weight:700;">' + (isRed ? 'बाकी है' : 'जमा ✅') + '</div>' +
+             '</div></div>';
+    }
+
+    function renderDailyList() {
+      var q = document.getElementById('dailySearch').value.toLowerCase().trim();
+      var list = STATE.dailyList || new Array();
+      var html = "";
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
+        html += buildCardHtml(it, i, "DAILY");
+      }
+      document.getElementById('dailyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>आज अभी तक कोई बैटरी इश्यू नहीं हुई है। नीचे + बटन दबाकर नई एंट्री करें।</div>";
+    }
+
+    function renderHistoryList() {
+      var q = document.getElementById('histSearch').value.toLowerCase().trim();
+      var list = STATE.marketHistoryList || new Array();
+      var html = "";
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
+        html += buildCardHtml(it, i, "HIST");
+      }
+      document.getElementById('historyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>कोई पुरानी हिस्ट्री नहीं मिली।</div>";
+    }
+
+    function renderStaffTab(tab) {
+      var list = STATE.dailyList || new Array();
+      var titleMap = { REPORT: "📊 आज की स्टाफ रिपोर्ट", OUT: "🔋 स्टाफ आउट (बाकी बैटरी वाले ग्राहक)", STAFF_HIST: "📜 आज की पूरी स्टाफ हिस्ट्री" };
+      document.getElementById('staffTabTitle').innerText = titleMap[tab] || "रिपोर्ट";
+      var html = "";
+      for (var i = 0; i < list.length; i++) {
+        if (tab === "OUT" && list[i].pendingCount === 0) continue;
+        html += buildCardHtml(list[i], i, "DAILY");
+      }
+      document.getElementById('staffReportBox').innerHTML = html || "<div style='color:#94a3b8;text-align:center;padding:12px;'>कोई रिकॉर्ड नहीं मिला।</div>";
+    }
+
+    function openDetailByIndex(listType, idx) {
+      var item = (listType === "DAILY") ? STATE.dailyList[idx] : STATE.marketHistoryList[idx];
+      if (item) openEntryDetail(item);
+    }
+
+    function openEntryDetail(item) {
+      ACTIVE_ENTRY = item;
+      document.getElementById('tabDaily').classList.add('hidden');
+      document.getElementById('tabStaff').classList.add('hidden');
+      document.getElementById('tabHistory').classList.add('hidden');
+      document.getElementById('issueFormScreen').classList.add('hidden');
+      document.getElementById('fabButtons').classList.add('hidden');
+      document.getElementById('detailScreen').classList.remove('hidden');
+
+      var isRed = item.pendingCount > 0;
+      var titleEl = document.getElementById('detTitle');
+      titleEl.innerText = item.custId + " - " + item.custName;
+      titleEl.style.color = isRed ? "#f87171" : "#4ade80";
+      document.getElementById('detPhone').innerText = "📞 " + (item.custPhone || "उपलब्ध नहीं");
+      document.getElementById('detCallBtn').href = "tel:" + item.custPhone;
+      document.getElementById('detWaBtn').href = "https://wa.me" + (item.custPhone || "").replace(/\D/g, '');
+
+      var cust = (STATE.customers || new Array()).find(function(c) { return c.id === item.custId; });
+      var imgEl = document.getElementById('detPhotoImg'), fbEl = document.getElementById('detPhotoFb');
       imgEl.classList.add('hidden'); fbEl.classList.remove('hidden');
-      fbEl.innerText = (cust.name || "G").charAt(0).toUpperCase();
-      if (cust.photo) {
-        fetch(API_URL + "?action=photo&path=" + encodeURIComponent(cust.photo))
+      fbEl.innerText = (item.custName || "G").charAt(0).toUpperCase();
+      var photoPath = (cust && cust.photo) ? cust.photo : item.photo;
+      if (photoPath) {
+        fetch(API_URL + "?action=photo&path=" + encodeURIComponent(photoPath))
           .then(function(r) { return r.json(); })
-          .then(function(d) {
-            if (d && d.url) { imgEl.src = d.url; imgEl.classList.remove('hidden'); fbEl.classList.add('hidden'); }
-          }).catch(function(){});
+          .then(function(d) { if (d && d.url) { imgEl.src = d.url; imgEl.classList.remove('hidden'); fbEl.classList.add('hidden'); } }).catch(function(){});
       }
 
-      var blocked = cust.status.indexOf("BLOCKED") !== -1;
-      document.getElementById('blockedMsg').classList.toggle('hidden', !blocked);
-      document.getElementById('issueCard').classList.toggle('hidden', blocked);
-      var bBtn = document.getElementById('adminBlockBtn');
-      bBtn.innerText = blocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
-      bBtn.className = blocked ? "btn-green" : "btn-red";
-
-      var info = STATE.txMap[custId] || { pending: new Array(), history: new Array() };
-      var pBox = document.getElementById('pendingBox');
-      if (info.pending.length > 0) {
-        pBox.classList.remove('hidden');
-        pBox.innerText = "⚠️ सावधान! इस ग्राहक के पास पहले की " + info.pending.length + " बैटरी बाकी हैं! (नंबर: " + info.pending.join(", ") + ")";
-      } else { pBox.classList.add('hidden'); }
-
-      var chipHtml = "", histHtml = "";
-      info.history.forEach(function(h) {
-        h.pending.forEach(function(code) {
-          chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + h.sheet + '\',' + h.rowIdx + ',\'' + code + '\')">वापस जमा करें</button></span>';
-        });
-        histHtml += '<div style="padding:8px 0;border-bottom:1px solid #334155;"><b>' + (h.date || '') + '</b> (' + (h.sheet === 'Daily_Transactions' ? 'आज' : 'हिस्ट्री') + ')<br>दिन: <b>' + (h.day || '-') + '</b> | बाज़ार: <b>' + (h.market || '-') + '</b><br>दी गई: <b style="color:#38bdf8;">' + h.issued + '</b> | वापसी: <span style="color:#4ade80;font-weight:700;">' + (h.returned || 'बाकी है') + '</span></div>';
+      var chipHtml = "";
+      (item.pending || new Array()).forEach(function(code) {
+        chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + item.sheet + '\',' + item.rowIdx + ',\'' + code + '\')">वापस जमा करें</button></span>';
       });
-      document.getElementById('returnChipsBox').innerHTML = chipHtml;
-      document.getElementById('profHistory').innerHTML = histHtml || "कोई लेन-देन नहीं है।";
+      document.getElementById('detReturnChips').innerHTML = chipHtml;
+
+      var rows = [
+        ["Transaction_ID", item.txId || "-"],
+        ["Customer_ID", item.custId],
+        ["Customer_Name", item.custName],
+        ["Phone_Number", item.custPhone || "-"],
+        ["Staff_Name", item.staff || "Admin"],
+        ["Day", item.day || "-"],
+        ["Market_Name", item.market || "-"],
+        ["Timestamp (Issue)", item.date || "-"],
+        ["Battery_ID", item.issued || "-"],
+        ["Total_Battery", item.totalBattery || "0"],
+        ["Return_Battery", item.returned || "अभी बाकी है"],
+        ["Return_Time", item.returnTime || "-"]
+      ];
+      document.getElementById('detRowsBox').innerHTML = rows.map(function(r) {
+        return '<div class="det-row"><span class="det-lbl">' + r[0] + '</span><span class="det-val">' + r[1] + '</span></div>';
+      }).join('');
+
+      var blocked = cust && cust.status.indexOf("BLOCKED") !== -1;
+      var bBtn = document.getElementById('detBlockBtn');
+      bBtn.innerText = blocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
+      bBtn.className = blocked ? "btn btn-green" : "btn btn-red";
     }
 
-    function zoomCustomerPhoto() {
-      var src = document.getElementById('profPhotoImg').src;
+    function zoomDetPhoto() {
+      var src = document.getElementById('detPhotoImg').src;
       if (!src) return;
       document.getElementById('zoomedPhotoEl').src = src;
       document.getElementById('photoZoomModal').classList.remove('hidden');
+    }
+
+    function closeSubScreens() { ACTIVE_ENTRY = null; switchMainTab(ACTIVE_TAB); }
+
+    function openIssueForm() {
+      ISSUE_CUST = null; SELECTED_BATS = new Array(); renderSelectedBatChips();
+      document.getElementById('custPickerInput').value = "";
+      document.getElementById('selectedCustInfoBox').classList.add('hidden');
+      document.getElementById('tabDaily').classList.add('hidden');
+      document.getElementById('tabStaff').classList.add('hidden');
+      document.getElementById('tabHistory').classList.add('hidden');
+      document.getElementById('detailScreen').classList.add('hidden');
+      document.getElementById('fabButtons').classList.add('hidden');
+      document.getElementById('issueFormScreen').classList.remove('hidden');
+    }
+
+    function onSelectCustomerForIssue() {
+      var val = document.getElementById('custPickerInput').value.trim();
+      var cId = val.split("-")[0].trim().toUpperCase();
+      var cust = (STATE.customers || new Array()).find(function(c) { return c.id === cId || c.name.toLowerCase() === val.toLowerCase() || c.phone === val; });
+      var box = document.getElementById('selectedCustInfoBox');
+      if (!cust) { ISSUE_CUST = null; box.classList.add('hidden'); return; }
+      ISSUE_CUST = cust;
+      var pend = (STATE.txMap[cust.id] && STATE.txMap[cust.id].pending) ? STATE.txMap[cust.id].pending : new Array();
+      box.classList.remove('hidden');
+      if (cust.status.indexOf("BLOCKED") !== -1) {
+        box.innerHTML = "<span style='color:#f87171;font-weight:800;'>🚫 यह ग्राहक BLOCKED है! बैटरी देना मना है।</span>";
+      } else {
+        box.innerHTML = "<b>" + cust.id + " - " + cust.name + "</b> (📞 " + cust.phone + ")" + (pend.length > 0 ? "<br><span style='color:#fb923c;font-weight:700;'>⚠️ पहले की " + pend.length + " बैटरी बाकी: " + pend.join(", ") + "</span>" : "<br><span style='color:#4ade80;'>✅ कोई पुरानी बैटरी बाकी नहीं</span>");
+      }
+    }
+
+    function saveQuickNewCustomer() {
+      var name = document.getElementById('newCName').value.trim(), phone = document.getElementById('newCPhone').value.trim();
+      if (!name || !phone) return alert("नाम और मोबाइल नंबर भरें!");
+      postApiData({ type: "NEW_CUSTOMER", name: name, phone: phone }, function(res) {
+        document.getElementById('newCName').value = ""; document.getElementById('newCPhone').value = "";
+        document.getElementById('quickNewCust').classList.add('hidden');
+        onDataReady(res.updatedData);
+        openIssueForm();
+        document.getElementById('custPickerInput').value = res.createdId + " - " + name + " (" + phone + ")";
+        onSelectCustomerForIssue();
+      });
     }
 
     function addBatteryFromPicker() {
@@ -299,35 +440,25 @@
     function renderSelectedBatChips() {
       document.getElementById('selectedBatChips').innerHTML = SELECTED_BATS.map(function(b) { return '<span class="bat-tag">🔋 ' + b + ' <span onclick="removeBatChip(\'' + b + '\')">×</span></span>'; }).join('');
     }
-    function goHome() { SELECTED_ID = null; stopDirectQrCamera(); document.getElementById('profileScreen').classList.add('hidden'); document.getElementById('homeScreen').classList.remove('hidden'); filterCustomers(); }
-    function toggleAddForm() { document.getElementById('addCustBox').classList.toggle('hidden'); }
-
-    function createCustomer() {
-      var name = document.getElementById('regName').value.trim(), phone = document.getElementById('regPhone').value.trim();
-      if (!name || !phone) return alert("नाम और नंबर भरें!");
-      var btn = document.getElementById('btnSaveCust'); btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
-      postApiData({ type: "NEW_CUSTOMER", name: name, phone: phone }, function(res) {
-        btn.disabled = false; btn.innerText = "✅ नया ग्राहक सेव करें";
-        document.getElementById('regName').value = ""; document.getElementById('regPhone').value = "";
-        document.getElementById('searchInput').value = "";
-        toggleAddForm(); SELECTED_ID = res.createdId; onDataReady(res.updatedData);
-      });
-    }
 
     function submitBatteryIssue() {
+      if (!ISSUE_CUST) { onSelectCustomerForIssue(); if (!ISSUE_CUST) return alert("कृपया पहले ग्राहक चुनें!"); }
+      if (ISSUE_CUST.status.indexOf("BLOCKED") !== -1) return alert("🚫 यह ग्राहक BLOCKED है!");
       addBatteryFromPicker();
       if (SELECTED_BATS.length === 0) return alert("कृपया कम से कम एक बैटरी चुनें या स्कैन करें!");
-      var cust = STATE.customers.find(function(c) { return c.id === SELECTED_ID; });
       var btn = document.getElementById('btnIssueSubmit'); btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
-      postApiData({ type: "ISSUE_BATTERY", payload: { custId: cust.id, custName: cust.name, custPhone: cust.phone, custPhoto: cust.photo, dayName: document.getElementById('fDaySelect').value, batteryStr: SELECTED_BATS.join(" , "), marketName: document.getElementById('marketSelect').value, staffName: "Admin" } }, function(res) {
-        btn.disabled = false; btn.innerText = "✅ Save (बैटरी इश्यू सेव करें)"; SELECTED_BATS = new Array(); renderSelectedBatChips(); onDataReady(res);
+      postApiData({ type: "ISSUE_BATTERY", payload: { custId: ISSUE_CUST.id, custName: ISSUE_CUST.name, custPhone: ISSUE_CUST.phone, custPhoto: ISSUE_CUST.photo, dayName: document.getElementById('fDaySelect').value, batteryStr: SELECTED_BATS.join(" , "), marketName: document.getElementById('marketSelect').value, staffName: "Admin" } }, function(res) {
+        btn.disabled = false; btn.innerText = "✅ Save (बैटरी इश्यू सेव करें)";
+        onDataReady(res);
+        switchMainTab("DAILY");
       });
     }
 
     function quickReturnBat(s, r, c) { postApiData({ type: "RETURN_BATTERY", sheetName: s, rowIdx: r, batteryCode: c }); }
-    function handleAdminBlock() {
-      var b = document.getElementById('adminBlockBtn'); b.disabled = true; b.innerText = "⏳ अपडेट हो रहा है...";
-      postApiData({ type: "TOGGLE_BLOCK", custId: SELECTED_ID }, function(res) { b.disabled = false; onDataReady(res); });
+    function toggleDetailCustomerBlock() {
+      if (!ACTIVE_ENTRY) return;
+      var b = document.getElementById('detBlockBtn'); b.disabled = true; b.innerText = "⏳ अपडेट हो रहा है...";
+      postApiData({ type: "TOGGLE_BLOCK", custId: ACTIVE_ENTRY.custId }, function(res) { b.disabled = false; onDataReady(res); });
     }
 
     function startDirectQrCamera(mode) {
@@ -349,18 +480,16 @@
                     LAST_SCAN_CODE = code;
                     if (navigator.vibrate) navigator.vibrate(120);
                     playScanBeep();
-
                     if (QR_MODE === "ISSUE") {
                       if (SELECTED_BATS.indexOf(code) === -1) {
-                        SELECTED_BATS.push(code);
-                        renderSelectedBatChips();
+                        SELECTED_BATS.push(code); renderSelectedBatChips();
                         document.getElementById('scanFlashMsg').innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code;
                       }
                     } else {
                       document.getElementById('scanFlashMsg').innerText = "⏳ बैटरी " + code + " वापस जमा हो रही है...";
-                      postApiData({ type: "QR_RETURN_BY_CODE", custId: SELECTED_ID || "", batteryCode: code }, function(res) {
+                      postApiData({ type: "QR_RETURN_BY_CODE", custId: (ACTIVE_ENTRY ? ACTIVE_ENTRY.custId : ""), batteryCode: code }, function(res) {
                         if (res && res.found) {
-                          document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + " सफलतापूर्वक वापस जमा हो गई!";
+                          document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + " वापस जमा हो गई (हरा हो गया)!";
                           onDataReady(res.updatedData);
                         } else {
                           document.getElementById('scanFlashMsg').innerText = "⚠️ बैटरी " + code + " का कोई बाकी रिकॉर्ड नहीं मिला!";
@@ -384,15 +513,11 @@
     function playScanBeep() {
       try {
         var ctx = new (window.AudioContext || window.webkitAudioContext)();
-        var osc = ctx.createOscillator();
-        var gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1200, ctx.currentTime);
+        var osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(1200, ctx.currentTime);
         gain.gain.setValueAtTime(0.4, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.15);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.15);
       } catch (e) {}
     }
   </script>
