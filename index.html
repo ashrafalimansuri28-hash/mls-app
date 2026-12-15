@@ -1745,14 +1745,18 @@ setInterval(function() {
 
 })();
 </script>
-<!-- === ADD-ON 15: कुल बैटरी गिनती (14) + प्रोफ़ाइल फ़ोटो + फुल-स्क्रीन बड़ा बैटरी इश्यू फॉर्म === -->
+<!-- === ADD-ON 15 (PRO): कुल बैटरी गिनती (14) + प्रोफ़ाइल फ़ोटो + फुल-स्क्रीन बड़ा बैटरी इश्यू फॉर्म === -->
 <style>
-  /* बैटरी इश्यू फॉर्म को मोबाइल की पूरी चौड़ाई और बड़े अक्षरों में खोलें */
-  #issueFormScreen {
-    width: 100% !important;
+  #issueFormScreen:not(.hidden) {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
     max-width: 100vw !important;
-    min-height: calc(100vh - 80px) !important;
-    padding: 6px 2px 90px 2px !important;
+    background: #0b1120 !important;
+    z-index: 1500 !important;
+    overflow-y: auto !important;
+    padding: 12px 12px 100px 12px !important;
     box-sizing: border-box !important;
   }
   #issueFormScreen .card {
@@ -1762,35 +1766,38 @@ setInterval(function() {
     border-radius: 16px !important;
     box-sizing: border-box !important;
   }
+  #issueFormScreen h3 {
+    font-size: 20px !important;
+  }
   #issueFormScreen .fld-lbl {
     font-size: 16px !important;
     font-weight: 800 !important;
-    margin-top: 12px !important;
+    margin-top: 14px !important;
     margin-bottom: 6px !important;
-    color: #e2e8f0 !important;
+    color: #38bdf8 !important;
   }
   #issueFormScreen input[type="text"],
   #issueFormScreen input[type="tel"],
   #issueFormScreen select {
     width: 100% !important;
-    min-height: 50px !important;
-    font-size: 17px !important;
+    min-height: 52px !important;
+    font-size: 18px !important;
     padding: 12px 14px !important;
     border-radius: 12px !important;
     box-sizing: border-box !important;
   }
   #issueFormScreen #btnIssueSubmit {
-    min-height: 54px !important;
-    font-size: 18px !important;
+    min-height: 56px !important;
+    font-size: 19px !important;
     font-weight: 900 !important;
-    margin-top: 14px !important;
+    margin-top: 16px !important;
     border-radius: 14px !important;
   }
 </style>
 
 <script>
 (function() {
-  // 1. मुख्य स्क्रीन पर सभी कार्डों की कुल इश्यू, कुल बाकी और कुल जमा बैटरियों का सही जोड़ (जैसे 12 + 2 = 14) दिखाएं
+  // 1. मुख्य स्क्रीन के ऊपर वाले 3 बॉक्सों में कुल इश्यू, कुल बाकी और कुल जमा बैटरियों का सही जोड़ (जैसे 12 + 2 = 14) दिखाएं
   function fixTopBatteryTotals() {
     try {
       if (typeof STATE === "undefined" || !Array.isArray(STATE.dailyList)) return;
@@ -1804,47 +1811,46 @@ setInterval(function() {
         totalPending += p;
         totalReturned += r;
       }
-      var statBoxes = document.querySelectorAll(".top-stats .stat-box, .stats-grid > div, [id*='stat']");
-      if (statBoxes.length >= 3) {
-        var n0 = statBoxes[0].querySelector("div, span, b, h2, h3");
-        var n1 = statBoxes[1].querySelector("div, span, b, h2, h3");
-        var n2 = statBoxes[2].querySelector("div, span, b, h2, h3");
-        if (n0 && !isNaN(Number(n0.innerText.trim()))) n0.innerText = totalIssued;
-        if (n1 && !isNaN(Number(n1.innerText.trim()))) n1.innerText = totalPending;
-        if (n2 && !isNaN(Number(n2.innerText.trim()))) n2.innerText = totalReturned;
-      }
-    } catch (e) {}
-  }
-
-  // 2. ग्राहक की प्रोफ़ाइल खुलने पर उसकी असली फ़ोटो भी गोल बॉक्स में दिखाएं
-  function syncProfilePhoto() {
-    try {
-      var profPics = document.querySelectorAll("#custDetailScreen .c-pic, #profileModal .c-pic, .detail-header .c-pic");
-      if (!profPics.length || typeof STATE === "undefined" || !Array.isArray(STATE.customers)) return;
-      var bodyText = document.body.innerText || "";
-      for (var i = 0; i < STATE.customers.length; i++) {
-        var c = STATE.customers[i];
-        if (c.id && bodyText.indexOf(c.id) !== -1 && c.photo && c.photo.indexOf("drive") !== -1) {
-          for (var j = 0; j < profPics.length; j++) {
-            if (!profPics[j].querySelector("img")) {
-              var cached = (window._mlsPhotoCache && window._mlsPhotoCache[c.photo]) || "";
-              profPics[j].style.cssText = "padding:0;overflow:hidden;border:2px solid #38bdf8;";
-              profPics[j].innerHTML = '<img data-drive-raw="' + c.photo + '" src="' + cached + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">';
-              if (typeof loadDriveImgInto === "function") loadDriveImgInto(profPics[j].querySelector("img"), c.photo);
-            }
-          }
-          break;
+      var allEls = document.querySelectorAll("div, span, b, strong, h1, h2, h3");
+      for (var k = 0; k < allEls.length; k++) {
+        var el = allEls[k];
+        if (el.children.length === 0) {
+          var t = el.innerText.trim();
+          var parentTxt = el.parentElement ? el.parentElement.innerText : "";
+          if (parentTxt.indexOf("कुल इश्यू बैटरी") !== -1 && t !== "कुल इश्यू बैटरी") el.innerText = totalIssued;
+          else if (parentTxt.indexOf("कुल बाकी बैटरी") !== -1 && t !== "कुल बाकी बैटरी") el.innerText = totalPending;
+          else if (parentTxt.indexOf("कुल जमा बैटरी") !== -1 && t !== "कुल जमा बैटरी") el.innerText = totalReturned;
         }
       }
     } catch (e) {}
   }
 
-  setInterval(function() {
-    fixTopBatteryTotals();
-    syncProfilePhoto();
-  }, 500);
+  // 2. ग्राहक के कार्ड पर क्लिक करने पर प्रोफ़ाइल (#detailScreen) में उसकी असली फ़ोटो दिखाएं
+  var origOpenDetail = window.openEntryDetail;
+  if (typeof origOpenDetail === "function") {
+    window.openEntryDetail = function(idx, listType) {
+      origOpenDetail.apply(this, arguments);
+      try {
+        var list = (listType === "HIST" && STATE && STATE.historyList) ? STATE.historyList : (STATE && STATE.dailyList ? STATE.dailyList : []);
+        var item = list[idx];
+        var imgEl = document.getElementById("detPhotoImg");
+        var fbEl = document.getElementById("detPhotoFb");
+        if (item && item.custPhoto && item.custPhoto.indexOf("drive") !== -1 && imgEl && fbEl) {
+          imgEl.classList.remove("hidden");
+          fbEl.classList.add("hidden");
+          imgEl.setAttribute("data-drive-raw", item.custPhoto);
+          if (window._mlsPhotoCache && window._mlsPhotoCache[item.custPhoto]) {
+            imgEl.src = window._mlsPhotoCache[item.custPhoto];
+          } else if (typeof loadDriveImgInto === "function") {
+            loadDriveImgInto(imgEl, item.custPhoto);
+          }
+        }
+      } catch (e) {}
+    };
+  }
+
+  setInterval(fixTopBatteryTotals, 400);
 })();
 </script>
-
 </body>
 </html>
