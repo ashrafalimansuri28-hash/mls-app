@@ -1915,9 +1915,9 @@ setInterval(function() {
   setInterval(keepGreenChipsVisible, 500);
 })();
 </script>
-<!-- === ADD-ON 16 (PRO): फुल-चौड़ाई कैमरा + बड़े अक्षर + हर बार रंग बदलने वाला स्टेटस === -->
+<!-- === ADD-ON 16 (FINAL): 1 लाइन में 2 बैटरियाँ (Grid) + सिंगल कैमरा बॉर्डर + बड़े स्टेटस अक्षर === -->
 <style>
-  /* 1. ग्राहक प्रोफ़ाइल (#detailScreen) कम बैटरी होने पर भी पूरी स्क्रीन पर भरा दिखे */
+  /* 1. ग्राहक प्रोफ़ाइल (#detailScreen) और 1 लाइन में 2 बैटरियाँ (बाएँ और दाएँ) */
   #detailScreen:not(.hidden) {
     min-height: calc(100vh - 115px) !important;
     display: flex !important;
@@ -1933,14 +1933,26 @@ setInterval(function() {
     margin-bottom: 0 !important;
   }
   #detailScreen #detReturnChips {
-    min-height: 54px !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
     align-items: center !important;
-    gap: 6px !important;
+  }
+  #detailScreen #detReturnChips .chip {
+    width: 100% !important;
+    margin: 0 !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+  #detailScreen #detReturnChips .chip button {
+    padding: 5px 8px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
   }
 
-  /* 2. AI चेहरा स्कैनर (#mlsFaceModal) किनारे से किनारे तक पूरा चौड़ा + बड़े अक्षर */
+  /* 2. AI चेहरा स्कैनर (#mlsFaceModal) सिंगल बॉर्डर लाइन + बड़े स्टेटस अक्षर */
   #mlsFaceModal.hidden {
     display: none !important;
   }
@@ -1999,11 +2011,14 @@ setInterval(function() {
     var modal = document.getElementById("mlsFaceModal");
     if (!modal || modal.classList.contains("hidden")) return;
 
-    // 1. कैमरे के कंटेनर की चौड़ाई 100% करें
+    // 1. कैमरे के बाहरी डिब्बे का डबल बॉर्डर हटाएं ताकि सिर्फ़ सिंगल लाइन दिखे
     var vid = modal.querySelector("video");
     if (vid && vid.parentElement) {
       vid.parentElement.style.width = "100%";
       vid.parentElement.style.maxWidth = "100%";
+      vid.parentElement.style.border = "none";
+      vid.parentElement.style.padding = "0";
+      vid.parentElement.style.background = "transparent";
     }
 
     // 2. नाइट रोशनी बटन जोड़ें
@@ -2027,13 +2042,13 @@ setInterval(function() {
       }
     }
 
-    // 3. कैमरे के नीचे आने वाली लिखावट को बड़ा करें और जितनी बार बदले उतनी बार अलग रंग दें
+    // 3. कैमरे के नीचे आने वाली लिखावट को और बड़ा (22px) करें और हर बार अलग रंग दें
     var statusEl = document.getElementById("mlsFaceStatus") || (vid && vid.parentElement ? vid.parentElement.nextElementSibling : null);
     if (statusEl) {
-      statusEl.style.fontSize = "19px";
+      statusEl.style.fontSize = "22px";
       statusEl.style.fontWeight = "900";
       statusEl.style.lineHeight = "1.4";
-      statusEl.style.padding = "8px 6px";
+      statusEl.style.padding = "10px 6px";
       var curText = (statusEl.innerText || "").trim();
       if (curText && curText !== lastStatusText) {
         lastStatusText = curText;
