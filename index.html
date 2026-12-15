@@ -1527,52 +1527,62 @@ setInterval(function() {
   }
 }, 400);
 </script>
-<!-- === ADD-ON 11: सिर्फ़ एक ही नीला ऑल-इन-वन बटन रखना + पुराना बिना फ़ोटो फॉर्म छुपाना === -->
-<script>
-setInterval(function() {
-  // 1. बिना फ़ोटो वाले पुराने '+ नया ग्राहक रजिस्टर करें' बटन और बॉक्स को छुपाएं
-  document.querySelectorAll("#issueFormScreen button").forEach(function(b) {
-    if (b.innerText && b.innerText.includes("+ नया ग्राहक रजिस्टर करें")) {
-      b.style.display = "none";
-      if (b.nextElementSibling && b.nextElementSibling.querySelector("input")) {
-        b.nextElementSibling.style.display = "none";
-      }
-    }
-  });
-
-  // 2. हरा बटन हटाकर सिर्फ़ एक पूरा चौड़ा नीला बटन रखें
-  var row = document.getElementById("mlsFaceBtnRow");
-  if (row && row.children.length > 1) {
-    row.children.at(1).style.display = "none";
-    row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
-    row.children.at(0).style.width = "100%";
-  }
-}, 400);
-</script>
-<!-- === ADD-ON 11 (HEADER): 'वापस जाएं' की जगह 'मुशर्रफ़ लाइटिंग सॉल्यूशन' + एक नीला बटन === -->
+<!-- === ADD-ON 13 (CLEAN & FIXED): ब्रांड हेडर + एक नीला AI बटन + Auto Day === -->
 <style>
   #mlsFaceBtnRow button:nth-child(2) { display: none !important; }
   #mlsFaceBtnRow button:nth-child(1) { width: 100% !important; flex: 1 !important; font-size: 15px !important; padding: 13px !important; }
 </style>
 
 <script>
-setInterval(function() {
-  // 1. नीले बटन को ऑल-इन-वन नाम दें
-  var row = document.getElementById("mlsFaceBtnRow");
-  if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
-    row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
-  }
-
-  // 2. '← वापस जाएं' बटन को सीधे 'मुशर्रफ़ लाइटिंग सॉल्यूशन' के हेडर में बदल दें
-  document.querySelectorAll("button").forEach(function(btn) {
-    if (btn.innerText && btn.innerText.includes("वापस जाएं")) {
-      var titleBox = document.createElement("div");
-      titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
-      titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:10px;background:#1e293b;border-radius:10px;margin-bottom:10px;border:1px solid #334155;";
-      btn.parentNode.replaceChild(titleBox, btn);
+(function() {
+  var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  setInterval(function() {
+    // 1. नीले AI बटन को ऑल-इन-वन नाम दें
+    var row = document.getElementById("mlsFaceBtnRow");
+    if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
+      row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
     }
-  });
-}, 300);
+
+    // 2. '← वापस जाएं' की जगह ब्रांड हेडर लगाएं
+    document.querySelectorAll("button").forEach(function(btn) {
+      if (btn.innerText && btn.innerText.includes("वापस जाएं")) {
+        var titleBox = document.createElement("div");
+        titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
+        titleBox.style.width = "100%";
+        titleBox.style.textAlign = "center";
+        titleBox.style.color = "#f8fafc";
+        titleBox.style.fontSize = "18px";
+        titleBox.style.fontWeight = "900";
+        titleBox.style.padding = "10px";
+        titleBox.style.background = "#1e293b";
+        titleBox.style.borderRadius = "10px";
+        titleBox.style.marginBottom = "10px";
+        titleBox.style.border = "1px solid #334155";
+        btn.parentNode.replaceChild(titleBox, btn);
+      }
+    });
+
+    // 3. Issue Form खुलने पर आज का दिन (Tuesday) अपने आप सेलेक्ट रखें
+    var issueScreen = document.getElementById("issueFormScreen");
+    if (issueScreen && !issueScreen.classList.contains("hidden")) {
+      var todayStr = days[new Date().getDay()];
+      issueScreen.querySelectorAll("select").forEach(function(sel) {
+        if (!sel.dataset.dayAutoSet) {
+          for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === todayStr || sel.options[i].text.includes(todayStr)) {
+              sel.value = sel.options[i].value;
+              sel.dispatchEvent(new Event("change"));
+              sel.dataset.dayAutoSet = "true";
+              break;
+            }
+          }
+        }
+      });
+    } else {
+      document.querySelectorAll("#issueFormScreen select").forEach(function(s) { delete s.dataset.dayAutoSet; });
+    }
+  }, 300);
+})();
 </script>
 
 </body>
