@@ -1129,13 +1129,20 @@
         var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
         if (target) target.parentNode.insertBefore(grid, target);
       }
-      var m = bar.innerText.match(/Iss:\s*(\d+).*?Pend:\s*(\d+).*?Ret:\s*(\d+)/);
-      if (m && (Number(m.at(1)) > 0 || Number(m.at(2)) > 0 || Number(m.at(3)) > 0)) {
-        gIss = Number(m.at(1)); gPend = Number(m.at(2)); gRet = Number(m.at(3));
-      }
-      document.getElementById("mlsBoxIss").innerText = gIss;
-      document.getElementById("mlsBoxPend").innerText = gPend;
-      document.getElementById("mlsBoxRet").innerText = gRet;
+             var gIss = 0, gPend = 0, gRet = 0;
+          if (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) {
+            for (var d = 0; d < STATE.dailyList.length; d++) {
+              var dr = STATE.dailyList[d];
+              var dp = Number(dr.pendingCount || 0);
+              var dret = Number(dr.returnedCount || 0);
+              var diss = (Array.isArray(dr.issuedList) && dr.issuedList.length > 0) ? dr.issuedList.length : (dp + dret);
+              gIss += diss; gPend += dp; gRet += dret;
+            }
+          }
+          document.getElementById("mlsBoxIss").innerText = gIss;
+          document.getElementById("mlsBoxPend").innerText = gPend;
+          document.getElementById("mlsBoxRet").innerText = gRet;
+
     }
 
     // (C) ग्राहक प्रोफ़ाइल (detailScreen) के अंदर: सिर्फ़ उस ग्राहक के 3 रंगीन बॉक्स + विवरण बटन
@@ -1745,7 +1752,7 @@ setInterval(function() {
 
 })();
 </script>
-<!-- === ADD-ON 15 (FINAL): बड़ा फुल-स्क्रीन फॉर्म + लाल->हरा स्थायी रिटर्न बटन + ब्रांड हेडर === -->
+<!-- === ADD-ON 15 (CLEAN): बड़ा फुल-स्क्रीन फॉर्म + लाल->हरा स्थायी रिटर्न बटन + ब्रांड हेडर === -->
 <style>
   /* 1. बैटरी इश्यू फॉर्म को नीचे तक पूरा बड़ा और भरा हुआ बनाएं */
   #issueFormScreen:not(.hidden) {
@@ -1835,35 +1842,7 @@ setInterval(function() {
 (function() {
   window._mlsReturnedBats = window._mlsReturnedBats || {};
 
-  // 1. मुख्य स्क्रीन के ऊपर वाले 3 बॉक्सों में कुल बैटरियों का सही जोड़ (जैसे 12 + 2 = 14) दिखाएं
-  function fixTopBatteryTotals() {
-    try {
-      if (typeof STATE === "undefined" || !Array.isArray(STATE.dailyList)) return;
-      var totalIssued = 0, totalPending = 0, totalReturned = 0;
-      for (var i = 0; i < STATE.dailyList.length; i++) {
-        var row = STATE.dailyList[i];
-        var p = Number(row.pendingCount || 0);
-        var r = Number(row.returnedCount || 0);
-        var iss = Array.isArray(row.issuedList) && row.issuedList.length > 0 ? row.issuedList.length : (p + r);
-        totalIssued += iss;
-        totalPending += p;
-        totalReturned += r;
-      }
-      var allEls = document.querySelectorAll("div, span, b, strong, h1, h2, h3");
-      for (var k = 0; k < allEls.length; k++) {
-        var el = allEls[k];
-        if (el.children.length === 0) {
-          var t = el.innerText.trim();
-          var parentTxt = el.parentElement ? el.parentElement.innerText : "";
-          if (parentTxt.indexOf("कुल इश्यू बैटरी") !== -1 && t !== "कुल इश्यू बैटरी") el.innerText = totalIssued;
-          else if (parentTxt.indexOf("कुल बाकी बैटरी") !== -1 && t !== "कुल बाकी बैटरी") el.innerText = totalPending;
-          else if (parentTxt.indexOf("कुल जमा बैटरी") !== -1 && t !== "कुल जमा बैटरी") el.innerText = totalReturned;
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 2. प्रोफ़ाइल स्क्रीन में '← वापस सूची पर जाएं' की जगह ब्रांड हेडर लगाएं
+  // 1. प्रोफ़ाइल स्क्रीन में '← वापस सूची पर जाएं' की जगह ब्रांड हेडर लगाएं
   function replaceDetailBackHeader() {
     var detScreen = document.getElementById("detailScreen");
     if (detScreen && !detScreen.classList.contains("hidden") && !document.getElementById("mlsDetailBrandHeader")) {
@@ -1882,7 +1861,7 @@ setInterval(function() {
     }
   }
 
-  // 3. लाल चिप पर टैप करते ही उसे हरा करें और जमा होने के बाद भी हरा खड़ा रखें
+  // 2. लाल चिप पर टैप करते ही उसे हरा करें और जमा होने के बाद भी हरा खड़ा रखें
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest ? e.target.closest("#detReturnChips .chip button") : null;
     if (btn) {
@@ -1908,11 +1887,12 @@ setInterval(function() {
     }
   }
 
-  // 4. ग्राहक के कार्ड पर क्लिक करने पर प्रोफ़ाइल (#detailScreen) में उसकी असली फ़ोटो दिखाएं
+  // 3. ग्राहक के कार्ड पर क्लिक करने पर प्रोफ़ाइल (#detailScreen) में उसकी असली फ़ोटो दिखाएं
   var origOpenDetail = window.openEntryDetail;
   if (typeof origOpenDetail === "function") {
     window.openEntryDetail = function(idx, listType) {
       origOpenDetail.apply(this, arguments);
+      replaceDetailBackHeader();
       try {
         var list = (listType === "HIST" && STATE && STATE.historyList) ? STATE.historyList : (STATE && STATE.dailyList ? STATE.dailyList : []);
         var item = list[idx];
@@ -1932,11 +1912,7 @@ setInterval(function() {
     };
   }
 
-  setInterval(function() {
-    fixTopBatteryTotals();
-    replaceDetailBackHeader();
-    keepGreenChipsVisible();
-  }, 350);
+  setInterval(keepGreenChipsVisible, 500);
 })();
 </script>
 
