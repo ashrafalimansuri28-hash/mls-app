@@ -1915,6 +1915,115 @@ setInterval(function() {
   setInterval(keepGreenChipsVisible, 500);
 })();
 </script>
+<!-- === ADD-ON 16 (PRO): प्रोफ़ाइल व AI चेहरा स्कैनर को फुल-स्क्रीन बड़ा बनाएं + बड़े अक्षर + नाइट-लाइट बूस्ट === -->
+<style>
+  /* 1. ग्राहक प्रोफ़ाइल (#detailScreen) कम बैटरी होने पर भी पूरी स्क्रीन पर भरा दिखे */
+  #detailScreen:not(.hidden) {
+    min-height: calc(100vh - 115px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding-bottom: 16px !important;
+    box-sizing: border-box !important;
+  }
+  #detailScreen .card {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    margin-bottom: 0 !important;
+  }
+  #detailScreen #detReturnChips {
+    min-height: 54px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  /* 2. AI चेहरा स्कैनर (#mlsFaceModal) को पूरा बड़ा, साफ़ और बड़े अक्षरों वाला बनाएं */
+  #mlsFaceModal {
+    padding: 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+  }
+  #mlsFaceModal > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 14px !important;
+    box-sizing: border-box !important;
+  }
+  #mlsFaceModal h3,
+  #mlsFaceModal .modal-hdr,
+  #mlsFaceModal span {
+    font-size: 20px !important;
+    font-weight: 900 !important;
+  }
+  #mlsFaceModal video {
+    width: 100% !important;
+    height: 62vh !important;
+    max-height: 540px !important;
+    object-fit: cover !important;
+    border-radius: 18px !important;
+    border: 3px solid #38bdf8 !important;
+  }
+  #mlsFaceModal.mls-night-boost video {
+    filter: brightness(1.38) contrast(1.18) !important;
+  }
+  #mlsFaceModal button {
+    min-height: 56px !important;
+    font-size: 18px !important;
+    font-weight: 900 !important;
+    border-radius: 14px !important;
+    padding: 12px 16px !important;
+  }
+  #mlsFaceModal input[type="text"],
+  #mlsFaceModal input[type="tel"] {
+    min-height: 54px !important;
+    font-size: 18px !important;
+    padding: 12px 14px !important;
+    border-radius: 12px !important;
+  }
+  #mlsNightBoostBtn {
+    width: 100% !important;
+    margin-top: 8px !important;
+    background: #f59e0b !important;
+    color: #0f172a !important;
+    border: none !important;
+  }
+</style>
+
+<script>
+(function() {
+  // AI चेहरा स्कैनर में कम रोशनी (रात के बाज़ार) के लिए '☀️ नाइट रोशनी बढ़ाएं' बटन जोड़ें
+  setInterval(function() {
+    var modal = document.getElementById("mlsFaceModal");
+    if (modal && !modal.classList.contains("hidden") && !document.getElementById("mlsNightBoostBtn")) {
+      var btns = modal.querySelectorAll("button");
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i].innerText && btns[i].innerText.indexOf("चेहरा स्कैन करें") !== -1) {
+          var boostBtn = document.createElement("button");
+          boostBtn.id = "mlsNightBoostBtn";
+          boostBtn.type = "button";
+          boostBtn.innerText = "☀️ नाइट रोशनी बढ़ाएं (Low-Light Boost)";
+          boostBtn.onclick = function() {
+            modal.classList.toggle("mls-night-boost");
+            boostBtn.innerText = modal.classList.contains("mls-night-boost")
+              ? "🌙 सामान्य रोशनी करें (Boost ON)"
+              : "☀️ नाइट रोशनी बढ़ाएं (Low-Light Boost)";
+          };
+          btns[i].parentNode.parentNode.insertBefore(boostBtn, btns[i].parentNode.nextSibling);
+          break;
+        }
+      }
+    }
+  }, 400);
+})();
+</script>
 
 </body>
 </html>
