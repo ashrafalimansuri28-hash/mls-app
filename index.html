@@ -522,35 +522,38 @@
     }
   </script>
 
-  <!-- === ADD-ON 2: बैटरी चिप्स को 2-कॉलम ग्रिड में भरकर दिखाना === -->
+<!-- === ADD-ON 2 (FIXED): सिर्फ़ बैटरी चिप्स को 2-कॉलम करना === -->
 <style>
-  .battery-grid-fix {
+  .mls-bat-grid {
     display: grid !important;
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 8px !important;
     width: 100% !important;
   }
-  .battery-grid-fix > * {
+  .mls-bat-grid > * {
     width: 100% !important;
     margin: 0 !important;
+    padding: 8px 10px !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: space-between !important;
+    font-size: 13px !important;
     box-sizing: border-box !important;
   }
 </style>
 <script>
 (function() {
-  function fixBatteryLayout() {
-    document.querySelectorAll("button, div, span").forEach(el => {
-      if (el.innerText && el.innerText.includes("वापस जमा करें") && el.children.length <= 2) {
-        const chip = el.closest("div[style*='border'], div[class*='chip'], div[class*='bat']") || el.parentElement;
-        if (chip && chip.parentElement && chip.parentElement.children.length > 1) {
-          chip.parentElement.classList.add("battery-grid-fix");
-        }
+  setInterval(function() {
+    document.querySelectorAll("div").forEach(function(box) {
+      // केवल वही बॉक्स चुनें जिसके अंदर सीधे "वापस जमा करें" वाले चिप्स हैं
+      const kids = Array.from(box.children);
+      if (kids.length >= 2 && kids.every(k => k.innerText && k.innerText.includes("वापस जमा करें") && k.innerText.length < 40)) {
+        box.classList.add("mls-bat-grid");
       }
     });
-  }
-  setInterval(fixBatteryLayout, 500);
+  }, 400);
 })();
 </script>
+
 </body>
 </html>
