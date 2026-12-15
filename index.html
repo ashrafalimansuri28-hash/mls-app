@@ -1475,11 +1475,14 @@
       });
   };
 
-  setInterval(function() {
+  function injectFaceButtons() {
+    var issueScreen = document.getElementById("issueFormScreen");
     var picker = document.getElementById("custPickerInput");
-    if (picker && !document.getElementById("mlsFaceBtnRow")) {
+    var targetParent = picker ? picker.parentNode : issueScreen;
+    if (targetParent && !document.getElementById("mlsFaceBtnRow")) {
       var row = document.createElement("div");
       row.id = "mlsFaceBtnRow";
+      row.style.cssText = "display:flex;gap:8px;margin:8px 0 12px 0;width:100%;";
 
       var b1 = document.createElement("button");
       b1.type = "button";
@@ -1495,11 +1498,14 @@
 
       row.appendChild(b1);
       row.appendChild(b2);
-      picker.parentNode.insertBefore(row, picker);
+      if (picker) targetParent.insertBefore(row, picker);
+      else targetParent.insertBefore(row, targetParent.firstChild);
     }
-  }, 500);
+  }
+  setInterval(injectFaceButtons, 300);
 })();
 </script>
+
 
 </body>
 </html>
