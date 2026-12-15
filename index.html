@@ -1704,22 +1704,44 @@ setInterval(function() {
     }
     return origAlert.apply(this, arguments);
   };
-  // 4. कार्ड के गोल आइकन में ग्राहक की असली फ़ोटो दिखाएं
+   // 4. कार्ड के गोल आइकन में ग्राहक की असली फ़ोटो सीधे Code.gs से लाकर दिखाएं
+  window._mlsPhotoCache = window._mlsPhotoCache || {};
+  function loadDriveImgInto(el, rawUrl) {
+    if (!el || !rawUrl) return;
+    if (window._mlsPhotoCache[rawUrl]) {
+      el.src = window._mlsPhotoCache[rawUrl];
+      return;
+    }
+    if (typeof API_URL !== "undefined") {
+      fetch(API_URL + "?action=photo&path=" + encodeURIComponent(rawUrl))
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          var finalImg = (res && (res.url || res.dataUrl)) ? (res.url || res.dataUrl) : "";
+          if (finalImg && finalImg.indexOf("data:image") === 0) {
+            window._mlsPhotoCache[rawUrl] = finalImg;
+            el.src = finalImg;
+            var allImgs = document.querySelectorAll('img[data-drive-raw="' + rawUrl + '"]');
+            for (var i = 0; i < allImgs.length; i++) allImgs[i].src = finalImg;
+          }
+        }).catch(function() {});
+    }
+  }
+
   var origBuildCard = window.buildCardHtml;
   if (typeof origBuildCard === "function") {
     window.buildCardHtml = function(item, idx, listType) {
       var html = origBuildCard.apply(this, arguments);
       if (item && item.custPhoto && item.custPhoto.indexOf("drive") !== -1) {
-        var m = item.custPhoto.match(/[-\w]{25,}/);
-        if (m && m[0]) {
-          var imgUrl = "https://" + "drive." + "https://google.com" + m[0] + "&sz=w200";
-          html = html.replace(/<div class="c-pic">[^<]*<\/div>/, '<div class="c-pic" style="padding:0;overflow:hidden;border:2px solid #38bdf8;"><img src="' + imgUrl + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></div>');
-        }
+        var cached = window._mlsPhotoCache[item.custPhoto] || "";
+        html = html.replace(/<div class="c-pic">[^<]*<\/div>/, '<div class="c-pic" style="padding:0;overflow:hidden;border:2px solid #38bdf8;"><img data-drive-raw="' + item.custPhoto + '" src="' + cached + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></div>');
+        setTimeout(function() {
+          var imgs = document.querySelectorAll('img[data-drive-raw="' + item.custPhoto + '"]');
+          for (var i = 0; i < imgs.length; i++) loadDriveImgInto(imgs[i], item.custPhoto);
+        }, 150);
       }
       return html;
     };
   }
-
 
 })();
 </script>
