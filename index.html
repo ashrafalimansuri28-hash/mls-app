@@ -951,38 +951,23 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 7: फुल-विड्थ 3 स्टैट्स बॉक्स + वन-क्लिक कैमरा + प्रोफ़ाइल क्लीनअप === -->
+<!-- === ADD-ON 7 (COMPLETE): 3 रंगीन बॉक्स + सर्च QR कैमरा + प्रोफ़ाइल क्लीनअप === -->
 <style>
   #inProfileScanBtn { display: none !important; }
   #mlsColorStatsGrid {
-    display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 8px !important;
-    margin: 8px 0 10px 0 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
+    display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important; margin: 8px 0 10px 0 !important; width: 100% !important;
   }
   .mls-stat-box {
-    border-radius: 12px;
-    padding: 10px 4px;
-    text-align: center;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
-    width: 100%;
-    box-sizing: border-box;
+    border-radius: 12px; padding: 10px 4px; text-align: center; color: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35); width: 100%; box-sizing: border-box;
   }
   .mls-stat-box .num { font-size: 22px; font-weight: 900; line-height: 1.1; }
-  .mls-stat-box .lbl { font-size: 11px; font-weight: 700; margin-top: 4px; opacity: 0.95; }
+  .mls-stat-box .lbl { font-size: 11px; font-weight: 700; margin-top: 4px; }
   .mls-bg-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
   .mls-bg-orange { background: linear-gradient(135deg, #ea580c, #dc2626); }
   .mls-bg-green { background: linear-gradient(135deg, #16a34a, #15803d); }
-
-  .mls-search-wrap {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    width: 100% !important;
-  }
+  .mls-search-wrap { position: relative !important; display: flex !important; width: 100% !important; }
   .mls-search-wrap input { padding-right: 46px !important; width: 100% !important; }
   #mlsSearchQrIconBtn {
     position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
@@ -990,8 +975,6 @@
     border-radius: 8px; color: #e2e8f0; display: flex; align-items: center;
     justify-content: center; cursor: pointer; z-index: 20; padding: 0;
   }
-  #mlsSearchQrIconBtn:active { background: #2563eb; }
-
   #mlsBigAlert {
     position: fixed; inset: 0; background: rgba(0,0,0,0.86); z-index: 999999;
     display: none; align-items: center; justify-content: center; padding: 18px;
@@ -999,34 +982,19 @@
   #mlsBigAlert .card-box {
     background: #220909; border: 3px solid #ef4444; border-radius: 16px;
     padding: 22px; max-width: 370px; width: 100%; text-align: center;
-    box-shadow: 0 12px 35px rgba(239,68,68,0.5);
-  }
-  #mlsBigAlert .a-title { color: #f87171; font-size: 21px; font-weight: 800; margin-bottom: 12px; }
-  #mlsBigAlert .a-msg { color: #ffffff; font-size: 17px; line-height: 1.55; font-weight: 600; margin-bottom: 18px; }
-  #mlsBigAlert .a-btn {
-    background: #ef4444; color: #fff; border: none; border-radius: 10px;
-    padding: 13px; font-size: 16px; font-weight: 800; width: 100%; cursor: pointer;
   }
   #mlsProfileScanModal {
     position: fixed; inset: 0; background: #0f172a; z-index: 999990;
     display: none; flex-direction: column; padding: 14px;
   }
-  #mlsNativeVideoWrap {
-    position: relative; width: 100%; max-width: 400px; margin: auto;
-    border-radius: 14px; overflow: hidden; border: 2px solid #3b82f6; background: #000;
-  }
-  #mlsNativeVideo { width: 100%; height: 300px; object-fit: cover; display: block; }
-  .mls-scan-line {
-    position: absolute; left: 12%; right: 12%; top: 50%; height: 3px;
-    background: #22c55e; box-shadow: 0 0 12px #22c55e;
-  }
+  #mlsNativeVideo { width: 100%; max-width: 400px; height: 300px; margin: auto; object-fit: cover; border-radius: 14px; border: 2px solid #3b82f6; background: #000; }
 </style>
 
 <div id="mlsBigAlert">
   <div class="card-box">
-    <div class="a-title" id="mlsAlertTitle">⚠️ सूचना</div>
-    <div class="a-msg" id="mlsAlertBody"></div>
-    <button class="a-btn" onclick="document.getElementById('mlsBigAlert').style.display='none'">ठीक है (बंद करें)</button>
+    <div id="mlsAlertTitle" style="color:#f87171;font-size:21px;font-weight:800;margin-bottom:12px;">⚠️ सूचना</div>
+    <div id="mlsAlertBody" style="color:#fff;font-size:17px;line-height:1.5;font-weight:600;margin-bottom:18px;"></div>
+    <button onclick="document.getElementById('mlsBigAlert').style.display='none'" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:13px;font-size:16px;font-weight:800;width:100%;">ठीक है (बंद करें)</button>
   </div>
 </div>
 
@@ -1035,49 +1003,38 @@
     <div style="color:#60a5fa;font-size:16px;font-weight:800;">📷 बैटरी स्कैन करें (प्रोफ़ाइल खुलेगी)</div>
     <button onclick="closeProfileScanner()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;">✖ बंद करें</button>
   </div>
-  <div id="mlsNativeVideoWrap">
-    <video id="mlsNativeVideo" playsinline autoplay muted></video>
-    <div class="mls-scan-line"></div>
-  </div>
+  <video id="mlsNativeVideo" playsinline autoplay muted></video>
   <div id="mlsScanStatusTxt" style="text-align:center;color:#fbbf24;margin-top:12px;font-size:14px;font-weight:700;">कैमरा चालू हो रहा है...</div>
 </div>
 
 <script>
 (function() {
-  var globalIss = 0, globalPend = 0, globalRet = 0;
-  var camStream = null, scanTimer = null;
+  var gIss = 0, gPend = 0, gRet = 0, camStream = null, scanTimer = null;
 
-  window.showMlsRedAlert = function(title, htmlMsg) {
+  function showAlert(title, msg) {
     document.getElementById("mlsAlertTitle").innerText = title;
-    document.getElementById("mlsAlertBody").innerHTML = htmlMsg;
+    document.getElementById("mlsAlertBody").innerHTML = msg;
     document.getElementById("mlsBigAlert").style.display = "flex";
-  };
+  }
 
-  function findPendingOwner(batCode) {
-    var code = String(batCode || "").trim().toUpperCase();
-    if (!code || typeof STATE === "undefined") return null;
-    var allLists = (STATE.dailyList || new Array()).concat(STATE.marketHistoryList || new Array());
-    for (var i = 0; i < allLists.length; i++) {
-      var item = allLists[i];
-      var pend = item.pending || new Array();
-      for (var j = 0; j < pend.length; j++) {
-        if (String(pend[j]).trim().toUpperCase() === code) return item;
+  function findOwner(code) {
+    var c = String(code || "").trim().toUpperCase();
+    if (!c || typeof STATE === "undefined") return null;
+    var all = (STATE.dailyList || new Array()).concat(STATE.marketHistoryList || new Array());
+    for (var i = 0; i < all.length; i++) {
+      var p = all[i].pending || new Array();
+      for (var j = 0; j < p.length; j++) {
+        if (String(p[j]).trim().toUpperCase() === c) return all[i];
       }
     }
     return null;
   }
 
-  function handleDetectedCode(rawCode) {
-    var code = String(rawCode || "").trim().toUpperCase();
-    if (!code) return;
-    closeProfileScanner();
-    var owner = findPendingOwner(code);
-    if (owner && typeof openEntryDetail === "function") {
-      openEntryDetail(owner);
-    } else {
-      showMlsRedAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <span style='color:#fbbf24;font-size:20px;'>" + code + "</span> अभी किसी भी ग्राहक के पास बाकी नहीं है।");
-    }
-  }
+  window.closeProfileScanner = function() {
+    document.getElementById("mlsProfileScanModal").style.display = "none";
+    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
+  };
 
   window.openProfileScanner = function() {
     var modal = document.getElementById("mlsProfileScanModal");
@@ -1086,26 +1043,21 @@
     modal.style.display = "flex";
     st.innerText = "⏳ कैमरा चालू हो रहा है...";
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      closeProfileScanner();
-      showMlsRedAlert("⚠️ कैमरा समर्थित नहीं है", "कृपया Chrome ब्राउज़र का उपयोग करें।");
-      return;
-    }
-
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })
       .then(function(stream) {
-        camStream = stream;
-        video.srcObject = stream;
-        video.play();
-        st.innerText = "✅ बैटरी के QR कोड पर कैमरा ले जाएं—स्कैन होते ही प्रोफ़ाइल खुलेगी";
-
+        camStream = stream; video.srcObject = stream; video.play();
+        st.innerText = "✅ बैटरी के QR पर कैमरा ले जाएं—स्कैन होते ही प्रोफ़ाइल खुलेगी";
         if ("BarcodeDetector" in window) {
-          var detector = new BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13"] });
+          var det = new BarcodeDetector({ formats: ["qr_code", "code_128", "code_39"] });
           scanTimer = setInterval(function() {
             if (video.readyState === video.HAVE_ENOUGH_DATA) {
-              detector.detect(video).then(function(codes) {
-                if (codes && codes.length > 0 && codes.at(0).rawValue) {
-                  handleDetectedCode(codes.at(0).rawValue);
+              det.detect(video).then(function(res) {
+                if (res && res.length > 0 && res.at(0).rawValue) {
+                  var code = res.at(0).rawValue.trim().toUpperCase();
+                  closeProfileScanner();
+                  var owner = findOwner(code);
+                  if (owner && typeof openEntryDetail === "function") openEntryDetail(owner);
+                  else showAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <b style='color:#fbbf24;'>" + code + "</b> अभी किसी ग्राहक के पास बाकी नहीं है।");
                 }
               }).catch(function() {});
             }
@@ -1113,68 +1065,61 @@
         }
       }).catch(function() {
         closeProfileScanner();
-        showMlsRedAlert("⚠️ कैमरा अनुमति चाहिए", "कृपया ब्राउज़र में कैमरा चालू करने की अनुमति (Allow) दें।");
+        showAlert("⚠️ कैमरा अनुमति चाहिए", "कृपया ब्राउज़र में कैमरा चालू करने की अनुमति दें।");
       });
   };
 
-  window.closeProfileScanner = function() {
-    document.getElementById("mlsProfileScanModal").style.display = "none";
-    if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
-    if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
-  };
+  setInterval(function() {
+    var inp = document.getElementById("dailySearch");
+    if (inp && !document.getElementById("mlsSearchQrIconBtn")) {
+      var wrap = document.createElement("div");
+      wrap.className = "mls-search-wrap";
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+      var btn = document.createElement("button");
+      btn.id = "mlsSearchQrIconBtn"; btn.type = "button";
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 0h3v7h-7v-3"/></svg>';
+      btn.onclick = openProfileScanner;
+      wrap.appendChild(btn);
+    }
 
-  function attachAppSheetQrIcon() {
-    var searchInp = document.getElementById("dailySearch");
-    if (!searchInp || document.getElementById("mlsSearchQrIconBtn")) return;
-    var wrap = document.createElement("div");
-    wrap.className = "mls-search-wrap";
-    searchInp.parentNode.insertBefore(wrap, searchInp);
-    wrap.appendChild(searchInp);
-
-    var btn = document.createElement("button");
-    btn.id = "mlsSearchQrIconBtn";
-    btn.type = "button";
-    btn.title = "बैटरी स्कैन करके ग्राहक प्रोफ़ाइल खोलें";
-    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zm4 0h3v7h-7v-3"/></svg>';
-    btn.onclick = openProfileScanner;
-    wrap.appendChild(btn);
-  }
-
-  function updateColorStatBoxes() {
-    var statBar = Array.from(document.querySelectorAll("div, span")).find(function(el) {
+    var bar = Array.from(document.querySelectorAll("div, span")).find(function(el) {
       return el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:");
     });
-    if (!statBar) return;
+    if (!bar) return;
 
     var grid = document.getElementById("mlsColorStatsGrid");
     if (!grid) {
-      statBar.style.display = "none";
-      grid = document.createElement("div");
-      grid.id = "mlsColorStatsGrid";
-      grid.innerHTML =
-        '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsBoxIss">0</div><div class="lbl">कुल इश्यू बैटरी</div></div>' +
-        '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsBoxPend">0</div><div class="lbl">कुल बाकी बैटरी</div></div>' +
-        '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsBoxRet">0</div><div class="lbl">कुल जमा बैटरी</div></div>';
-      var searchBox = document.getElementById("dailySearch");
-      if (searchBox && searchBox.parentElement) {
-        var target = searchBox.parentElement.classList.contains("mls-search-wrap") ? searchBox.parentElement : searchBox;
-        target.parentNode.insertBefore(grid, target);
-      } else {
-        statBar.parentNode.insertBefore(grid, statBar.nextSibling);
-      }
+      bar.style.display = "none";
+      grid = document.createElement("div"); grid.id = "mlsColorStatsGrid";
+      grid.innerHTML = '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsBoxIss">0</div><div class="lbl">कुल इश्यू बैटरी</div></div>' +
+                       '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsBoxPend">0</div><div class="lbl">कुल बाकी बैटरी</div></div>' +
+                       '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsBoxRet">0</div><div class="lbl">कुल जमा बैटरी</div></div>';
+      var sb = document.getElementById("dailySearch");
+      var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
+      if (target) target.parentNode.insertBefore(grid, target);
     }
 
-    var detScreen = document.getElementById("detailScreen");
-    var isDetailOpen = detScreen && !detScreen.classList.contains("hidden");
-
-    if (!isDetailOpen) {
-      var m = statBar.innerText.match(/Iss:\s*(\d+).*?Pend:\s*(\d+).*?Ret:\s*(\d+)/);
+    var det = document.getElementById("detailScreen");
+    var isDet = det && !det.classList.contains("hidden");
+    if (!isDet) {
+      var m = bar.innerText.match(/Iss:\s*(\d+).*?Pend:\s*(\d+).*?Ret:\s*(\d+)/);
       if (m && (Number(m.at(1)) > 0 || Number(m.at(2)) > 0 || Number(m.at(3)) > 0)) {
-        globalIss = Number(m.at(1));
-        globalPend = Number(m.at(2));
-        globalRet = Number(m.at(3));
+        gIss = Number(m.at(1)); gPend = Number(m.at(2)); gRet = Number(m.at(3));
       }
-      document.getElementById("mlsBoxIss").innerText = globalIss;
+      document.getElementById("mlsBoxIss").innerText = gIss;
+      document.getElementById("mlsBoxPend").innerText = gPend;
+      document.getElementById("mlsBoxRet").innerText = gRet;
+    } else if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) {
+      var p = (ACTIVE_ENTRY.pending || new Array()).length;
+      var i = Number(ACTIVE_ENTRY.totalBattery || p);
+      document.getElementById("mlsBoxIss").innerText = i;
+      document.getElementById("mlsBoxPend").innerText = p;
+      document.getElementById("mlsBoxRet").innerText = Math.max(0, i - p);
+    }
+  }, 400);
+})();
+</script>
 
 </body>
 </html>
