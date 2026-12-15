@@ -1604,69 +1604,55 @@ setInterval(function() {
   }, 300);
 })();
 </script>
-<!-- === ADD-ON 14: फोटो कैप्चर + ISSUE_CUST फोटो लिंक + Daily Entry पर तुरंत कार्ड रोकना === -->
+<!-- === ADD-ON 14 (FINAL): कैमरा फ़ोटो लिंक + ISSUE_CUST फ़ोटो + कार्ड तुरंत दिखाना === -->
 <script>
 (function() {
-  // 1. नया चेहरा सेव करते समय वीडियो कैमरा से ताज़ा फ़ोटो पक्का कैप्चर करें
-  var origSubmitFace = window.submitNewFaceCustomer;
-  if (typeof origSubmitFace === "function") {
-    window.submitNewFaceCustomer = function() {
-      try {
-        var vid = document.getElementById("mlsFaceVideo") || document.querySelector("#mlsFaceModal video");
-        if (vid && vid.videoWidth > 0 && (!window.capturedPhotoB64 || window.capturedPhotoB64.length < 100)) {
-          var cvs = document.createElement("canvas");
-          cvs.width = 320;
-          cvs.height = Math.round((vid.videoHeight / vid.videoWidth) * 320) || 240;
-          cvs.getContext("2d").drawImage(vid, 0, 0, cvs.width, cvs.height);
-          window.capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.75);
-        }
-      } catch (e) {}
-      return origSubmitFace.apply(this, arguments);
-    };
-  }
+  var origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    try {
+      if (opts && opts.method === "POST" && typeof opts.body === "string") {
+        var data = JSON.parse(opts.body);
 
-  // 2. ग्राहक चुनते समय STATE.customers से उसकी फ़ोटो भी ISSUE_CUST में जोड़ें
-  var origSelectFace = window.selectMatchedFaceCust;
-  if (typeof origSelectFace === "function") {
-    window.selectMatchedFaceCust = function(id, name, phone) {
-      origSelectFace.apply(this, arguments);
-      try {
-        var foundPhoto = "";
-        if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
-          for (var i = 0; i < STATE.customers.length; i++) {
-            if (String(STATE.customers[i].id) === String(id)) {
-              foundPhoto = STATE.customers[i].photo || "";
-              break;
+        if (data.type === "REGISTER_FACE_CUSTOMER") {
+          if (!data.photoBase64 || data.photoBase64.length < 100) {
+            var vid = document.querySelector("#mlsFaceModal video");
+            if (vid && vid.videoWidth > 0) {
+              var cvs = document.createElement("canvas");
+              cvs.width = 320;
+              cvs.height = Math.round((vid.videoHeight / vid.videoWidth) * 320) || 240;
+              cvs.getContext("2d").drawImage(vid, 0, 0, cvs.width, cvs.height);
+              data.photoBase64 = cvs.toDataURL("image/jpeg", 0.75);
+              opts.body = JSON.stringify(data);
             }
           }
         }
-        if (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST) {
-          ISSUE_CUST.photo = foundPhoto;
-        }
-      } catch (e) {}
-    };
-  }
 
-  // 3. बैटरी इश्यू सेव होने के 2 सेकंड बाद सर्वर से ताज़ा डेटा री-लोड करें ताकि कार्ड स्क्रीन पर पक्का रुके
+        if (data.type === "ISSUE_BATTERY" && data.payload) {
+          if (!data.payload.custPhoto && typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
+            for (var i = 0; i < STATE.customers.length; i++) {
+              if (String(STATE.customers[i].id) === String(data.payload.custId)) {
+                data.payload.custPhoto = STATE.customers[i].photo || "";
+                break;
+              }
+            }
+          }
+          opts.body = JSON.stringify(data);
+        }
+      }
+    } catch (e) {}
+    return origFetch.apply(this, arguments);
+  };
+
   var origSubmitIssue = window.submitBatteryIssue;
   if (typeof origSubmitIssue === "function") {
     window.submitBatteryIssue = function() {
       origSubmitIssue.apply(this, arguments);
       setTimeout(function() {
-        try {
-          if (typeof fetchInitialData === "function") fetchInitialData();
-          else if (typeof loadAppData === "function") loadAppData();
-          else if (typeof API_URL !== "undefined" && typeof onDataReady === "function") {
-            fetch(API_URL + "?t=" + Date.now()).then(function(r) { return r.json(); }).then(function(d) {
-              if (d && d.ok) onDataReady(d);
-            });
-          }
-        } catch (e) {}
-      }, 2200);
+        if (typeof fetchLiveAppData === "function") fetchLiveAppData();
+      }, 2000);
     };
   }
 })();
 </script>
-
 </body>
 </html>
