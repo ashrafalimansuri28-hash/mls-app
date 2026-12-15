@@ -1604,17 +1604,29 @@ setInterval(function() {
   }, 300);
 })();
 </script>
-<!-- === ADD-ON 14 (COMPLETE): कार्ड तुरंत स्क्रीन पर रोकना + कैमरा फ़ोटो लिंक + कार्ड में असली फ़ोटो === -->
+<!-- === ADD-ON 14 (FINAL): फॉर्म खुला रखना + ग्राहक ऑटो-सेलेक्ट + कैमरा फ़ोटो + झूठा अलर्ट बंद === -->
 <script>
 (function() {
-  // 1. नया चेहरा सेव करते समय वीडियो कैमरे से ताज़ा फ़ोटो पक्का जोड़ें
+  // 1. जब Issue Form खुला हो, तो बैकग्राउंड डेटा रिफ़्रेश से फॉर्म को बंद न होने दें
+  var origSwitchTab = window.switchMainTab;
+  if (typeof origSwitchTab === "function") {
+    window.switchMainTab = function(tabName) {
+      var issueScreen = document.getElementById("issueFormScreen");
+      if (issueScreen && !issueScreen.classList.contains("hidden") && window._mlsKeepFormOpen) {
+        return;
+      }
+      return origSwitchTab.apply(this, arguments);
+    };
+  }
+
+  // 2. नया चेहरा सेव होते ही ग्राहक को तुरंत Issue Form में सेलेक्ट रखें और फ़ोटो जोड़ें
   var origFetch = window.fetch;
   window.fetch = function(url, opts) {
     try {
       if (opts && opts.method === "POST" && typeof opts.body === "string") {
         var data = JSON.parse(opts.body);
-
         if (data.type === "REGISTER_FACE_CUSTOMER") {
+          window._mlsKeepFormOpen = true;
           if (!data.photoBase64 || data.photoBase64.length < 100) {
             var vid = document.querySelector("#mlsFaceModal video");
             if (vid && vid.videoWidth > 0) {
@@ -1626,9 +1638,33 @@ setInterval(function() {
               opts.body = JSON.stringify(data);
             }
           }
+          var p = origFetch.apply(this, arguments);
+          p.then(function(r) { return r.clone().json(); }).then(function(res) {
+            if (res && res.ok && res.customer) {
+              var c = res.customer;
+              if (typeof STATE !== "undefined") {
+                STATE.customers = STATE.customers || [];
+                STATE.customers.push(c);
+              }
+              if (typeof selectMatchedFaceCust === "function") {
+                selectMatchedFaceCust(c.id, c.name, c.phone);
+              }
+              if (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST) {
+                ISSUE_CUST.photo = c.photo || "";
+              }
+              var issueScreen = document.getElementById("issueFormScreen");
+              if (issueScreen) issueScreen.classList.remove("hidden");
+            }
+          }).catch(function() {});
+          return p;
         }
 
         if (data.type === "ISSUE_BATTERY" && data.payload) {
+          window._mlsKeepFormOpen = false;
+          window._mlsLastSaveTime = Date.now();
+          if (typeof SELECTED_BATS !== "undefined" && Array.isArray(SELECTED_BATS)) {
+            SELECTED_BATS.length = 0;
+          }
           if (!data.payload.custPhoto && typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
             for (var i = 0; i < STATE.customers.length; i++) {
               if (String(STATE.customers[i].id) === String(data.payload.custId)) {
@@ -1644,52 +1680,41 @@ setInterval(function() {
     return origFetch.apply(this, arguments);
   };
 
-  // 2. बैटरी इश्यू Save दबाते ही कार्ड को तुरंत STATE.dailyList में सबसे ऊपर जोड़ें ताकि कभी गायब न हो
-  var origSubmitIssue = window.submitBatteryIssue;
-  if (typeof origSubmitIssue === "function") {
-    window.submitBatteryIssue = function() {
-      try {
-        var custInp = document.getElementById("custPickerInput");
-        var mktSel = document.getElementById("marketSelect");
-        var rawCust = custInp ? custInp.value.trim() : "";
-        var cId = (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST && ISSUE_CUST.id) ? ISSUE_CUST.id : (rawCust.split(" - ")[0] || "NEW");
-        var cName = (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST && ISSUE_CUST.name) ? ISSUE_CUST.name : (rawCust.split(" - ")[1] || rawCust);
-        var cPhone = (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST && ISSUE_CUST.phone) ? ISSUE_CUST.phone : "";
-        var cPhoto = (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST && ISSUE_CUST.photo) ? ISSUE_CUST.photo : "";
-        var bats = (typeof SELECTED_BATS !== "undefined" && Array.isArray(SELECTED_BATS) && SELECTED_BATS.length > 0) ? SELECTED_BATS.slice() : ["BATTERY"];
+  // 3. झूठा डुप्लीकेट अलर्ट रोकें और असली डुप्लीकेट को बड़े लाल सुंदर बॉक्स में दिखाएं
+  var origAlert = window.alert;
+  window.alert = function(msg) {
+    var text = String(msg || "");
+    if (text.indexOf("पहले ही ग्राहक") !== -1) {
+      if (window._mlsLastSaveTime && (Date.now() - window._mlsLastSaveTime < 10000)) {
+        return;
+      }
+      var oldBox = document.getElementById("mlsPrettyDupAlert");
+      if (oldBox) oldBox.remove();
+      var overlay = document.createElement("div");
+      overlay.id = "mlsPrettyDupAlert";
+      overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:999999;display:flex;align-items:center;justify-content:center;padding:18px;";
+      overlay.innerHTML =
+        '<div style="background:#1e0a0a;border:2px solid #ef4444;border-radius:18px;max-width:380px;width:100%;padding:22px;text-align:center;box-shadow:0 15px 40px rgba(239,68,68,0.45);">' +
+          '<div style="font-size:44px;margin-bottom:8px;">⚠️</div>' +
+          '<div style="color:#ff4d4d;font-size:21px;font-weight:900;line-height:1.45;margin-bottom:18px;white-space:pre-line;">' + text.replace(/❌\s*/, "") + '</div>' +
+          '<button onclick="document.getElementById(\'mlsPrettyDupAlert\').remove()" style="width:100%;padding:14px;background:#ef4444;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:900;cursor:pointer;">ठीक है (OK)</button>' +
+        '</div>';
+      document.body.appendChild(overlay);
+      return;
+    }
+    return origAlert.apply(this, arguments);
+  };
 
-        if (cName && typeof STATE !== "undefined") {
-          STATE.dailyList = STATE.dailyList || [];
-          STATE.dailyList.unshift({
-            custId: cId,
-            custName: cName,
-            custPhone: cPhone,
-            custPhoto: cPhoto,
-            market: mktSel ? mktSel.value : "",
-            staff: "Admin",
-            issued: bats.join(", "),
-            issuedList: bats,
-            pendingCount: bats.length,
-            returnedCount: 0
-          });
-        }
-      } catch (e) {}
-
-      origSubmitIssue.apply(this, arguments);
-
-      setTimeout(function() {
-        if (typeof renderDailyList === "function") renderDailyList();
-      }, 300);
-    };
-  }
-
-  // 3. कार्ड के गोल आइकन में ग्राहक की असली फ़ोटो दिखाएं (अगर उपलब्ध हो)
+  // 4. कार्ड के गोल आइकन में ग्राहक की असली फ़ोटो दिखाएं
   var origBuildCard = window.buildCardHtml;
   if (typeof origBuildCard === "function") {
     window.buildCardHtml = function(item, idx, listType) {
       var html = origBuildCard.apply(this, arguments);
       if (item && item.custPhoto && item.custPhoto.indexOf("http") === 0) {
-        html = html.replace(/<div class="c-pic">[^<]*<\/div>/, '<div class="c-pic" style="padding:0;overflow:hidden;"><img src="' + item.custPhoto + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></div>');
+        var imgUrl = item.custPhoto;
+        var m = imgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+        if (m && m[1]) imgUrl = "https://" + "https://googleusercontent.com" + m[1];
+        html = html.replace(/<div class="c-pic">[^<]*<\/div>/, '<div class="c-pic" style="padding:0;overflow:hidden;border:2px solid #38bdf8;"><img src="' + imgUrl + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></div>');
       }
       return html;
     };
