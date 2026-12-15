@@ -1185,7 +1185,7 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 9: रंगीन विवरण बटन + स्मार्ट मोबाइल Back बटन + फुल-स्क्रीन PWA मोड === -->
+<!-- === ADD-ON 9 (FIXED): असली PWA Manifest + सभी कैमरों के लिए स्मार्ट Back बटन === -->
 <style>
   #mlsToggleDetailsBtn {
     background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
@@ -1199,54 +1199,53 @@
 
 <script>
 (function() {
-  // 1. फुल-स्क्रीन मोबाइल ऐप (PWA Manifest) अपने आप जोड़ें
-  var metaCapable = document.createElement("meta");
-  metaCapable.name = "mobile-web-app-capable";
-  metaCapable.content = "yes";
-  document.head.appendChild(metaCapable);
-
-  var metaStatus = document.createElement("meta");
-  metaStatus.name = "apple-mobile-web-app-status-bar-style";
-  metaStatus.content = "black-translucent";
-  document.head.appendChild(metaStatus);
-
-  var manifestObj = {
-    name: "Musharraf Lighting Solution",
-    short_name: "MLS Battery",
-    start_url: location.href,
-    display: "standalone",
-    background_color: "#0f172a",
-    theme_color: "#0f172a"
-  };
   var linkMan = document.createElement("link");
   linkMan.rel = "manifest";
-  linkMan.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifestObj));
+  linkMan.href = "manifest.json";
   document.head.appendChild(linkMan);
 
-  // 2. मोबाइल का Back बटन दबाने पर ऐप बंद न हो, बल्कि पीछे स्क्रीन पर आए
-  history.pushState({ page: "home" }, "", "");
+  function lockHistory() {
+    history.pushState({ mlsGuard: Date.now() }, "", "");
+  }
+  lockHistory();
+
+  document.addEventListener("click", function() {
+    setTimeout(lockHistory, 100);
+  }, true);
 
   window.addEventListener("popstate", function() {
     var bigAlert = document.getElementById("mlsBigAlert");
-    var scanModal = document.getElementById("mlsProfileScanModal");
-    var detScreen = document.getElementById("detailScreen");
-    var issueScreen = document.getElementById("issueFormScreen");
-
     if (bigAlert && bigAlert.style.display === "flex") {
       bigAlert.style.display = "none";
-      history.pushState({ page: "stay" }, "", "");
-    } else if (scanModal && scanModal.style.display === "flex") {
-      if (typeof closeProfileScanner === "function") closeProfileScanner();
-      history.pushState({ page: "stay" }, "", "");
-    } else if (detScreen && !detScreen.classList.contains("hidden")) {
-      if (typeof closeSubScreens === "function") closeSubScreens();
-      history.pushState({ page: "home" }, "", "");
-    } else if (issueScreen && !issueScreen.classList.contains("hidden")) {
-      if (typeof closeSubScreens === "function") closeSubScreens();
-      history.pushState({ page: "home" }, "", "");
-    } else {
-      history.pushState({ page: "home" }, "", "");
+      lockHistory();
+      return;
     }
+
+    var scanModal = document.getElementById("mlsProfileScanModal");
+    if (scanModal && scanModal.style.display === "flex") {
+      if (typeof closeProfileScanner === "function") closeProfileScanner();
+      lockHistory();
+      return;
+    }
+
+    var closeBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return b.offsetParent !== null && b.innerText && (b.innerText.includes("बंद करें") || b.innerText.includes("रद्द करें") || b.innerText.trim() === "✖");
+    });
+    if (closeBtns.length > 0) {
+      closeBtns.at(0).click();
+      lockHistory();
+      return;
+    }
+
+    var detScreen = document.getElementById("detailScreen");
+    var issueScreen = document.getElementById("issueFormScreen");
+    if ((detScreen && !detScreen.classList.contains("hidden")) || (issueScreen && !issueScreen.classList.contains("hidden"))) {
+      if (typeof closeSubScreens === "function") closeSubScreens();
+      lockHistory();
+      return;
+    }
+
+    lockHistory();
   });
 })();
 </script>
