@@ -554,46 +554,65 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 3: ग्राहक के अंदर जाने पर टॉप बार में सिर्फ़ उसी ग्राहक का हिसाब दिखाना === -->
+<!-- === ADD-ON 3 (CLEAN): मेन स्क्रीन कुल हिसाब + कार्ड पर ग्राहक की असली फ़ोटो === -->
 <script>
 (function() {
-  let globalStatsText = "";
+  let realGlobalStats = "";
+
   setInterval(function() {
-    // टॉप स्टैट्स बार खोजें जहाँ "Iss:" और "Pend:" लिखा है
-    const statBar = Array.from(document.querySelectorAll("div, span")).find(el => 
+    const statBar = Array.from(document.querySelectorAll("div, span")).find(el =>
       el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:")
     );
-    if (!statBar) return;
 
-    // मुख्य सूची पर होने पर असली ग्लोबल हिसाब सेव रखें
-    const backBtn = Array.from(document.querySelectorAll("button, div")).find(el => 
+    const backBtn = Array.from(document.querySelectorAll("button, div")).find(el =>
       el.innerText && el.innerText.trim().includes("वापस सूची पर जाएं") && el.offsetParent !== null
     );
 
-    if (!backBtn) {
-      if (globalStatsText && statBar.innerText !== globalStatsText) {
-        statBar.innerText = globalStatsText;
-      } else if (!statBar.dataset.custMode) {
-        globalStatsText = statBar.innerText;
+    if (statBar) {
+      const txt = statBar.innerText.trim();
+      const isZero = txt.includes("Iss: 0") && txt.includes("Pend: 0") && txt.includes("Ret: 0");
+
+      if (!backBtn) {
+        if (statBar.dataset.custMode) {
+          if (realGlobalStats) statBar.innerText = realGlobalStats;
+          delete statBar.dataset.custMode;
+        } else if (!isZero) {
+          realGlobalStats = txt;
+        }
+      } else {
+        const chips = document.querySelectorAll(".mls-bat-grid > *");
+        if (chips.length > 0) {
+          let pend = 0, ret = 0;
+          chips.forEach(c => {
+            if (c.innerText.includes("वापस जमा करें")) pend++;
+            else ret++;
+          });
+          statBar.innerText = "🔋 Iss: " + (pend + ret) + " | ⏳ Pend: " + pend + " | ✅ Ret: " + ret;
+          statBar.dataset.custMode = "1";
+        }
       }
-      delete statBar.dataset.custMode;
-      return;
     }
 
-    // ग्राहक डिटेल स्क्रीन पर होने पर सिर्फ़ इसी ग्राहक की बैटरियाँ गिनें
-    if (!globalStatsText) globalStatsText = statBar.innerText;
-    const chips = document.querySelectorAll(".mls-bat-grid > *");
-    if (chips.length > 0) {
-      let pend = 0, ret = 0;
-      chips.forEach(c => {
-        if (c.innerText.includes("वापस जमा करें")) pend++;
-        else ret++;
-      });
-      const iss = pend + ret;
-      statBar.innerText = `🔋 Iss: ${iss} | ⏳ Pend: ${pend} | ✅ Ret: ${ret}`;
-      statBar.dataset.custMode = "1";
-    }
-  }, 400);
+    document.querySelectorAll("div").forEach(card => {
+      if (card.dataset.photoChecked) return;
+      const m = card.innerText && card.innerText.match(/(GR\d{3,})/);
+      if (m && card.offsetHeight > 50 && card.offsetHeight < 220) {
+        const custId = m.at(1);
+        const avatar = Array.from(card.querySelectorAll("div")).find(d =>
+          d.children.length === 0 && d.innerText && d.innerText.trim().length === 1 && d.offsetWidth >= 30 && d.offsetWidth <= 65
+        );
+        if (avatar && typeof allData !== "undefined") {
+          const list = Array.isArray(allData) ? allData : (allData.transactions || allData.customers || new Array());
+          const row = list.find(r => (r.Customer_ID || r.customer_id || r.id) === custId && (r.Photo_URL || r.photo || r.photoUrl));
+          const url = row ? (row.Photo_URL || row.photo || row.photoUrl) : "";
+          if (url && url.startsWith("http")) {
+            avatar.innerHTML = '<img src="' + url + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.remove()">';
+            card.dataset.photoChecked = "1";
+          }
+        }
+      }
+    });
+  }, 500);
 })();
 </script>
 
