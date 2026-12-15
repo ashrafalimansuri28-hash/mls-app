@@ -1745,8 +1745,9 @@ setInterval(function() {
 
 })();
 </script>
-<!-- === ADD-ON 15 (PRO): कुल बैटरी गिनती (14) + प्रोफ़ाइल फ़ोटो + फुल-स्क्रीन बड़ा बैटरी इश्यू फॉर्म === -->
+<!-- === ADD-ON 15 (FINAL): बड़ा फुल-स्क्रीन फॉर्म + लाल->हरा स्थायी रिटर्न बटन + ब्रांड हेडर === -->
 <style>
+  /* 1. बैटरी इश्यू फॉर्म को नीचे तक पूरा बड़ा और भरा हुआ बनाएं */
   #issueFormScreen:not(.hidden) {
     position: fixed !important;
     inset: 0 !important;
@@ -1756,48 +1757,85 @@ setInterval(function() {
     background: #0b1120 !important;
     z-index: 1500 !important;
     overflow-y: auto !important;
-    padding: 12px 12px 100px 12px !important;
+    padding: 10px 10px 30px 10px !important;
     box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
   #issueFormScreen .card {
+    flex: 1 !important;
     width: 100% !important;
     max-width: 100% !important;
-    padding: 18px 14px !important;
-    border-radius: 16px !important;
+    padding: 20px 16px !important;
+    border-radius: 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
     box-sizing: border-box !important;
   }
   #issueFormScreen h3 {
-    font-size: 20px !important;
+    font-size: 22px !important;
+    margin-bottom: 8px !important;
   }
   #issueFormScreen .fld-lbl {
-    font-size: 16px !important;
+    font-size: 17px !important;
     font-weight: 800 !important;
     margin-top: 14px !important;
-    margin-bottom: 6px !important;
+    margin-bottom: 8px !important;
     color: #38bdf8 !important;
   }
   #issueFormScreen input[type="text"],
   #issueFormScreen input[type="tel"],
   #issueFormScreen select {
     width: 100% !important;
-    min-height: 52px !important;
-    font-size: 18px !important;
-    padding: 12px 14px !important;
-    border-radius: 12px !important;
+    min-height: 58px !important;
+    font-size: 19px !important;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
     box-sizing: border-box !important;
   }
-  #issueFormScreen #btnIssueSubmit {
+  #issueFormScreen #mlsFaceBtnRow button {
     min-height: 56px !important;
-    font-size: 19px !important;
+    font-size: 18px !important;
+  }
+  #issueFormScreen #btnIssueSubmit {
+    min-height: 64px !important;
+    font-size: 21px !important;
     font-weight: 900 !important;
-    margin-top: 16px !important;
-    border-radius: 14px !important;
+    margin-top: 18px !important;
+    border-radius: 16px !important;
+  }
+
+  /* 2. जब तक बैटरी बाकी है तब तक पूरा लाल, और टैप/जमा होने पर स्थायी हरा */
+  #detReturnChips .chip {
+    background: rgba(220, 38, 38, 0.32) !important;
+    border: 1.5px solid #ef4444 !important;
+    color: #fecaca !important;
+  }
+  #detReturnChips .chip button {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    border: 1px solid #f87171 !important;
+    transition: background 0.15s ease !important;
+  }
+  #detReturnChips .chip.mls-tapped-green {
+    background: rgba(22, 163, 74, 0.35) !important;
+    border-color: #22c55e !important;
+    color: #bbf7d0 !important;
+  }
+  #detReturnChips .chip.mls-tapped-green button {
+    background: #16a34a !important;
+    color: #ffffff !important;
+    border: 1px solid #4ade80 !important;
   }
 </style>
 
 <script>
 (function() {
-  // 1. मुख्य स्क्रीन के ऊपर वाले 3 बॉक्सों में कुल इश्यू, कुल बाकी और कुल जमा बैटरियों का सही जोड़ (जैसे 12 + 2 = 14) दिखाएं
+  window._mlsReturnedBats = window._mlsReturnedBats || {};
+
+  // 1. मुख्य स्क्रीन के ऊपर वाले 3 बॉक्सों में कुल बैटरियों का सही जोड़ (जैसे 12 + 2 = 14) दिखाएं
   function fixTopBatteryTotals() {
     try {
       if (typeof STATE === "undefined" || !Array.isArray(STATE.dailyList)) return;
@@ -1825,7 +1863,52 @@ setInterval(function() {
     } catch (e) {}
   }
 
-  // 2. ग्राहक के कार्ड पर क्लिक करने पर प्रोफ़ाइल (#detailScreen) में उसकी असली फ़ोटो दिखाएं
+  // 2. प्रोफ़ाइल स्क्रीन में '← वापस सूची पर जाएं' की जगह ब्रांड हेडर लगाएं
+  function replaceDetailBackHeader() {
+    var detScreen = document.getElementById("detailScreen");
+    if (detScreen && !detScreen.classList.contains("hidden") && !document.getElementById("mlsDetailBrandHeader")) {
+      var btns = detScreen.querySelectorAll("button");
+      for (var j = 0; j < btns.length; j++) {
+        if (btns[j].innerText && btns[j].innerText.indexOf("वापस सूची पर जाएं") !== -1) {
+          var titleBox = document.createElement("div");
+          titleBox.id = "mlsDetailBrandHeader";
+          titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
+          titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:11px;background:#1e293b;border-radius:12px;margin-bottom:10px;border:1px solid #334155;";
+          btns[j].parentNode.insertBefore(titleBox, btns[j]);
+          btns[j].style.display = "none";
+          break;
+        }
+      }
+    }
+  }
+
+  // 3. लाल चिप पर टैप करते ही उसे हरा करें और जमा होने के बाद भी हरा खड़ा रखें
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest("#detReturnChips .chip button") : null;
+    if (btn) {
+      var chip = btn.closest(".chip");
+      if (chip) {
+        chip.classList.add("mls-tapped-green");
+        var batCode = (chip.innerText || "").split(/\s+/)[0].replace(/[^a-zA-Z0-9]/g, "");
+        if (batCode) window._mlsReturnedBats[batCode] = chip.outerHTML;
+      }
+      btn.innerText = "✔ जमा हो गया";
+    }
+  }, true);
+
+  function keepGreenChipsVisible() {
+    var box = document.getElementById("detReturnChips");
+    if (!box) return;
+    for (var code in window._mlsReturnedBats) {
+      if (box.innerText.indexOf(code) === -1 && document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden")) {
+        var holder = document.createElement("span");
+        holder.innerHTML = window._mlsReturnedBats[code];
+        if (holder.firstChild) box.appendChild(holder.firstChild);
+      }
+    }
+  }
+
+  // 4. ग्राहक के कार्ड पर क्लिक करने पर प्रोफ़ाइल (#detailScreen) में उसकी असली फ़ोटो दिखाएं
   var origOpenDetail = window.openEntryDetail;
   if (typeof origOpenDetail === "function") {
     window.openEntryDetail = function(idx, listType) {
@@ -1849,8 +1932,13 @@ setInterval(function() {
     };
   }
 
-  setInterval(fixTopBatteryTotals, 400);
+  setInterval(function() {
+    fixTopBatteryTotals();
+    replaceDetailBackHeader();
+    keepGreenChipsVisible();
+  }, 350);
 })();
 </script>
+
 </body>
 </html>
