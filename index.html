@@ -521,5 +521,36 @@
       } catch (e) {}
     }
   </script>
+
+  <!-- === ADD-ON 2: बैटरी चिप्स को 2-कॉलम ग्रिड में भरकर दिखाना === -->
+<style>
+  .battery-grid-fix {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .battery-grid-fix > * {
+    width: 100% !important;
+    margin: 0 !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+</style>
+<script>
+(function() {
+  function fixBatteryLayout() {
+    document.querySelectorAll("button, div, span").forEach(el => {
+      if (el.innerText && el.innerText.includes("वापस जमा करें") && el.children.length <= 2) {
+        const chip = el.closest("div[style*='border'], div[class*='chip'], div[class*='bat']") || el.parentElement;
+        if (chip && chip.parentElement && chip.parentElement.children.length > 1) {
+          chip.parentElement.classList.add("battery-grid-fix");
+        }
+      }
+    });
+  }
+  setInterval(fixBatteryLayout, 500);
+})();
+</script>
 </body>
 </html>
