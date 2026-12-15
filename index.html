@@ -1532,7 +1532,6 @@ setInterval(function() {
   #mlsFaceBtnRow button:nth-child(2) { display: none !important; }
   #mlsFaceBtnRow button:nth-child(1) { width: 100% !important; flex: 1 !important; font-size: 15px !important; padding: 13px !important; }
 </style>
-
 <script>
 (function() {
   var enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -1546,52 +1545,65 @@ setInterval(function() {
     var prevMkt = mktSel.value;
     var html = '<option value="">-- बाज़ार चुनें (' + daySel.value + ') --</option>';
 
-    STATE.markets.forEach(function(m) {
+    for (var i = 0; i < STATE.markets.length; i++) {
+      var m = STATE.markets[i];
       if (String(m.day || "").trim().toLowerCase() === chosenDay) {
         html += '<option value="' + m.name + '">' + m.name + ' (' + m.day + ')</option>';
       }
-    });
+    }
     mktSel.innerHTML = html;
     if (prevMkt) mktSel.value = prevMkt;
   }
 
   setInterval(function() {
-    var todayEn = enDays[new Date().getDay()];
+    try {
+      var todayEn = enDays[new Date().getDay()];
 
-    // 1. नीले AI बटन को ऑल-इन-वन नाम दें
-    var row = document.getElementById("mlsFaceBtnRow");
-    if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
-      row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
-    }
-
-    // 2. '← वापस जाएं' की जगह ब्रांड हेडर लगाएं
-    document.querySelectorAll("button, div, span").forEach(function(el) {
-      if (el.children.length === 0 && el.innerText && el.innerText.trim().includes("वापस जाएं")) {
-        var box = el.closest("button") || el;
-        var titleBox = document.createElement("div");
-        titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
-        titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:10px;background:#1e293b;border-radius:10px;margin-bottom:10px;border:1px solid #334155;";
-        box.parentNode.replaceChild(titleBox, box);
+      // 1. नीले AI बटन को ऑल-इन-वन नाम दें (बिना .at() एरर के)
+      var row = document.getElementById("mlsFaceBtnRow");
+      if (row && row.children && row.children.length > 0) {
+        if (row.children[0].innerText !== "🧑💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
+          row.children[0].innerText = "🧑💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
+        }
       }
-    });
 
-    // 3. fDaySelect में आज का दिन (Tuesday) सेट करें और बाज़ारों को उसी दिन के अनुसार फ़िल्टर करें
-    var issueScreen = document.getElementById("issueFormScreen");
-    var daySel = document.getElementById("fDaySelect");
-    if (issueScreen && !issueScreen.classList.contains("hidden") && daySel) {
-      if (!daySel.dataset.dayInitialized) {
-        daySel.value = todayEn;
-        daySel.dataset.dayInitialized = "1";
-        filterMarketsBySelectedDay();
-        daySel.addEventListener("change", filterMarketsBySelectedDay);
+      // 2. Issue Form में '← वापस जाएं' की जगह ब्रांड हेडर लगाएं
+      var issueScreen = document.getElementById("issueFormScreen");
+      if (issueScreen && !document.getElementById("mlsIssueBrandHeader")) {
+        var btns = issueScreen.querySelectorAll("button");
+        for (var j = 0; j < btns.length; j++) {
+          if (btns[j].innerText && btns[j].innerText.indexOf("वापस जाएं") !== -1) {
+            var titleBox = document.createElement("div");
+            titleBox.id = "mlsIssueBrandHeader";
+            titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
+            titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:10px;background:#1e293b;border-radius:10px;margin-bottom:10px;border:1px solid #334155;";
+            btns[j].parentNode.insertBefore(titleBox, btns[j]);
+            btns[j].style.display = "none";
+            break;
+          }
+        }
       }
-    } else if (daySel) {
-      delete daySel.dataset.dayInitialized;
-    }
+
+      // 3. आज का दिन (Tuesday) सेट करें और बाज़ार फ़िल्टर करें
+      var daySel = document.getElementById("fDaySelect");
+      if (issueScreen && !issueScreen.classList.contains("hidden") && daySel) {
+        if (!daySel.dataset.dayInitialized) {
+          daySel.value = todayEn;
+          daySel.dataset.dayInitialized = "1";
+          daySel.addEventListener("change", filterMarketsBySelectedDay);
+        }
+        if (typeof STATE !== "undefined" && Array.isArray(STATE.markets) && STATE.markets.length > 0 && !daySel.dataset.marketsLoaded) {
+          filterMarketsBySelectedDay();
+          daySel.dataset.marketsLoaded = "1";
+        }
+      } else if (daySel) {
+        delete daySel.dataset.dayInitialized;
+        delete daySel.dataset.marketsLoaded;
+      }
+    } catch (e) {}
   }, 300);
 })();
 </script>
-
 
 </body>
 </html>
