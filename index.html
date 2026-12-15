@@ -1549,6 +1549,31 @@ setInterval(function() {
   }
 }, 400);
 </script>
+<!-- === ADD-ON 11 (HEADER): 'वापस जाएं' की जगह 'मुशर्रफ़ लाइटिंग सॉल्यूशन' + एक नीला बटन === -->
+<style>
+  #mlsFaceBtnRow button:nth-child(2) { display: none !important; }
+  #mlsFaceBtnRow button:nth-child(1) { width: 100% !important; flex: 1 !important; font-size: 15px !important; padding: 13px !important; }
+</style>
+
+<script>
+setInterval(function() {
+  // 1. नीले बटन को ऑल-इन-वन नाम दें
+  var row = document.getElementById("mlsFaceBtnRow");
+  if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
+    row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
+  }
+
+  // 2. '← वापस जाएं' बटन को सीधे 'मुशर्रफ़ लाइटिंग सॉल्यूशन' के हेडर में बदल दें
+  document.querySelectorAll("button").forEach(function(btn) {
+    if (btn.innerText && btn.innerText.includes("वापस जाएं")) {
+      var titleBox = document.createElement("div");
+      titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
+      titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:10px;background:#1e293b;border-radius:10px;margin-bottom:10px;border:1px solid #334155;";
+      btn.parentNode.replaceChild(titleBox, btn);
+    }
+  });
+}, 300);
+</script>
 
 </body>
 </html>
