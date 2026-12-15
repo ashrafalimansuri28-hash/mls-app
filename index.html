@@ -1505,7 +1505,28 @@
   setInterval(injectFaceButtons, 300);
 })();
 </script>
+<!-- === ADD-ON 11: एक ही ऑल-इन-वन AI फेस बटन + पुराना फॉर्म छुपाना === -->
+<script>
+setInterval(function() {
+  // 1. बिना फ़ोटो वाले पुराने '+ नया ग्राहक रजिस्टर करें' बटन और बॉक्स को छुपाएं
+  document.querySelectorAll("#issueFormScreen button").forEach(function(b) {
+    if (b.innerText && b.innerText.includes("+ नया ग्राहक रजिस्टर करें")) {
+      b.style.display = "none";
+      if (b.nextElementSibling && b.nextElementSibling.querySelector("input")) {
+        b.nextElementSibling.style.display = "none";
+      }
+    }
+  });
 
+  // 2. दो AI बटनों की जगह सिर्फ़ एक ही स्मार्ट ऑल-इन-वन बटन रखें
+  var row = document.getElementById("mlsFaceBtnRow");
+  if (row && row.children.length > 1) {
+    row.children.at(1).style.display = "none";
+    row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
+    row.children.at(0).style.width = "100%";
+  }
+}, 400);
+</script>
 
 </body>
 </html>
