@@ -951,10 +951,10 @@
   }, 400);
 })();
 </script>
-<!-- === ADD-ON 7 (SMART MATCH): 3 रंगीन बॉक्स + सटीक बैटरी-से-प्रोफ़ाइल स्कैनर === -->
+<!-- === ADD-ON 8: सटीक बैटरी-से-प्रोफ़ाइल स्कैन + प्रोफ़ाइल स्टैट्स + विवरण बटन === -->
 <style>
   #inProfileScanBtn { display: none !important; }
-  #mlsColorStatsGrid {
+  .mls-3box-grid {
     display: grid !important; grid-template-columns: repeat(3, 1fr) !important;
     gap: 8px !important; margin: 8px 0 10px 0 !important; width: 100% !important;
   }
@@ -967,6 +967,7 @@
   .mls-bg-blue { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
   .mls-bg-orange { background: linear-gradient(135deg, #ea580c, #dc2626); }
   .mls-bg-green { background: linear-gradient(135deg, #16a34a, #15803d); }
+
   .mls-search-wrap { position: relative !important; display: flex !important; width: 100% !important; }
   .mls-search-wrap input { padding-right: 46px !important; width: 100% !important; }
   #mlsSearchQrIconBtn {
@@ -974,6 +975,11 @@
     width: 34px; height: 34px; background: #1e293b; border: 1px solid #475569;
     border-radius: 8px; color: #e2e8f0; display: flex; align-items: center;
     justify-content: center; cursor: pointer; z-index: 20; padding: 0;
+  }
+  #mlsToggleDetailsBtn {
+    width: 100%; background: #1e293b; color: #60a5fa; border: 1px solid #3b82f6;
+    border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800;
+    margin: 10px 0; cursor: pointer; display: block;
   }
   #mlsBigAlert {
     position: fixed; inset: 0; background: rgba(0,0,0,0.86); z-index: 999999;
@@ -1017,27 +1023,40 @@
     document.getElementById("mlsBigAlert").style.display = "flex";
   }
 
-  function splitCodes(val) {
-    if (!val) return new Array();
-    if (Array.isArray(val)) return val.map(function(x) { return String(x).trim().toUpperCase(); });
-    return String(val).split(/[\s,;|]+/).map(function(x) { return x.trim().toUpperCase(); }).filter(Boolean);
-  }
+  // 1. बैटरी नंबर से ग्राहक की प्रोफ़ाइल खोलने का अचूक तरीका (डेटा + स्क्रीन कार्ड दोनों से)
+  function openProfileByBattery(rawCode) {
+    var code = String(rawCode || "").trim().toUpperCase();
+    if (!code) return;
 
-  function findOwner(code) {
-    var c = String(code || "").trim().toUpperCase();
-    if (!c || typeof STATE === "undefined") return null;
-    var all = (STATE.dailyList || new Array()).concat(STATE.marketHistoryList || new Array());
-    for (var i = 0; i < all.length; i++) {
-      var item = all[i];
-      var pendArr = splitCodes(item.pending);
-      if (pendArr.indexOf(c) !== -1) return item;
-      var issArr = splitCodes(item.issued);
-      var retArr = splitCodes(item.returned);
-      if (issArr.indexOf(c) !== -1 && retArr.indexOf(c) === -1 && Number(item.pendingCount || 0) > 0) {
-        return item;
+    // पहले STATE में खोजें
+    if (typeof STATE !== "undefined") {
+      var lists = [STATE.dailyList, STATE.marketHistoryList, STATE.transactions, STATE.entries];
+      for (var l = 0; l < lists.length; l++) {
+        var arr = lists[l];
+        if (!Array.isArray(arr)) continue;
+        for (var i = 0; i < arr.length; i++) {
+          var it = arr[i];
+          var txt = (JSON.stringify(it) || "").toUpperCase();
+          if (txt.indexOf(code) !== -1 && Number(it.pendingCount || (it.pending && it.pending.length) || 0) > 0) {
+            if (typeof openEntryDetail === "function") { openEntryDetail(it); return; }
+          }
+        }
       }
     }
-    return null;
+
+    // यदि STATE में नाम अलग हो, तो सीधे स्क्रीन पर दिख रहे लाल कार्ड पर क्लिक करें
+    var cards = document.querySelectorAll(".tx-card");
+    for (var c = 0; c < cards.length; c++) {
+      var cardText = (cards[c].innerText || "").toUpperCase();
+      // सटीक शब्द मिलान (जैसे BA001) और कार्ड बाकी (is-red) होना चाहिए
+      var regex = new RegExp("\\b" + code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+      if (regex.test(cardText) && cards[c].classList.contains("is-red")) {
+        cards[c].click();
+        return;
+      }
+    }
+
+    showAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <b style='color:#fbbf24;font-size:20px;'>" + code + "</b> अभी किसी भी ग्राहक के पास बाकी नहीं है।");
   }
 
   window.closeProfileScanner = function() {
@@ -1063,11 +1082,9 @@
             if (video.readyState === video.HAVE_ENOUGH_DATA) {
               det.detect(video).then(function(res) {
                 if (res && res.length > 0 && res.at(0).rawValue) {
-                  var code = res.at(0).rawValue.trim().toUpperCase();
+                  var scanned = res.at(0).rawValue;
                   closeProfileScanner();
-                  var owner = findOwner(code);
-                  if (owner && typeof openEntryDetail === "function") openEntryDetail(owner);
-                  else showAlert("ℹ️ बैटरी उपलब्ध है", "बैटरी <b style='color:#fbbf24;'>" + code + "</b> अभी किसी ग्राहक के पास बाकी नहीं है।");
+                  openProfileByBattery(scanned);
                 }
               }).catch(function() {});
             }
@@ -1079,7 +1096,9 @@
       });
   };
 
+  // 2. मेन लूप: सर्च QR आइकन + बाहर/अंदर 3 रंगीन बॉक्स + प्रोफ़ाइल में विवरण टॉगल बटन
   setInterval(function() {
+    // (A) सर्च बॉक्स के अंदर QR आइकन
     var inp = document.getElementById("dailySearch");
     if (inp && !document.getElementById("mlsSearchQrIconBtn")) {
       var wrap = document.createElement("div");
@@ -1093,26 +1112,22 @@
       wrap.appendChild(btn);
     }
 
+    // (B) बाहर के 3 रंगीन स्टैट्स बॉक्स
     var bar = Array.from(document.querySelectorAll("div, span")).find(function(el) {
       return el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:");
     });
-    if (!bar) return;
-
-    var grid = document.getElementById("mlsColorStatsGrid");
-    if (!grid) {
-      bar.style.display = "none";
-      grid = document.createElement("div"); grid.id = "mlsColorStatsGrid";
-      grid.innerHTML = '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsBoxIss">0</div><div class="lbl">कुल इश्यू बैटरी</div></div>' +
-                       '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsBoxPend">0</div><div class="lbl">कुल बाकी बैटरी</div></div>' +
-                       '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsBoxRet">0</div><div class="lbl">कुल जमा बैटरी</div></div>';
-      var sb = document.getElementById("dailySearch");
-      var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
-      if (target) target.parentNode.insertBefore(grid, target);
-    }
-
-    var det = document.getElementById("detailScreen");
-    var isDet = det && !det.classList.contains("hidden");
-    if (!isDet) {
+    if (bar) {
+      var grid = document.getElementById("mlsColorStatsGrid");
+      if (!grid) {
+        bar.style.display = "none";
+        grid = document.createElement("div"); grid.id = "mlsColorStatsGrid"; grid.className = "mls-3box-grid";
+        grid.innerHTML = '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsBoxIss">0</div><div class="lbl">कुल इश्यू बैटरी</div></div>' +
+                         '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsBoxPend">0</div><div class="lbl">कुल बाकी बैटरी</div></div>' +
+                         '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsBoxRet">0</div><div class="lbl">कुल जमा बैटरी</div></div>';
+        var sb = document.getElementById("dailySearch");
+        var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
+        if (target) target.parentNode.insertBefore(grid, target);
+      }
       var m = bar.innerText.match(/Iss:\s*(\d+).*?Pend:\s*(\d+).*?Ret:\s*(\d+)/);
       if (m && (Number(m.at(1)) > 0 || Number(m.at(2)) > 0 || Number(m.at(3)) > 0)) {
         gIss = Number(m.at(1)); gPend = Number(m.at(2)); gRet = Number(m.at(3));
@@ -1120,17 +1135,56 @@
       document.getElementById("mlsBoxIss").innerText = gIss;
       document.getElementById("mlsBoxPend").innerText = gPend;
       document.getElementById("mlsBoxRet").innerText = gRet;
-    } else if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) {
-      var p = (ACTIVE_ENTRY.pending || new Array()).length;
-      var i = Number(ACTIVE_ENTRY.totalBattery || p);
-      document.getElementById("mlsBoxIss").innerText = i;
-      document.getElementById("mlsBoxPend").innerText = p;
-      document.getElementById("mlsBoxRet").innerText = Math.max(0, i - p);
+    }
+
+    // (C) ग्राहक प्रोफ़ाइल (detailScreen) के अंदर: सिर्फ़ उस ग्राहक के 3 रंगीन बॉक्स + विवरण बटन
+    var det = document.getElementById("detailScreen");
+    if (det && !det.classList.contains("hidden")) {
+      var rowsBox = document.getElementById("detRowsBox");
+      if (rowsBox) {
+        var custGrid = document.getElementById("mlsCustStatsGrid");
+        if (!custGrid) {
+          custGrid = document.createElement("div");
+          custGrid.id = "mlsCustStatsGrid";
+          custGrid.className = "mls-3box-grid";
+          custGrid.innerHTML = '<div class="mls-stat-box mls-bg-blue"><div class="num" id="mlsCustIss">0</div><div class="lbl">ग्राहक इश्यू</div></div>' +
+                           '<div class="mls-stat-box mls-bg-orange"><div class="num" id="mlsCustPend">0</div><div class="lbl">ग्राहक बाकी</div></div>' +
+                           '<div class="mls-stat-box mls-bg-green"><div class="num" id="mlsCustRet">0</div><div class="lbl">ग्राहक जमा</div></div>';
+          var chips = document.getElementById("detReturnChips");
+          if (chips) chips.parentNode.insertBefore(custGrid, chips);
+        }
+
+        var issMatch = rowsBox.innerText.match(/Total_Battery\s*(\d+)/);
+        var pendChips = document.querySelectorAll("#detReturnChips .chip").length;
+        var cIss = issMatch ? Number(issMatch.at(1)) : pendChips;
+        var cPend = pendChips;
+        var cRet = Math.max(0, cIss - cPend);
+        document.getElementById("mlsCustIss").innerText = cIss;
+        document.getElementById("mlsCustPend").innerText = cPend;
+        document.getElementById("mlsCustRet").innerText = cRet;
+
+        if (!document.getElementById("mlsToggleDetailsBtn")) {
+          rowsBox.style.display = "none";
+          var tBtn = document.createElement("button");
+          tBtn.id = "mlsToggleDetailsBtn";
+          tBtn.type = "button";
+          tBtn.innerText = "📋 ग्राहक का पूरा विवरण देखें (Full Details)";
+          tBtn.onclick = function() {
+            if (rowsBox.style.display === "none") {
+              rowsBox.style.display = "block";
+              tBtn.innerText = "🔼 विवरण बंद करें (Hide Details)";
+            } else {
+              rowsBox.style.display = "none";
+              tBtn.innerText = "📋 ग्राहक का पूरा विवरण देखें (Full Details)";
+            }
+          };
+          rowsBox.parentNode.insertBefore(tBtn, rowsBox);
+        }
+      }
     }
   }, 400);
 })();
 </script>
-
 
 </body>
 </html>
