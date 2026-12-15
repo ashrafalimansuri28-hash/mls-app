@@ -1527,7 +1527,7 @@ setInterval(function() {
   }
 }, 400);
 </script>
-<!-- === ADD-ON 13 (CLEAN & FIXED): ब्रांड हेडर + एक नीला AI बटन + Auto Day === -->
+<!-- === ADD-ON 13 (SUPER FIXED): ब्रांड हेडर + Auto Day (Tuesday) === -->
 <style>
   #mlsFaceBtnRow button:nth-child(2) { display: none !important; }
   #mlsFaceBtnRow button:nth-child(1) { width: 100% !important; flex: 1 !important; font-size: 15px !important; padding: 13px !important; }
@@ -1535,51 +1535,53 @@ setInterval(function() {
 
 <script>
 (function() {
-  var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var hiDays = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+
   setInterval(function() {
-    // 1. नीले AI बटन को ऑल-इन-वन नाम दें
+    var dIdx = new Date().getDay();
+    var todayEn = enDays[dIdx];
+    var todayHi = hiDays[dIdx];
+
+    // 1. नीले बटन को ऑल-इन-वन नाम दें
     var row = document.getElementById("mlsFaceBtnRow");
     if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
       row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
     }
 
-    // 2. '← वापस जाएं' की जगह ब्रांड हेडर लगाएं
-    document.querySelectorAll("button").forEach(function(btn) {
-      if (btn.innerText && btn.innerText.includes("वापस जाएं")) {
+    // 2. किसी भी टैग (button/div/span) में 'वापस जाएं' हो तो उसे ब्रांड हेडर बनाएं
+    document.querySelectorAll("button, div, span").forEach(function(el) {
+      if (el.children.length === 0 && el.innerText && el.innerText.trim().includes("वापस जाएं")) {
+        var box = el.closest("button") || el;
         var titleBox = document.createElement("div");
         titleBox.innerText = "⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन";
-        titleBox.style.width = "100%";
-        titleBox.style.textAlign = "center";
-        titleBox.style.color = "#f8fafc";
-        titleBox.style.fontSize = "18px";
-        titleBox.style.fontWeight = "900";
-        titleBox.style.padding = "10px";
-        titleBox.style.background = "#1e293b";
-        titleBox.style.borderRadius = "10px";
-        titleBox.style.marginBottom = "10px";
-        titleBox.style.border = "1px solid #334155";
-        btn.parentNode.replaceChild(titleBox, btn);
+        titleBox.style.cssText = "width:100%;text-align:center;color:#f8fafc;font-size:18px;font-weight:900;padding:10px;background:#1e293b;border-radius:10px;margin-bottom:10px;border:1px solid #334155;";
+        box.parentNode.replaceChild(titleBox, box);
       }
     });
 
-    // 3. Issue Form खुलने पर आज का दिन (Tuesday) अपने आप सेलेक्ट रखें
+    // 3. Issue Form खुलते ही आज का दिन (Tuesday / मंगलवार) सेट करें
     var issueScreen = document.getElementById("issueFormScreen");
     if (issueScreen && !issueScreen.classList.contains("hidden")) {
-      var todayStr = days[new Date().getDay()];
-      issueScreen.querySelectorAll("select").forEach(function(sel) {
-        if (!sel.dataset.dayAutoSet) {
-          for (var i = 0; i < sel.options.length; i++) {
-            if (sel.options[i].value === todayStr || sel.options[i].text.includes(todayStr)) {
-              sel.value = sel.options[i].value;
-              sel.dispatchEvent(new Event("change"));
-              sel.dataset.dayAutoSet = "true";
+      var sels = issueScreen.querySelectorAll("select");
+      if (sels.length > 0) {
+        var daySel = sels.at(0);
+        if (!daySel.dataset.userTouched) {
+          for (var i = 0; i < daySel.options.length; i++) {
+            var optTxt = (daySel.options[i].value + " " + daySel.options[i].text).toLowerCase();
+            if (optTxt.includes(todayEn.toLowerCase()) || optTxt.includes(todayHi)) {
+              if (daySel.selectedIndex !== i) {
+                daySel.selectedIndex = i;
+                daySel.dispatchEvent(new Event("change"));
+              }
               break;
             }
           }
+          daySel.onchange = function() { daySel.dataset.userTouched = "1"; };
         }
-      });
+      }
     } else {
-      document.querySelectorAll("#issueFormScreen select").forEach(function(s) { delete s.dataset.dayAutoSet; });
+      document.querySelectorAll("#issueFormScreen select").forEach(function(s) { delete s.dataset.userTouched; });
     }
   }, 300);
 })();
