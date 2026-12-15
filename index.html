@@ -306,7 +306,8 @@
                     if (code && SELECTED_BATS.indexOf(code) === -1) {
                       SELECTED_BATS.push(code); renderSelectedBatChips();
                       document.getElementById('scanFlashMsg').innerText = "✅ स्कैन हुआ: " + code;
-                      if (navigator.vibrate) navigator.vibrate(120);
+                      if (navigator.vibrate) navigator.vibrate(120);playScanBeep();
+
                     }
                   }
                 }).catch(function(){});
@@ -321,6 +322,21 @@
       if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
       document.getElementById('fullQrOverlay').classList.add('hidden');
     }
+    function playScanBeep() {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1200, ctx.currentTime);
+    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (e) {}
+}
+
   </script>
 </body>
 </html>
