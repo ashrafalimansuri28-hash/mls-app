@@ -554,6 +554,48 @@
   }, 400);
 })();
 </script>
+<!-- === ADD-ON 3: ग्राहक के अंदर जाने पर टॉप बार में सिर्फ़ उसी ग्राहक का हिसाब दिखाना === -->
+<script>
+(function() {
+  let globalStatsText = "";
+  setInterval(function() {
+    // टॉप स्टैट्स बार खोजें जहाँ "Iss:" और "Pend:" लिखा है
+    const statBar = Array.from(document.querySelectorAll("div, span")).find(el => 
+      el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:")
+    );
+    if (!statBar) return;
+
+    // मुख्य सूची पर होने पर असली ग्लोबल हिसाब सेव रखें
+    const backBtn = Array.from(document.querySelectorAll("button, div")).find(el => 
+      el.innerText && el.innerText.trim().includes("वापस सूची पर जाएं") && el.offsetParent !== null
+    );
+
+    if (!backBtn) {
+      if (globalStatsText && statBar.innerText !== globalStatsText) {
+        statBar.innerText = globalStatsText;
+      } else if (!statBar.dataset.custMode) {
+        globalStatsText = statBar.innerText;
+      }
+      delete statBar.dataset.custMode;
+      return;
+    }
+
+    // ग्राहक डिटेल स्क्रीन पर होने पर सिर्फ़ इसी ग्राहक की बैटरियाँ गिनें
+    if (!globalStatsText) globalStatsText = statBar.innerText;
+    const chips = document.querySelectorAll(".mls-bat-grid > *");
+    if (chips.length > 0) {
+      let pend = 0, ret = 0;
+      chips.forEach(c => {
+        if (c.innerText.includes("वापस जमा करें")) pend++;
+        else ret++;
+      });
+      const iss = pend + ret;
+      statBar.innerText = `🔋 Iss: ${iss} | ⏳ Pend: ${pend} | ✅ Ret: ${ret}`;
+      statBar.dataset.custMode = "1";
+    }
+  }, 400);
+})();
+</script>
 
 </body>
 </html>
