@@ -752,6 +752,205 @@
   window.MLS_FIND_OWNER = findPendingOwner;
 })();
 </script>
+<!-- === ADD-ON 4 (PRO): कस्टम बड़ा लाल अलर्ट + स्कैन से सीधा प्रोफ़ाइल + कार्ड फ़ोटो === -->
+<style>
+  #mlsCustomAlert {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 99999;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #mlsCustomAlert .box {
+    background: #1e0a0a; border: 2px solid #ef4444; border-radius: 16px;
+    padding: 22px; max-width: 360px; width: 100%; text-align: center;
+    box-shadow: 0 10px 30px rgba(239,68,68,0.4);
+  }
+  #mlsCustomAlert .title { color: #f87171; font-size: 20px; font-weight: 800; margin-bottom: 12px; }
+  #mlsCustomAlert .msg { color: #fee2e2; font-size: 16px; line-height: 1.5; font-weight: 600; margin-bottom: 18px; }
+  #mlsCustomAlert .ok-btn {
+    background: #ef4444; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 28px; font-size: 16px; font-weight: 800; width: 100%; cursor: pointer;
+  }
+</style>
+
+<div id="mlsCustomAlert">
+  <div class="box">
+    <div class="title">⚠️ बैटरी पहले से इश्यू है!</div>
+    <div class="msg" id="mlsAlertMsg"></div>
+    <button class="ok-btn" onclick="document.getElementById('mlsCustomAlert').style.display='none'">ठीक है (समझ गया)</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  var realGlobalStats = "";
+  var photoCache = {};
+
+  function showBigRedAlert(htmlText) {
+    var box = document.getElementById("mlsCustomAlert");
+    var msg = document.getElementById("mlsAlertMsg");
+    if (box && msg) {
+      msg.innerHTML = htmlText;
+      box.style.display = "flex";
+    }
+  }
+
+  function findPendingOwner(batCode) {
+    var code = String(batCode || "").trim().toUpperCase();
+    if (!code || typeof STATE === "undefined") return null;
+    var allLists = (STATE.dailyList || new Array()).concat(STATE.marketHistoryList || new Array());
+    for (var i = 0; i < allLists.length; i++) {
+      var item = allLists[i];
+      var pend = item.pending || new Array();
+      for (var j = 0; j < pend.length; j++) {
+        if (String(pend[j]).trim().toUpperCase() === code) return item;
+      }
+    }
+    return null;
+  }
+
+  // 1. डबल-इश्यू लॉक (बड़ा लाल कस्टम बॉक्स)
+  document.addEventListener("input", function(e) {
+    if (!e.target || e.target.tagName !== "INPUT") return;
+    var val = e.target.value.trim().toUpperCase();
+    if (val.length < 3) return;
+    var issueScreen = document.getElementById("issueFormScreen");
+    if (!issueScreen || issueScreen.classList.contains("hidden")) return;
+    if (!issueScreen.contains(e.target) || e.target.id === "custPickerInput") return;
+
+    var owner = findPendingOwner(val);
+    if (owner) {
+      showBigRedAlert("बैटरी <span style='color:#fbbf24;font-size:19px;'>" + val + "</span> पहले ही:<br><br>👤 <b>" + owner.custName + " (" + owner.custId + ")</b><br>🏪 मार्केट: <b>" + (owner.market || "-") + "</b><br><br>को दी जा चुकी है और अभी तक वापस नहीं आई है!");
+      e.target.value = "";
+    }
+  }, true);
+
+  setInterval(function() {
+    if (typeof SELECTED_BATS !== "undefined" && Array.isArray(SELECTED_BATS) && SELECTED_BATS.length > 0) {
+      for (var i = SELECTED_BATS.length - 1; i >= 0; i--) {
+        var b = SELECTED_BATS[i];
+        var owner = findPendingOwner(b);
+        if (owner) {
+          SELECTED_BATS.splice(i, 1);
+          if (typeof renderSelectedBatChips === "function") renderSelectedBatChips();
+          showBigRedAlert("बैटरी <span style='color:#fbbf24;font-size:19px;'>" + b + "</span> पहले ही:<br><br>👤 <b>" + owner.custName + " (" + owner.custId + ")</b><br>🏪 मार्केट: <b>" + (owner.market || "-") + "</b><br><br>के नाम पर इश्यू है! पहले इसे वापस जमा करें।");
+        }
+      }
+    }
+  }, 300);
+
+  // 2. बाहर वाले कैमरे से स्कैन होते ही कैमरा बंद करके सीधा ग्राहक की प्रोफ़ाइल खोलना
+  var origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    var u = String(url || "");
+    // यदि QR स्कैनर से रिटर्न या चेक API कॉल जा रही है और हम प्रोफ़ाइल के बाहर हैं
+    if (opts && opts.method === "POST" && opts.body) {
+      try {
+        var bodyObj = JSON.parse(opts.body);
+        var detScreen = document.getElementById("detailScreen");
+        var isInsideDetail = detScreen && !detScreen.classList.contains("hidden");
+        if (!isInsideDetail && (bodyObj.action === "qrReturn" || bodyObj.batteryId || bodyObj.code)) {
+          var scannedCode = bodyObj.batteryId || bodyObj.code || bodyObj.batId;
+          var owner = findPendingOwner(scannedCode);
+          if (owner && typeof openEntryDetail === "function") {
+            // कैमरा बंद करें
+            var closeCam = Array.from(document.querySelectorAll("button")).find(function(btn) {
+              return btn.innerText && btn.innerText.includes("बंद करें") && btn.offsetParent !== null;
+            });
+            if (closeCam) closeCam.click();
+            // सीधा ग्राहक की प्रोफ़ाइल खोलें (बिना अपने आप जमा किए ताकि अंदर से क्लिक/स्कैन हो)
+            openEntryDetail(owner);
+            return Promise.resolve(new Response(JSON.stringify({ ok: true, redirected: true })));
+          }
+        }
+      } catch (err) {}
+    }
+    return origFetch.apply(this, arguments);
+  };
+
+  // 3. टॉप बार हिसाब + कार्ड पर फ़ोटो + प्रोफ़ाइल के अंदर स्कैनर + कैमरा हेडिंग अपडेट
+  setInterval(function() {
+    var detScreen = document.getElementById("detailScreen");
+    var isDetailOpen = detScreen && !detScreen.classList.contains("hidden");
+
+    // कैमरा स्क्रीन की हेडिंग बदलें (बाहर होने पर प्रोफ़ाइल खोजें, अंदर होने पर वापस जमा करें)
+    document.querySelectorAll("div, span, h3").forEach(function(el) {
+      if (el.children.length === 0 && el.innerText && el.innerText.includes("बैटरी वापस जमा करें (Scan Return)")) {
+        if (!isDetailOpen) el.innerText = "📷 बैटरी स्कैन करें (ग्राहक प्रोफ़ाइल खुलेगी)";
+      }
+    });
+
+    // टॉप बार हिसाब
+    var statBar = Array.from(document.querySelectorAll("div, span")).find(function(el) {
+      return el.children.length === 0 && el.innerText && el.innerText.includes("Iss:") && el.innerText.includes("Pend:");
+    });
+    if (statBar) {
+      var txt = statBar.innerText.trim();
+      var isZero = txt.includes("Iss: 0") && txt.includes("Pend: 0") && txt.includes("Ret: 0");
+      if (!isDetailOpen) {
+        if (statBar.dataset.custMode) {
+          if (realGlobalStats) statBar.innerText = realGlobalStats;
+          delete statBar.dataset.custMode;
+        } else if (!isZero) {
+          realGlobalStats = txt;
+        }
+      } else if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) {
+        var pend = (ACTIVE_ENTRY.pending || new Array()).length;
+        var iss = Number(ACTIVE_ENTRY.totalBattery || pend);
+        var ret = Math.max(0, iss - pend);
+        statBar.innerText = "🔋 Iss: " + iss + " | ⏳ Pend: " + pend + " | ✅ Ret: " + ret;
+        statBar.dataset.custMode = "1";
+      }
+    }
+
+    // कार्ड पर ग्राहक की असली फ़ोटो
+    if (typeof STATE !== "undefined" && typeof API_URL !== "undefined") {
+      document.querySelectorAll(".tx-card").forEach(function(card) {
+        if (card.dataset.picDone) return;
+        var picBox = card.querySelector(".c-pic");
+        var m = card.innerText && card.innerText.match(/(GR\d{3,})/);
+        if (picBox && m) {
+          var cid = m.at(1);
+          card.dataset.picDone = "1";
+          var cust = (STATE.customers || new Array()).find(function(c) { return c.id === cid; });
+          var item = (STATE.dailyList || new Array()).find(function(x) { return x.custId === cid; });
+          var path = (cust && cust.photo) ? cust.photo : (item ? item.photo : "");
+          if (!path) return;
+          if (photoCache[path]) {
+            picBox.innerHTML = '<img src="' + photoCache[path] + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">';
+          } else {
+            origFetch(API_URL + "?action=photo&path=" + encodeURIComponent(path))
+              .then(function(r) { return r.json(); })
+              .then(function(d) {
+                if (d && d.url) {
+                  photoCache[path] = d.url;
+                  picBox.innerHTML = '<img src="' + d.url + '" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">';
+                }
+              }).catch(function() {});
+          }
+        }
+      });
+    }
+
+    // प्रोफ़ाइल के अंदर स्कैनर बटन
+    if (isDetailOpen) {
+      var chipsBox = document.getElementById("detReturnChips");
+      if (chipsBox && !document.getElementById("inProfileScanBtn")) {
+        var scanBtn = document.createElement("button");
+        scanBtn.id = "inProfileScanBtn";
+        scanBtn.className = "btn btn-green";
+        scanBtn.style.cssText = "width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;";
+        scanBtn.innerHTML = "📷 बैटरी स्कैन करके इस ग्राहक से वापस जमा करें";
+        scanBtn.onclick = function() {
+          var mainCam = Array.from(document.querySelectorAll("#fabButtons button")).find(function(b) {
+            return b.innerText && b.innerText.includes("📷");
+          });
+          if (mainCam) mainCam.click();
+        };
+        chipsBox.parentNode.insertBefore(scanBtn, chipsBox);
+      }
+    }
+  }, 400);
+})();
+</script>
 
 </body>
 </html>
