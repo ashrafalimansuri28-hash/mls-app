@@ -1527,7 +1527,7 @@ setInterval(function() {
   }
 }, 400);
 </script>
-<!-- === ADD-ON 13 (SUPER FIXED): ब्रांड हेडर + Auto Day (Tuesday) === -->
+<!-- === ADD-ON 13 (PERFECT): ब्रांड हेडर + Auto Day (fDaySelect) + दिन के अनुसार बाज़ार फ़िल्टर === -->
 <style>
   #mlsFaceBtnRow button:nth-child(2) { display: none !important; }
   #mlsFaceBtnRow button:nth-child(1) { width: 100% !important; flex: 1 !important; font-size: 15px !important; padding: 13px !important; }
@@ -1536,20 +1536,35 @@ setInterval(function() {
 <script>
 (function() {
   var enDays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-  var hiDays = ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"];
+
+  function filterMarketsBySelectedDay() {
+    var daySel = document.getElementById("fDaySelect");
+    var mktSel = document.getElementById("marketSelect");
+    if (!daySel || !mktSel || typeof STATE === "undefined" || !Array.isArray(STATE.markets)) return;
+
+    var chosenDay = String(daySel.value || "").trim().toLowerCase();
+    var prevMkt = mktSel.value;
+    var html = '<option value="">-- बाज़ार चुनें (' + daySel.value + ') --</option>';
+
+    STATE.markets.forEach(function(m) {
+      if (String(m.day || "").trim().toLowerCase() === chosenDay) {
+        html += '<option value="' + m.name + '">' + m.name + ' (' + m.day + ')</option>';
+      }
+    });
+    mktSel.innerHTML = html;
+    if (prevMkt) mktSel.value = prevMkt;
+  }
 
   setInterval(function() {
-    var dIdx = new Date().getDay();
-    var todayEn = enDays[dIdx];
-    var todayHi = hiDays[dIdx];
+    var todayEn = enDays[new Date().getDay()];
 
-    // 1. नीले बटन को ऑल-इन-वन नाम दें
+    // 1. नीले AI बटन को ऑल-इन-वन नाम दें
     var row = document.getElementById("mlsFaceBtnRow");
     if (row && row.children.length > 0 && row.children.at(0).innerText !== "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें") {
       row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
     }
 
-    // 2. किसी भी टैग (button/div/span) में 'वापस जाएं' हो तो उसे ब्रांड हेडर बनाएं
+    // 2. '← वापस जाएं' की जगह ब्रांड हेडर लगाएं
     document.querySelectorAll("button, div, span").forEach(function(el) {
       if (el.children.length === 0 && el.innerText && el.innerText.trim().includes("वापस जाएं")) {
         var box = el.closest("button") || el;
@@ -1560,32 +1575,23 @@ setInterval(function() {
       }
     });
 
-    // 3. Issue Form खुलते ही आज का दिन (Tuesday / मंगलवार) सेट करें
+    // 3. fDaySelect में आज का दिन (Tuesday) सेट करें और बाज़ारों को उसी दिन के अनुसार फ़िल्टर करें
     var issueScreen = document.getElementById("issueFormScreen");
-    if (issueScreen && !issueScreen.classList.contains("hidden")) {
-      var sels = issueScreen.querySelectorAll("select");
-      if (sels.length > 0) {
-        var daySel = sels.at(0);
-        if (!daySel.dataset.userTouched) {
-          for (var i = 0; i < daySel.options.length; i++) {
-            var optTxt = (daySel.options[i].value + " " + daySel.options[i].text).toLowerCase();
-            if (optTxt.includes(todayEn.toLowerCase()) || optTxt.includes(todayHi)) {
-              if (daySel.selectedIndex !== i) {
-                daySel.selectedIndex = i;
-                daySel.dispatchEvent(new Event("change"));
-              }
-              break;
-            }
-          }
-          daySel.onchange = function() { daySel.dataset.userTouched = "1"; };
-        }
+    var daySel = document.getElementById("fDaySelect");
+    if (issueScreen && !issueScreen.classList.contains("hidden") && daySel) {
+      if (!daySel.dataset.dayInitialized) {
+        daySel.value = todayEn;
+        daySel.dataset.dayInitialized = "1";
+        filterMarketsBySelectedDay();
+        daySel.addEventListener("change", filterMarketsBySelectedDay);
       }
-    } else {
-      document.querySelectorAll("#issueFormScreen select").forEach(function(s) { delete s.dataset.userTouched; });
+    } else if (daySel) {
+      delete daySel.dataset.dayInitialized;
     }
   }, 300);
 })();
 </script>
+
 
 </body>
 </html>
