@@ -1915,7 +1915,7 @@ setInterval(function() {
   setInterval(keepGreenChipsVisible, 500);
 })();
 </script>
-<!-- === ADD-ON 16 (FIXED): प्रोफ़ाइल बड़ा कार्ड + AI चेहरा स्कैनर बड़ा कैमरा + नाइट रोशनी बूस्ट === -->
+<!-- === ADD-ON 16 (PRO): फुल-चौड़ाई कैमरा + बड़े अक्षर + हर बार रंग बदलने वाला स्टेटस === -->
 <style>
   /* 1. ग्राहक प्रोफ़ाइल (#detailScreen) कम बैटरी होने पर भी पूरी स्क्रीन पर भरा दिखे */
   #detailScreen:not(.hidden) {
@@ -1940,36 +1940,43 @@ setInterval(function() {
     gap: 6px !important;
   }
 
-  /* 2. AI चेहरा स्कैनर (#mlsFaceModal) केवल खुलने पर दिखे, और कैमरा बॉक्स बड़ा व गोल रहे */
+  /* 2. AI चेहरा स्कैनर (#mlsFaceModal) किनारे से किनारे तक पूरा चौड़ा + बड़े अक्षर */
   #mlsFaceModal.hidden {
     display: none !important;
   }
   #mlsFaceModal:not(.hidden) {
     overflow-y: auto !important;
-    padding: 12px !important;
+    padding: 6px !important;
+  }
+  #mlsFaceModal:not(.hidden) > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 10px 8px !important;
+    box-sizing: border-box !important;
   }
   #mlsFaceModal:not(.hidden) video {
     width: 100% !important;
-    height: 46vh !important;
-    min-height: 300px !important;
-    max-height: 420px !important;
+    max-width: 100% !important;
+    height: 50vh !important;
+    min-height: 330px !important;
+    max-height: 460px !important;
     object-fit: cover !important;
-    border-radius: 18px !important;
+    border-radius: 16px !important;
     border: 3px solid #38bdf8 !important;
   }
   #mlsFaceModal.mls-night-boost video {
     filter: brightness(1.38) contrast(1.18) !important;
   }
   #mlsFaceModal:not(.hidden) button {
-    min-height: 52px !important;
-    font-size: 17px !important;
+    min-height: 54px !important;
+    font-size: 18px !important;
     font-weight: 900 !important;
     border-radius: 13px !important;
   }
   #mlsFaceModal:not(.hidden) input[type="text"],
   #mlsFaceModal:not(.hidden) input[type="tel"] {
-    min-height: 50px !important;
-    font-size: 17px !important;
+    min-height: 52px !important;
+    font-size: 18px !important;
     padding: 10px 14px !important;
     border-radius: 12px !important;
   }
@@ -1984,9 +1991,23 @@ setInterval(function() {
 
 <script>
 (function() {
+  var lastStatusText = "";
+  var statusPalette = ["#4ade80", "#38bdf8", "#fbbf24", "#f472b6", "#a78bfa", "#fb923c"];
+  var colorIdx = 0;
+
   setInterval(function() {
     var modal = document.getElementById("mlsFaceModal");
-    if (modal && !modal.classList.contains("hidden") && !document.getElementById("mlsNightBoostBtn")) {
+    if (!modal || modal.classList.contains("hidden")) return;
+
+    // 1. कैमरे के कंटेनर की चौड़ाई 100% करें
+    var vid = modal.querySelector("video");
+    if (vid && vid.parentElement) {
+      vid.parentElement.style.width = "100%";
+      vid.parentElement.style.maxWidth = "100%";
+    }
+
+    // 2. नाइट रोशनी बटन जोड़ें
+    if (!document.getElementById("mlsNightBoostBtn")) {
       var btns = modal.querySelectorAll("button");
       for (var i = 0; i < btns.length; i++) {
         if (btns[i].innerText && btns[i].innerText.indexOf("चेहरा स्कैन करें") !== -1) {
@@ -2005,7 +2026,26 @@ setInterval(function() {
         }
       }
     }
-  }, 400);
+
+    // 3. कैमरे के नीचे आने वाली लिखावट को बड़ा करें और जितनी बार बदले उतनी बार अलग रंग दें
+    var statusEl = document.getElementById("mlsFaceStatus") || (vid && vid.parentElement ? vid.parentElement.nextElementSibling : null);
+    if (statusEl) {
+      statusEl.style.fontSize = "19px";
+      statusEl.style.fontWeight = "900";
+      statusEl.style.lineHeight = "1.4";
+      statusEl.style.padding = "8px 6px";
+      var curText = (statusEl.innerText || "").trim();
+      if (curText && curText !== lastStatusText) {
+        lastStatusText = curText;
+        if (curText.indexOf("❌") !== -1 || curText.indexOf("नहीं") !== -1) {
+          statusEl.style.color = "#ff5555";
+        } else {
+          statusEl.style.color = statusPalette[colorIdx % statusPalette.length];
+          colorIdx++;
+        }
+      }
+    }
+  }, 300);
 })();
 </script>
 
