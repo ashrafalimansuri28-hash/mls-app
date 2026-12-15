@@ -6,10 +6,10 @@
   <title>मुशर्रफ़ लाइटिंग सॉल्यूशन</title>
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 70px; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding-bottom: 60px; }
     .topbar { background: #1e293b; border-bottom: 1px solid #334155; padding: 14px 16px; position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; }
     .topbar h1 { margin: 0; font-size: 17px; font-weight: 800; color: #38bdf8; }
-    .pill { font-size: 12px; background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 10px; border-radius: 20px; font-weight: 700; cursor: pointer; }
+    .pill { font-size: 12px; background: rgba(56,189,248,0.15); border: 1px solid #38bdf8; color: #38bdf8; padding: 4px 12px; border-radius: 20px; font-weight: 800; }
     .warn-strip { background: #fef08a; color: #854d0e; padding: 8px; font-size: 13px; font-weight: 700; text-align: center; }
     .wrap { max-width: 520px; margin: auto; padding: 12px; }
     .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -17,16 +17,18 @@
     .st-num { font-size: 20px; font-weight: 900; }
     .st-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; font-weight: 600; }
     .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-    input, select { width: 100%; padding: 12px; border: 1.5px solid #475569; border-radius: 10px; font-size: 15px; margin-bottom: 10px; outline: none; background: #0f172a; color: #fff; }
-    input:focus, select:focus { border-color: #38bdf8; }
+    .fld-lbl { display: block; font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 11px 12px; border: 1.5px solid #475569; border-radius: 10px; font-size: 15px; margin-bottom: 12px; outline: none; background: #0f172a; color: #fff; }
+    input[readonly] { background: #0b1120; color: #94a3b8; border-color: #334155; }
     button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
     .btn-blue { background: #2563eb; color: #fff; }
     .btn-green { background: #16a34a; color: #fff; }
+    .btn-orange { background: #ea580c; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
     .btn-slate { background: #334155; color: #fff; margin-bottom: 10px; }
     .cust-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid #334155; cursor: pointer; }
-    .cust-row:last-child { border-bottom: none; }
     .avatar { width: 42px; height: 42px; border-radius: 50%; background: #0284c7; color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-right: 12px; flex-shrink: 0; }
+    .prof-pic { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid #38bdf8; background: #0284c7; margin-right: 14px; cursor: pointer; flex-shrink: 0; }
     .alert-pending { background: rgba(234,88,12,0.18); border-left: 5px solid #f97316; color: #fdba74; padding: 12px; border-radius: 8px; font-weight: 700; margin: 12px 0; font-size: 14px; }
     .alert-blocked { background: rgba(220,38,38,0.2); border: 2px solid #ef4444; color: #fca5a5; padding: 14px; border-radius: 10px; font-weight: 800; text-align: center; margin: 12px 0; }
     .chip { display: inline-flex; align-items: center; gap: 6px; background: rgba(220,38,38,0.25); color: #fca5a5; border: 1px solid #ef4444; padding: 6px 12px; border-radius: 20px; font-weight: 700; margin: 4px; font-size: 13px; }
@@ -47,7 +49,7 @@
 
   <div class="topbar">
     <h1 id="headerTitle">💡 मुशर्रफ़ लाइटिंग सॉल्यूशन</h1>
-    <span id="roleTag" class="pill" onclick="toggleAdminMode()">👤 स्टाफ</span>
+    <span class="pill">👑 एडमिन</span>
   </div>
   <div id="expiryWarning" class="warn-strip hidden"></div>
 
@@ -62,6 +64,7 @@
       </div>
 
       <div class="card">
+        <button class="btn-orange" style="margin-bottom:10px;" onclick="startDirectQrCamera('RETURN')">📷 बैटरी वापस जमा करें (Scan Return QR)</button>
         <input type="text" id="searchInput" placeholder="🔍 नाम, फ़ोन या ID (GR00001) खोजें..." oninput="filterCustomers()">
         <button class="btn-blue" onclick="toggleAddForm()">+ नया ग्राहक जोड़ें</button>
         <div id="addCustBox" class="hidden" style="margin-top:12px;">
@@ -76,31 +79,51 @@
     <div id="profileScreen" class="hidden">
       <button class="btn-slate" onclick="goHome()">← वापस ग्राहक सूची पर जाएं</button>
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <h2 id="profName" style="margin:0;font-size:20px;color:#fff;"></h2>
+        <div style="display:flex;align-items:center;">
+          <img id="profPhotoImg" class="prof-pic hidden" src="" onclick="zoomCustomerPhoto()">
+          <div id="profPhotoFallback" class="avatar" style="width:68px;height:68px;font-size:26px;">G</div>
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h2 id="profName" style="margin:0;font-size:20px;color:#fff;"></h2>
+              <span id="profBadge" style="font-weight:800;font-size:12px;"></span>
+            </div>
             <div id="profSub" style="color:#94a3b8;font-size:14px;margin-top:4px;"></div>
           </div>
-          <span id="profBadge" style="font-weight:800;font-size:13px;"></span>
         </div>
         <div style="display:flex;gap:8px;margin-top:12px;">
           <a id="callBtn" href="#" style="flex:1;text-align:center;background:#0284c7;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">📞 कॉल करें</a>
           <a id="waBtn" href="#" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;padding:10px;border-radius:10px;text-decoration:none;font-weight:700;font-size:14px;">💬 WhatsApp</a>
         </div>
-        <button id="adminBlockBtn" class="btn-red hidden" style="margin-top:10px;" onclick="handleAdminBlock()"></button>
-        <div id="blockedMsg" class="alert-blocked hidden">🚫 प्रतिबंधित ग्राहक (BLOCKED) — एडमिन ने इस ग्राहक को ब्लॉक किया है। नई बैटरी देना मना है!</div>
+        <button id="adminBlockBtn" class="btn-red" style="margin-top:10px;" onclick="handleAdminBlock()"></button>
+        <div id="blockedMsg" class="alert-blocked hidden">🚫 प्रतिबंधित ग्राहक (BLOCKED) — इस ग्राहक को ब्लॉक किया गया है। नई बैटरी देना मना है!</div>
         <div id="pendingBox" class="alert-pending hidden"></div>
         <div id="returnChipsBox"></div>
+        <button class="btn-orange" style="margin-top:10px;" onclick="startDirectQrCamera('RETURN')">📷 QR स्कैन करके बैटरी वापस जमा करें</button>
       </div>
 
       <div class="card" id="issueCard">
-        <h3 style="margin-top:0;color:#38bdf8;">🔋 नई बैटरी दें (Issue)</h3>
-        <button class="btn-blue" style="margin-bottom:10px;" onclick="startDirectQrCamera()">📷 फुल-स्क्रीन लाइव QR स्कैनर</button>
+        <h3 style="margin-top:0;color:#38bdf8;border-bottom:1px solid #334155;padding-bottom:8px;">📝 Daily Transactions Form (नई बैटरी दें)</h3>
+        <label class="fld-lbl">Customer_ID *</label>
+        <input type="text" id="fCustId" readonly>
+        <label class="fld-lbl">Customer_Name *</label>
+        <input type="text" id="fCustName" readonly>
+        <label class="fld-lbl">Phone_Number</label>
+        <input type="text" id="fCustPhone" readonly>
+        <label class="fld-lbl">Day</label>
+        <select id="fDaySelect">
+          <option value="Sunday">Sunday</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
+          <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option>
+        </select>
+        <label class="fld-lbl">Market_Name *</label>
         <select id="marketSelect"></select>
-        <input type="text" id="batPickerInput" list="batteryDatalist" placeholder="बैटरी चुनें या नंबर लिखें (जैसे: A001)..." onchange="addBatteryFromPicker()">
+        <label class="fld-lbl">Scan_Now * (कैमरा से स्कैन करें या लिस्ट से चुनें)</label>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="text" id="batPickerInput" list="batteryDatalist" placeholder="बैटरी नंबर (जैसे: A001)..." style="margin-bottom:0;flex:1;" onchange="addBatteryFromPicker()">
+          <button type="button" class="btn-blue" style="width:auto;padding:0 16px;" onclick="startDirectQrCamera('ISSUE')">📷 स्कैन</button>
+        </div>
         <datalist id="batteryDatalist"></datalist>
-        <div id="selectedBatChips" style="margin-bottom:10px;"></div>
-        <button class="btn-green" id="btnIssueSubmit" onclick="submitBatteryIssue()">✅ बैटरी इश्यू सेव करें</button>
+        <div id="selectedBatChips" style="margin-bottom:12px;"></div>
+        <button class="btn-green" id="btnIssueSubmit" onclick="submitBatteryIssue()">✅ Save (बैटरी इश्यू सेव करें)</button>
       </div>
 
       <div class="card">
@@ -109,10 +132,17 @@
       </div>
     </div>
   </div>
-  <!-- फुल-स्क्रीन लाइव QR कैमरा ओवरले -->
+
+  <!-- फ़ोटो ज़ूम बॉक्स -->
+  <div id="photoZoomModal" class="hidden" onclick="this.classList.add('hidden')" style="position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:2200;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px;">
+    <img id="zoomedPhotoEl" src="" style="max-width:95%;max-height:80vh;border-radius:14px;border:3px solid #38bdf8;">
+    <div style="color:#fff;margin-top:12px;font-weight:700;">✖ बंद करने के लिए कहीं भी टैप करें</div>
+  </div>
+
+  <!-- फुल-स्क्रीन लाइव QR कैमरा ओवरले (ISSUE + RETURN दोनों के लिए) -->
   <div id="fullQrOverlay" class="hidden" style="position:fixed;inset:0;background:#000;z-index:2000;display:flex;flex-direction:column;">
     <div style="padding:14px 16px;background:#0f172a;color:#fff;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;">
-      <span style="font-weight:800;font-size:16px;color:#38bdf8;">📷 लाइव बैटरी QR स्कैनर</span>
+      <span id="qrModeTitle" style="font-weight:800;font-size:16px;color:#38bdf8;">📷 लाइव बैटरी QR स्कैनर</span>
       <button onclick="stopDirectQrCamera()" style="width:auto;padding:8px 16px;background:#dc2626;color:#fff;border-radius:10px;">✖ बंद करें</button>
     </div>
     <div style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
@@ -123,9 +153,8 @@
   </div>
 
   <script>
-  var API_URL = ["https://script", "google", "com/macros/s/AKfycbx1WZImKXbou73oR6hz_RU5RhlJD6HY0iSA01d0pBCsaE3a_EBufhze-BDfWwKKw0E/exec"].join(".");
-
-    var STATE = null, SELECTED_ID = null, SELECTED_BATS = new Array(), IS_ADMIN = false, camStream = null, scanTimer = null;
+    var API_URL = ["https://script", "google", "com/macros/s/AKfycbx1WZImKXbou73oR6hz_RU5RhlJD6HY0iSA01d0pBCsaE3a_EBufhze-BDfWwKKw0E/exec"].join(".");
+    var STATE = null, SELECTED_ID = null, SELECTED_BATS = new Array(), camStream = null, scanTimer = null, QR_MODE = "ISSUE", LAST_SCAN_CODE = "";
 
     window.onload = function() { fetchLiveAppData(); };
 
@@ -133,9 +162,7 @@
       fetch(API_URL + "?action=api")
         .then(function(r) { return r.json(); })
         .then(onDataReady)
-        .catch(function(err) {
-          document.getElementById('loadingBox').innerText = "❌ डेटा लोड त्रुटि: " + err.message;
-        });
+        .catch(function(err) { document.getElementById('loadingBox').innerText = "❌ डेटा लोड त्रुटि: " + err.message; });
     }
 
     function postApiData(bodyObj, cb) {
@@ -145,21 +172,11 @@
         .catch(function(err) { alert("सेव करने में त्रुटि: " + err.message); });
     }
 
-    function toggleAdminMode() {
-      if (IS_ADMIN) { IS_ADMIN = false; document.getElementById('roleTag').innerText = "👤 स्टाफ"; if (SELECTED_ID) showCustomerProfile(SELECTED_ID); return; }
-      var pin = prompt("एडमिन पासवर्ड (PIN) डालें:");
-      if (pin === "7860" || pin === "1234") {
-        IS_ADMIN = true;
-        document.getElementById('roleTag').innerText = "👑 एडमिन";
-        if (SELECTED_ID) showCustomerProfile(SELECTED_ID);
-      } else if (pin !== null) { alert("❌ गलत पासवर्ड!"); }
-    }
-
     function onDataReady(res) {
       if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
       STATE = res;
       document.getElementById('loadingBox').classList.add('hidden');
-      document.getElementById('headerTitle').innerText = "💡 " + (res.license.business || "मुशर्रफ़ लाइटिंग सॉल्यूशन");
+      document.getElementById('headerTitle').innerText = "💡 मुशर्रफ़ लाइटिंग सॉल्यूशन";
 
       if (!res.license.valid) {
         document.getElementById('lockScreen').classList.remove('hidden');
@@ -221,15 +238,31 @@
       document.getElementById('callBtn').href = "tel:" + cust.phone;
       document.getElementById('waBtn').href = "https://wa.me" + cust.phone.replace(/\D/g, '');
 
+      // AppSheet Form के सभी फ़ील्ड भरें
+      document.getElementById('fCustId').value = cust.id;
+      document.getElementById('fCustName').value = cust.name;
+      document.getElementById('fCustPhone').value = cust.phone;
+      if (STATE.todayDay) document.getElementById('fDaySelect').value = STATE.todayDay;
+
+      // ग्राहक की असली ड्राइव फ़ोटो लोड करें
+      var imgEl = document.getElementById('profPhotoImg');
+      var fbEl = document.getElementById('profPhotoFallback');
+      imgEl.classList.add('hidden'); fbEl.classList.remove('hidden');
+      fbEl.innerText = (cust.name || "G").charAt(0).toUpperCase();
+      if (cust.photo) {
+        fetch(API_URL + "?action=photo&path=" + encodeURIComponent(cust.photo))
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            if (d && d.url) { imgEl.src = d.url; imgEl.classList.remove('hidden'); fbEl.classList.add('hidden'); }
+          }).catch(function(){});
+      }
+
       var blocked = cust.status.indexOf("BLOCKED") !== -1;
       document.getElementById('blockedMsg').classList.toggle('hidden', !blocked);
       document.getElementById('issueCard').classList.toggle('hidden', blocked);
       var bBtn = document.getElementById('adminBlockBtn');
-      if (IS_ADMIN) {
-        bBtn.classList.remove('hidden');
-        bBtn.innerText = blocked ? "✅ ग्राहक को अनब्लॉक करें" : "🚫 ग्राहक को ब्लॉक करें";
-        bBtn.className = blocked ? "btn-green" : "btn-red";
-      } else { bBtn.classList.add('hidden'); }
+      bBtn.innerText = blocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
+      bBtn.className = blocked ? "btn-green" : "btn-red";
 
       var info = STATE.txMap[custId] || { pending: new Array(), history: new Array() };
       var pBox = document.getElementById('pendingBox');
@@ -241,12 +274,19 @@
       var chipHtml = "", histHtml = "";
       info.history.forEach(function(h) {
         h.pending.forEach(function(code) {
-          chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + h.sheet + '\',' + h.rowIdx + ',\'' + code + '\')">वापस जमा</button></span>';
+          chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + h.sheet + '\',' + h.rowIdx + ',\'' + code + '\')">वापस जमा करें</button></span>';
         });
-        histHtml += '<div style="padding:8px 0;border-bottom:1px solid #334155;"><b>' + (h.date || '') + '</b> (' + (h.sheet === 'Daily_Transactions' ? 'आज' : 'हिस्ट्री') + ')<br>बाज़ार: <b>' + (h.market || '-') + '</b> | दी गई: <b style="color:#38bdf8;">' + h.issued + '</b><br>वापसी: <span style="color:#4ade80;font-weight:700;">' + (h.returned || 'बाकी है') + '</span></div>';
+        histHtml += '<div style="padding:8px 0;border-bottom:1px solid #334155;"><b>' + (h.date || '') + '</b> (' + (h.sheet === 'Daily_Transactions' ? 'आज' : 'हिस्ट्री') + ')<br>दिन: <b>' + (h.day || '-') + '</b> | बाज़ार: <b>' + (h.market || '-') + '</b><br>दी गई: <b style="color:#38bdf8;">' + h.issued + '</b> | वापसी: <span style="color:#4ade80;font-weight:700;">' + (h.returned || 'बाकी है') + '</span></div>';
       });
       document.getElementById('returnChipsBox').innerHTML = chipHtml;
       document.getElementById('profHistory').innerHTML = histHtml || "कोई लेन-देन नहीं है।";
+    }
+
+    function zoomCustomerPhoto() {
+      var src = document.getElementById('profPhotoImg').src;
+      if (!src) return;
+      document.getElementById('zoomedPhotoEl').src = src;
+      document.getElementById('photoZoomModal').classList.remove('hidden');
     }
 
     function addBatteryFromPicker() {
@@ -279,8 +319,8 @@
       if (SELECTED_BATS.length === 0) return alert("कृपया कम से कम एक बैटरी चुनें या स्कैन करें!");
       var cust = STATE.customers.find(function(c) { return c.id === SELECTED_ID; });
       var btn = document.getElementById('btnIssueSubmit'); btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
-      postApiData({ type: "ISSUE_BATTERY", payload: { custId: cust.id, custName: cust.name, custPhone: cust.phone, custPhoto: cust.photo, batteryStr: SELECTED_BATS.join(" , "), marketName: document.getElementById('marketSelect').value, staffName: IS_ADMIN ? "Admin" : "Staff" } }, function(res) {
-        btn.disabled = false; btn.innerText = "✅ बैटरी इश्यू सेव करें"; SELECTED_BATS = new Array(); renderSelectedBatChips(); onDataReady(res);
+      postApiData({ type: "ISSUE_BATTERY", payload: { custId: cust.id, custName: cust.name, custPhone: cust.phone, custPhoto: cust.photo, dayName: document.getElementById('fDaySelect').value, batteryStr: SELECTED_BATS.join(" , "), marketName: document.getElementById('marketSelect').value, staffName: "Admin" } }, function(res) {
+        btn.disabled = false; btn.innerText = "✅ Save (बैटरी इश्यू सेव करें)"; SELECTED_BATS = new Array(); renderSelectedBatChips(); onDataReady(res);
       });
     }
 
@@ -290,7 +330,9 @@
       postApiData({ type: "TOGGLE_BLOCK", custId: SELECTED_ID }, function(res) { b.disabled = false; onDataReady(res); });
     }
 
-    function startDirectQrCamera() {
+    function startDirectQrCamera(mode) {
+      QR_MODE = mode || "ISSUE"; LAST_SCAN_CODE = "";
+      document.getElementById('qrModeTitle').innerText = (QR_MODE === "RETURN") ? "📷 बैटरी वापस जमा करें (Scan Return)" : "📷 बैटरी इश्यू स्कैनर (Scan Issue)";
       document.getElementById('fullQrOverlay').classList.remove('hidden');
       var vid = document.getElementById('qrVideo');
       navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } })
@@ -303,16 +345,32 @@
                 detector.detect(vid).then(function(codes) {
                   if (codes.length > 0) {
                     var code = codes[0].rawValue.trim().toUpperCase();
-                    if (code && SELECTED_BATS.indexOf(code) === -1) {
-                      SELECTED_BATS.push(code); renderSelectedBatChips();
-                      document.getElementById('scanFlashMsg').innerText = "✅ स्कैन हुआ: " + code;
-                      if (navigator.vibrate) navigator.vibrate(120);playScanBeep();
+                    if (!code || code === LAST_SCAN_CODE) return;
+                    LAST_SCAN_CODE = code;
+                    if (navigator.vibrate) navigator.vibrate(120);
+                    playScanBeep();
 
+                    if (QR_MODE === "ISSUE") {
+                      if (SELECTED_BATS.indexOf(code) === -1) {
+                        SELECTED_BATS.push(code);
+                        renderSelectedBatChips();
+                        document.getElementById('scanFlashMsg').innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code;
+                      }
+                    } else {
+                      document.getElementById('scanFlashMsg').innerText = "⏳ बैटरी " + code + " वापस जमा हो रही है...";
+                      postApiData({ type: "QR_RETURN_BY_CODE", custId: SELECTED_ID || "", batteryCode: code }, function(res) {
+                        if (res && res.found) {
+                          document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + " सफलतापूर्वक वापस जमा हो गई!";
+                          onDataReady(res.updatedData);
+                        } else {
+                          document.getElementById('scanFlashMsg').innerText = "⚠️ बैटरी " + code + " का कोई बाकी रिकॉर्ड नहीं मिला!";
+                        }
+                      });
                     }
                   }
                 }).catch(function(){});
               }
-            }, 350);
+            }, 400);
           }
         }).catch(function(err) { stopDirectQrCamera(); alert("कैमरा त्रुटि: " + err.message); });
     }
@@ -322,21 +380,21 @@
       if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
       document.getElementById('fullQrOverlay').classList.add('hidden');
     }
-    function playScanBeep() {
-  try {
-    var ctx = new (window.AudioContext || window.webkitAudioContext)();
-    var osc = ctx.createOscillator();
-    var gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(1200, ctx.currentTime);
-    gain.gain.setValueAtTime(0.4, ctx.currentTime);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.15);
-  } catch (e) {}
-}
 
+    function playScanBeep() {
+      try {
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1200, ctx.currentTime);
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
   </script>
 </body>
 </html>
