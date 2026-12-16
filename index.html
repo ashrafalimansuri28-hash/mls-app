@@ -1221,40 +1221,6 @@
     setTimeout(lockHistory, 100);
   }, true);
 
-  window.addEventListener("popstate", function() {
-    var bigAlert = document.getElementById("mlsBigAlert");
-    if (bigAlert && bigAlert.style.display === "flex") {
-      bigAlert.style.display = "none";
-      lockHistory();
-      return;
-    }
-
-    var scanModal = document.getElementById("mlsProfileScanModal");
-    if (scanModal && scanModal.style.display === "flex") {
-      if (typeof closeProfileScanner === "function") closeProfileScanner();
-      lockHistory();
-      return;
-    }
-
-    var closeBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
-      return b.offsetParent !== null && b.innerText && (b.innerText.includes("बंद करें") || b.innerText.includes("रद्द करें") || b.innerText.trim() === "✖");
-    });
-    if (closeBtns.length > 0) {
-      closeBtns.at(0).click();
-      lockHistory();
-      return;
-    }
-
-    var detScreen = document.getElementById("detailScreen");
-    var issueScreen = document.getElementById("issueFormScreen");
-    if ((detScreen && !detScreen.classList.contains("hidden")) || (issueScreen && !issueScreen.classList.contains("hidden"))) {
-      if (typeof closeSubScreens === "function") closeSubScreens();
-      lockHistory();
-      return;
-    }
-
-    lockHistory();
-  });
 })();
     if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function() {});
@@ -2392,15 +2358,16 @@ setInterval(function() {
       window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
       return;
     }
-    if (isElOpen("detailScreen")) {
+        if (isElOpen("detailScreen")) {
       var ds = document.getElementById("detailScreen");
-      ds.classList.add("hidden"); ds.style.display = ""; ds.style.position = ""; ds.style.zIndex = "";
-      if (!isElOpen("mlsBlockSearchModal") && typeof switchMainTab === "function") {
-        switchMainTab(window.ACTIVE_TAB || "DAILY");
-      }
+      ds.classList.add("hidden");
+      ds.style.display = "none";
+      ds.style.position = "";
+      ds.style.zIndex = "";
       window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
       return;
     }
+
     if (isElOpen("mlsBlockSearchModal")) {
       closeMlsBlockSearch();
       window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
@@ -2415,6 +2382,38 @@ setInterval(function() {
 
     window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
   }, true);
+})();
+</script>
+<!-- === ADD-ON 19: '👑 एडमिन' बैज को 'Block / Unblock' जैसा बड़ा व आकर्षक बनाना === -->
+<style>
+  #userRoleBadge, .role-badge, [id*="Role"], [class*="role"] {
+    background: linear-gradient(135deg, #b45309, #f59e0b) !important;
+    color: #ffffff !important;
+    border: 1px solid #fde68a !important;
+    border-radius: 20px !important;
+    padding: 6px 16px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 120px !important;
+  }
+</style>
+<script>
+(function() {
+  function styleAdminPill() {
+    var els = document.querySelectorAll("div, span, button");
+    for (var i = 0; i < els.length; i++) {
+      var t = (els[i].innerText || "").trim();
+      if ((t === "👑 एडमिन" || t === "एडमिन") && els[i].children.length === 0) {
+        els[i].style.cssText = "background:linear-gradient(135deg,#b45309,#f59e0b) !important; color:#ffffff !important; border:1px solid #fde68a !important; border-radius:20px !important; padding:6px 18px !important; font-size:13px !important; font-weight:800 !important; box-shadow:0 2px 8px rgba(245,158,11,0.45) !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; min-width:120px !important;";
+      }
+    }
+  }
+  setTimeout(styleAdminPill, 400);
+  setTimeout(styleAdminPill, 1500);
 })();
 </script>
 
