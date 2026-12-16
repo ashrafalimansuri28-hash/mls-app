@@ -2416,25 +2416,26 @@ setInterval(function() {
   setTimeout(styleAdminPill, 1500);
 })();
 </script>
-  <!-- === ADD-ON 20: 100% मोबाइल फुल-स्क्रीन घेरना + ऐप का खुद का Step-by-Step Back बटन === -->
+<!-- === ADD-ON 20 (FINAL CLEAN): बिना लिंक पट्टी + सिर्फ़ मेन स्क्रीन पर Block बटन + स्थायी एक ही जगह Back बटन === -->
 <style>
+  /* पूरे ऐप में एक ही स्थायी जगह (ऊपर बाईं ओर) पर पक्का Back बटन */
   #mlsAppOwnBackBtn {
     position: fixed;
-    bottom: 74px;
-    left: 14px;
+    top: 10px;
+    left: 10px;
     z-index: 10050;
     background: linear-gradient(135deg, #0284c7, #2563eb);
     color: #ffffff;
-    border: 2px solid #93c5fd;
-    border-radius: 30px;
-    padding: 10px 18px;
-    font-size: 15px;
+    border: 1px solid #93c5fd;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
     font-weight: 800;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.65);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.55);
     cursor: pointer;
-    display: none;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   #mlsAppOwnBackBtn:active {
     transform: scale(0.95);
@@ -2445,17 +2446,6 @@ setInterval(function() {
 
 <script>
 (function() {
-  // 1. स्क्रीन पर पहली बार उंगली लगाते ही मोबाइल की पूरी स्क्रीन घेर लें (ऊपर-नीचे की पट्टी छिपाएं)
-  function enterMlsFullScreen() {
-    var el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) {
-      el.requestFullscreen().catch(function(){});
-    }
-  }
-  document.addEventListener("touchstart", enterMlsFullScreen, { once: true, passive: true });
-  document.addEventListener("click", enterMlsFullScreen, { once: true });
-
-  // 2. जांचें कि कौन-सी अंदरूनी स्क्रीन खुली है
   function isLayerOpen(id) {
     var el = document.getElementById(id);
     if (!el || el.classList.contains("hidden")) return false;
@@ -2475,18 +2465,27 @@ setInterval(function() {
     "issueFormScreen"
   ];
 
-  // हर 300ms में चेक करें: अगर कोई अंदर की स्क्रीन खुली है तो ऐप का अपना '⬅ Back' बटन दिखाएं
+  // हर 250ms में जांचें:
+  // 1. Block / Unblock बटन सिर्फ़ मेन स्क्रीन पर दिखे (अंदर फॉर्म/प्रोफ़ाइल में छिप जाए)
+  // 2. Back बटन हमेशा एक ही जगह रहे (मेन स्क्रीन पर हल्का दिखे, अंदर जाने पर पूरा सक्रिय दिखे)
   setInterval(function() {
-    var btn = document.getElementById("mlsAppOwnBackBtn");
-    if (!btn) return;
     var anyOpen = false;
     for (var i = 0; i < subLayers.length; i++) {
       if (isLayerOpen(subLayers[i])) { anyOpen = true; break; }
     }
-    btn.style.display = anyOpen ? "inline-flex" : "none";
-  }, 300);
 
-  // 3. ऐप का अपना '⬅ Back' बटन दबाने पर 100% स्टेप-बाय-स्टेप पीछे जाएं
+    var blkBtn = document.getElementById("mlsTopBlockBtn");
+    if (blkBtn) {
+      blkBtn.style.display = anyOpen ? "none" : "inline-block";
+    }
+
+    var backBtn = document.getElementById("mlsAppOwnBackBtn");
+    if (backBtn) {
+      backBtn.style.opacity = anyOpen ? "1" : "0.45";
+    }
+  }, 250);
+
+  // ऐप का स्थायी '⬅ Back' बटन दबाने पर 100% स्टेप-बाय-स्टेप पीछे जाएं
   window.mlsStepBackAction = function() {
     if (isLayerOpen("photoZoomModal")) {
       var z = document.getElementById("photoZoomModal");
@@ -2535,5 +2534,6 @@ setInterval(function() {
   };
 })();
 </script>
+
 </body>
 </html>
