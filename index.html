@@ -2063,131 +2063,277 @@ setInterval(function() {
   }, 300);
 })();
 </script>
-<!-- === ADD-ON 17: मोबाइल Back बटन सुरक्षा + रंग-बिरंगे नीचे वाले टैब (Colorful Bottom Tabs) === -->
+<!-- === ADD-ON 18: ग्राहक Block/Unblock सर्च पैनल + मल्टी-लेवल Back स्टैक + रंगीन नीचे वाले टैब === -->
 <style>
-  /* नीचे वाले नेविगेशन टैब के लिए अलग-अलग चमकदार रंग */
-  nav button:nth-child(1).active, .bottom-nav button:nth-child(1).active, [data-tab]:nth-child(1).active {
+  /* 1. नीचे वाले 5 टैब के लिए अलग-अलग चमकदार रंग */
+  #navDaily.active {
     background: linear-gradient(135deg, #2563eb, #38bdf8) !important;
     color: #ffffff !important;
     border-radius: 12px !important;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.6) !important;
   }
-  nav button:nth-child(2).active, .bottom-nav button:nth-child(2).active, [data-tab]:nth-child(2).active {
+  #navReport.active {
     background: linear-gradient(135deg, #16a34a, #4ade80) !important;
     color: #052e16 !important;
     border-radius: 12px !important;
-    box-shadow: 0 0 12px rgba(74, 222, 128, 0.55) !important;
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.6) !important;
   }
-  nav button:nth-child(3).active, .bottom-nav button:nth-child(3).active, [data-tab]:nth-child(3).active {
+  #navOut.active {
     background: linear-gradient(135deg, #dc2626, #f87171) !important;
     color: #ffffff !important;
     border-radius: 12px !important;
-    box-shadow: 0 0 12px rgba(248, 113, 113, 0.55) !important;
+    box-shadow: 0 0 12px rgba(248, 113, 113, 0.6) !important;
   }
-  nav button:nth-child(4).active, .bottom-nav button:nth-child(4).active, [data-tab]:nth-child(4).active {
+  #navStaffHist.active {
     background: linear-gradient(135deg, #d97706, #facc15) !important;
     color: #1e1b4b !important;
     border-radius: 12px !important;
-    box-shadow: 0 0 12px rgba(250, 204, 21, 0.55) !important;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.6) !important;
   }
-  nav button:nth-child(5).active, .bottom-nav button:nth-child(5).active, [data-tab]:nth-child(5).active {
+  #navMktHist.active {
     background: linear-gradient(135deg, #9333ea, #e879f9) !important;
     color: #ffffff !important;
     border-radius: 12px !important;
-    box-shadow: 0 0 12px rgba(232, 121, 249, 0.55) !important;
+    box-shadow: 0 0 12px rgba(232, 121, 249, 0.6) !important;
+  }
+
+  /* 2. ग्राहक Block / Unblock सर्च मॉडल का डिज़ाइन */
+  #mlsBlockSearchModal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.94);
+    z-index: 9998;
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    overflow-y: auto;
+  }
+  #mlsBlockSearchModal.hidden {
+    display: none !important;
+  }
+  .mls-blk-card {
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 10px;
+  }
+  .mls-blk-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-top: 8px;
   }
 </style>
 
+<!-- ग्राहक Block / Unblock सर्च पॉपअप -->
+<div id="mlsBlockSearchModal" class="hidden">
+  <button type="button" class="btn btn-slate" onclick="closeMlsBlockSearch()">← वापस जाएं</button>
+  <div class="mls-blk-card">
+    <h3 style="margin-top:0; color:#f87171; border-bottom:1px solid #334155; padding-bottom:8px;">
+      🚫 ग्राहक खोजें और Block / Unblock करें
+    </h3>
+    <p style="font-size:13px; color:#94a3b8; margin:0 0 10px 0;">
+      बिना बैटरी इश्यू हुए भी किसी भी ग्राहक को नाम, मोबाइल नंबर या ID से खोजकर Block या Unblock करें।
+    </p>
+    <input type="text" id="mlsBlockSearchInput" placeholder="ग्राहक का नाम, नंबर या GR00001 लिखें..."
+      oninput="renderMlsBlockSearchList()"
+      style="width:100%; min-height:48px; font-size:16px; padding:10px 12px; border-radius:10px; border:1px solid #475569; background:#020617; color:#fff; box-sizing:border-box;">
+    <div id="mlsBlockSearchResults" style="margin-top:10px;"></div>
+  </div>
+</div>
+
 <script>
 (function() {
-  // 1. मोबाइल Back बटन दबाने पर ऐप बंद होने से रोकें और Daily Entry पर लाएं
-  var screenIds = ["issueFormScreen", "detailScreen", "mlsFaceModal", "qrScannerModal", "profileQrModal", "photoZoomModal"];
-  var wasAnyOpen = false;
+  // === भाग A: मेन स्क्रीन पर 'ग्राहक Block / Unblock करें' बटन जोड़ें ===
+  function injectBlockManagerBtn() {
+    if (document.getElementById("mlsOpenBlockMgrBtn")) return;
+    var targetAnchor = document.getElementById("marketFilter") || document.getElementById("fDaySelect") || document.querySelector(".card");
+    if (targetAnchor && targetAnchor.parentNode) {
+      var btn = document.createElement("button");
+      btn.id = "mlsOpenBlockMgrBtn";
+      btn.type = "button";
+      btn.innerText = "🚫 ग्राहक Block / Unblock करें (सर्च)";
+      btn.style.cssText = "width:100%; margin:8px 0; padding:11px; font-size:15px; font-weight:800; border:1px solid #ef4444; border-radius:12px; background:linear-gradient(135deg,#7f1d1d,#dc2626); color:#fff; cursor:pointer;";
+      btn.onclick = function() { openMlsBlockSearch(); };
+      targetAnchor.parentNode.insertBefore(btn, targetAnchor.nextSibling);
+    }
+  }
+  setTimeout(injectBlockManagerBtn, 900);
 
-  if (!window.history.state || !window.history.state.mlsBase) {
-    window.history.replaceState({ mlsBase: true }, "");
+  // ग्राहक लिस्ट निकालने का हेल्पर (STATE या custDatalist से)
+  function getAllCustomersForBlock() {
+    if (window.STATE) {
+      if (Array.isArray(window.STATE.customers) && window.STATE.customers.length) return window.STATE.customers;
+      if (Array.isArray(window.STATE.customerList) && window.STATE.customerList.length) return window.STATE.customerList;
+      if (Array.isArray(window.STATE.masterCustomers) && window.STATE.masterCustomers.length) return window.STATE.masterCustomers;
+    }
+    var opts = document.querySelectorAll("#custDatalist option");
+    var arr = [];
+    for (var i = 0; i < opts.length; i++) {
+      var val = opts[i].value || "";
+      var idMatch = val.match(/(GR\d+|CUST\d+|[A-Z0-9_-]{4,})/i);
+      arr.push({
+        id: idMatch ? idMatch[1] : val,
+        name: val,
+        phone: "",
+        status: val.toUpperCase().indexOf("BLOCK") !== -1 ? "BLOCKED" : "ACTIVE"
+      });
+    }
+    return arr;
+  }
+
+  window.openMlsBlockSearch = function() {
+    var m = document.getElementById("mlsBlockSearchModal");
+    if (m) {
+      m.classList.remove("hidden");
+      var inp = document.getElementById("mlsBlockSearchInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      renderMlsBlockSearchList();
+    }
+  };
+
+  window.closeMlsBlockSearch = function() {
+    var m = document.getElementById("mlsBlockSearchModal");
+    if (m) m.classList.add("hidden");
+  };
+
+  window.renderMlsBlockSearchList = function() {
+    var box = document.getElementById("mlsBlockSearchResults");
+    var q = (document.getElementById("mlsBlockSearchInput").value || "").trim().toLowerCase();
+    if (!box) return;
+
+    var list = getAllCustomersForBlock();
+    if (!list.length) {
+      box.innerHTML = "<div style='color:#fbbf24; padding:10px;'>⏳ ग्राहक सूची लोड हो रही है, कृपया 2 सेकंड बाद दोबारा लिखें...</div>";
+      return;
+    }
+
+    var filtered = [];
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var cid = String(c.id || c.custId || c.Original_Customer_ID || "");
+      var cname = String(c.name || c.custName || c.Name || "");
+      var cphone = String(c.phone || c.custPhone || c.Phone || "");
+      var cstatus = String(c.status || c.Status || "ACTIVE").toUpperCase();
+      var hay = (cid + " " + cname + " " + cphone).toLowerCase();
+      if (!q || hay.indexOf(q) !== -1) {
+        filtered.push({ id: cid, name: cname, phone: cphone, status: cstatus, raw: c });
+      }
+      if (filtered.length >= 25) break;
+    }
+
+    if (!filtered.length) {
+      box.innerHTML = "<div style='color:#f87171; padding:10px;'>कोई ग्राहक नहीं मिला।</div>";
+      return;
+    }
+
+    var html = "";
+    for (var j = 0; j < filtered.length; j++) {
+      var item = filtered[j];
+      var isBlocked = item.status.indexOf("BLOCK") !== -1;
+      var badge = isBlocked
+        ? "<span style='color:#f87171; font-weight:800;'>🚫 BLOCKED</span>"
+        : "<span style='color:#4ade80; font-weight:800;'>✅ ACTIVE</span>";
+      var btnStyle = isBlocked
+        ? "background:#16a34a; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;"
+        : "background:#dc2626; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;";
+      var btnText = isBlocked ? "✅ Unblock करें" : "🚫 Block करें";
+
+      html += "<div class='mls-blk-item'>" +
+        "<div style='min-width:0;'>" +
+          "<div style='font-weight:800; color:#f8fafc; font-size:15px;'>" + item.name + "</div>" +
+          "<div style='font-size:12px; color:#94a3b8;'>ID: " + item.id + (item.phone ? " • 📞 " + item.phone : "") + "</div>" +
+          "<div style='font-size:12px; margin-top:3px;'>" + badge + "</div>" +
+        "</div>" +
+        "<button type='button' style='" + btnStyle + "' onclick=\"executeDirectCustomerBlock('" + item.id.replace(/'/g, "") + "', this)\">" + btnText + "</button>" +
+      "</div>";
+    }
+    box.innerHTML = html;
+  };
+
+  window.executeDirectCustomerBlock = function(custId, btnEl) {
+    if (!custId) return;
+    var oldTxt = btnEl.innerText;
+    btnEl.disabled = true;
+    btnEl.innerText = "⏳ अपडेट...";
+    postApiData({ type: "TOGGLE_BLOCK", custId: custId }, function(res) {
+      btnEl.disabled = false;
+      if (typeof onDataReady === "function") onDataReady(res);
+      setTimeout(renderMlsBlockSearchList, 300);
+    });
+  };
+
+  // === भाग B: पूरा मल्टी-लेवल Back बटन स्टैक (QR कैमरा सहित) ===
+  var screenIds = [
+    "issueFormScreen",
+    "detailScreen",
+    "mlsBlockSearchModal",
+    "mlsFaceModal",
+    "fullQrOverlay",
+    "profileQrModal",
+    "photoZoomModal",
+    "mlsPrettyDupAlert"
+  ];
+  var openStack = [];
+
+  if (!window.history.state || !window.history.state.mlsRoot) {
+    window.history.replaceState({ mlsRoot: true }, "");
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    if (el.classList.contains("hidden")) return false;
+    var style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  }
+
+  function closeSingleScreen(id) {
+    var el = document.getElementById(id);
+    if (!el || !isVisible(el)) return;
+    if (id === "mlsBlockSearchModal") {
+      closeMlsBlockSearch();
+      return;
+    }
+    var btns = el.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      var t = (btns[i].innerText || "").trim();
+      if (t.indexOf("बंद करें") !== -1 || t.indexOf("वापस") !== -1 || t === "✖" || t.indexOf("ठीक है") !== -1) {
+        btns[i].click();
+        return;
+      }
+    }
+    el.classList.add("hidden");
   }
 
   setInterval(function() {
-    var anyOpen = false;
-    for (var i = 0; i < screenIds.length; i++) {
-      var el = document.getElementById(screenIds[i]);
-      if (el && !el.classList.contains("hidden") && el.style.display !== "none") {
-        anyOpen = true;
-        break;
+    for (var k = openStack.length - 1; k >= 0; k--) {
+      if (!isVisible(document.getElementById(openStack[k]))) {
+        openStack.splice(k, 1);
       }
     }
-    if (anyOpen && !wasAnyOpen) {
-      window.history.pushState({ mlsOverlay: true }, "");
+    for (var i = 0; i < screenIds.length; i++) {
+      var id = screenIds[i];
+      if (isVisible(document.getElementById(id)) && openStack.indexOf(id) === -1) {
+        openStack.push(id);
+        window.history.pushState({ mlsStep: openStack.length, target: id }, "");
+      }
     }
-    wasAnyOpen = anyOpen;
-  }, 300);
+  }, 250);
 
   window.addEventListener("popstate", function() {
-    var closedSomething = false;
-    for (var i = 0; i < screenIds.length; i++) {
-      var el = document.getElementById(screenIds[i]);
-      if (el && !el.classList.contains("hidden") && el.style.display !== "none") {
-        var closeBtn = el.querySelector("button[onclick*='close'], button[onclick*='back'], .back-btn, .close-btn");
-        if (closeBtn) {
-          closeBtn.click();
-        } else {
-          el.classList.add("hidden");
-        }
-        closedSomething = true;
-      }
-    }
-    // Daily Entry टैब पर वापस ले आएं
-    if (closedSomething) {
-      var firstTab = document.querySelector("nav button:nth-child(1), .bottom-nav button:nth-child(1)");
-      if (firstTab) firstTab.click();
-      wasAnyOpen = false;
+    if (openStack.length > 0) {
+      var topId = openStack.pop();
+      closeSingleScreen(topId);
     } else {
-      window.history.pushState({ mlsBase: true }, "");
+      window.history.pushState({ mlsRoot: true }, "");
     }
   });
-
-  // 2. नीचे वाले टैब पर क्लिक करते ही अलग-अलग रंग लागू करें (चाहे क्लास कुछ भी हो)
-  var tabColors = [
-    { bg: "linear-gradient(135deg, #2563eb, #38bdf8)", text: "#ffffff" }, // Daily Entry - नीला
-    { bg: "linear-gradient(135deg, #16a34a, #4ade80)", text: "#052e16" }, // Staff Report - हरा
-    { bg: "linear-gradient(135deg, #dc2626, #f87171)", text: "#ffffff" }, // Staff Out - लाल
-    { bg: "linear-gradient(135deg, #d97706, #facc15)", text: "#1e1b4b" }, // Staff History - पीला
-    { bg: "linear-gradient(135deg, #9333ea, #e879f9)", text: "#ffffff" }  // Market History - बैंगनी/गुलाबी
-  ];
-
-  function colorizeBottomTabs() {
-    var allBtns = document.querySelectorAll("button, div[onclick]");
-    var navBtns = [];
-    for (var i = 0; i < allBtns.length; i++) {
-      var txt = (allBtns[i].innerText || "").trim();
-      if (txt.indexOf("Daily Entry") !== -1 || txt.indexOf("Staff Report") !== -1 ||
-          txt.indexOf("Staff Out") !== -1 || txt.indexOf("Staff History") !== -1 ||
-          txt.indexOf("Market History") !== -1) {
-        if (allBtns[i].children.length <= 3) navBtns.push(allBtns[i]);
-      }
-    }
-    if (navBtns.length >= 5) {
-      var lastFive = navBtns.slice(-5);
-      for (var j = 0; j < 5; j++) {
-        (function(idx, btn) {
-          btn.addEventListener("click", function() {
-            for (var k = 0; k < 5; k++) {
-              lastFive[k].style.background = "";
-              lastFive[k].style.color = "";
-              lastFive[k].style.borderRadius = "";
-              lastFive[k].style.boxShadow = "";
-            }
-            btn.style.setProperty("background", tabColors[idx].bg, "important");
-            btn.style.setProperty("color", tabColors[idx].text, "important");
-            btn.style.setProperty("border-radius", "12px", "important");
-            btn.style.setProperty("box-shadow", "0 0 12px rgba(255,255,255,0.25)", "important");
-          });
-        })(j, lastFive[j]);
-      }
-    }
-  }
-  setTimeout(colorizeBottomTabs, 800);
 })();
 </script>
 
