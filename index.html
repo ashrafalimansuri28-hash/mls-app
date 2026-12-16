@@ -2560,13 +2560,14 @@ setInterval(function() {
       document.getElementById("profileQrModal").classList.add("hidden");
       return;
     }
-    if (isLayerOpen("mlsFaceModal")) {
+      if (isLayerOpen("mlsFaceModal")) {
       var fm = document.getElementById("mlsFaceModal");
-      fm.classList.add("hidden");
-      var v = fm.querySelector("video");
-      if (v && v.srcObject) { v.srcObject.getTracks().forEach(function(t) { t.stop(); }); v.srcObject = null; }
+      var fClose = fm.querySelector("button[onclick*='close'], .close-btn, button");
+      if (fClose) fClose.click();
+      else fm.classList.add("hidden");
       return;
     }
+
     if (isLayerOpen("fullQrOverlay")) {
       if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
       else document.getElementById("fullQrOverlay").classList.add("hidden");
