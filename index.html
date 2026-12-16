@@ -2416,44 +2416,75 @@ setInterval(function() {
   setTimeout(styleAdminPill, 1500);
 })();
 </script>
-<!-- === ADD-ON 20: मोबाइल Touch Step-by-Step Back + तेज़ इंस्टेंट डेटा कैश (कभी खाली न दिखे) === -->
+<!-- === ADD-ON 20 (QUERY STEP LOCK): Android Chrome के लिए 100% अचूक Step-by-Step Back === -->
 <script>
 (function() {
-  // === 1. मोबाइल Touch / Click के लिए 100% पक्का Step-by-Step Back ===
-  var mlsStep = 1;
-  try { window.history.replaceState({ mlsStep: 1 }, "", "#s1"); } catch(e) {}
+  var qStep = 0;
+  var lastModalCount = 0;
+  var modalOrder = [
+    "issueFormScreen",
+    "mlsBlockSearchModal",
+    "detailScreen",
+    "mlsFaceModal",
+    "fullQrOverlay",
+    "profileQrModal",
+    "photoZoomModal",
+    "mlsPrettyDupAlert"
+  ];
 
-  function lockNextBackStep() {
-    mlsStep++;
-    try {
-      window.history.pushState({ mlsStep: mlsStep }, "", "#s" + mlsStep);
-    } catch(e) {}
+  function countOpenModals() {
+    var count = 0;
+    for (var i = 0; i < modalOrder.length; i++) {
+      var el = document.getElementById(modalOrder[i]);
+      if (el && !el.classList.contains("hidden") && window.getComputedStyle(el).display !== "none") {
+        count++;
+      }
+    }
+    return count;
   }
 
-  // मोबाइल स्क्रीन छूते ही (touchstart और click दोनों पर) असली हिस्ट्री कदम सेव करें
-  document.addEventListener("touchstart", lockNextBackStep, { capture: true, passive: true });
-  document.addEventListener("click", lockNextBackStep, true);
+  // शुरुआत में बेस पेज सेट करें
+  try {
+    var baseUrl = window.location.pathname;
+    window.history.replaceState({ mlsQ: 0 }, "", baseUrl + "?p=home");
+  } catch(e) {}
 
-  // === 2. इंस्टेंट डेटा कैश (ताकि ऐप खोलते ही तुरंत डेटा व ग्राहक दिखें, अटका न रहे) ===
+  // जब भी यूज़र टैप करे और कोई नई स्क्रीन/कैमरा खुले, तभी असली ?p=stepX हिस्ट्री जोड़ें
+  function syncStepOnInteraction() {
+    setTimeout(function() {
+      var currentCount = countOpenModals();
+      if (currentCount > lastModalCount) {
+        qStep++;
+        try {
+          window.history.pushState({ mlsQ: qStep }, "", window.location.pathname + "?p=s" + qStep);
+        } catch(e) {}
+      }
+      lastModalCount = currentCount;
+    }, 80);
+  }
+
+  document.addEventListener("pointerdown", syncStepOnInteraction, true);
+  document.addEventListener("click", syncStepOnInteraction, true);
+
+  // Back दबाने पर lastModalCount को अपडेट करें ताकि अगला बैक भी सटीक चले
+  window.addEventListener("popstate", function() {
+    setTimeout(function() {
+      lastModalCount = countOpenModals();
+    }, 50);
+  }, true);
+
+  // इंस्टेंट डेटा कैश (ताकि ऐप खोलते ही तुरंत डेटा दिखे)
   var CACHE_KEY = "MLS_INSTANT_STATE_V1";
-
-  // अगर STATE खाली है तो पहले फ़ोन में सेव पुराना डेटा तुरंत दिखा दें
   setTimeout(function() {
     try {
       var hasCust = window.STATE && Array.isArray(window.STATE.customers) && window.STATE.customers.length > 0;
       if (!hasCust) {
         var saved = localStorage.getItem(CACHE_KEY);
-        if (saved) {
-          var parsed = JSON.parse(saved);
-          if (parsed && typeof onDataReady === "function") {
-            onDataReady(parsed);
-          }
-        }
+        if (saved && typeof onDataReady === "function") onDataReady(JSON.parse(saved));
       }
     } catch(e) {}
   }, 400);
 
-  // जब भी Google Sheet से ताज़ा डेटा आए, उसे फ़ोन में सुरक्षित सेव कर लें
   var origOnDataReady = window.onDataReady;
   if (typeof origOnDataReady === "function") {
     window.onDataReady = function(res) {
