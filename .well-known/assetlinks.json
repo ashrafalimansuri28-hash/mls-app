@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.musharraflighting.app",
+      "sha256_cert_fingerprints": [
+        "97:90:04:5E:F3:E5:1A:75:DC:16:79:CC:8D:61:7D:01:8C:80:25:70:30:C5:83:8F:84:F5:68:03:EE:9E:41:F1"
+      ]
+    }
+  }
+]
