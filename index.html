@@ -2416,6 +2416,57 @@ setInterval(function() {
   setTimeout(styleAdminPill, 1500);
 })();
 </script>
+<!-- === ADD-ON 20: मोबाइल Touch Step-by-Step Back + तेज़ इंस्टेंट डेटा कैश (कभी खाली न दिखे) === -->
+<script>
+(function() {
+  // === 1. मोबाइल Touch / Click के लिए 100% पक्का Step-by-Step Back ===
+  var mlsStep = 1;
+  try { window.history.replaceState({ mlsStep: 1 }, "", "#s1"); } catch(e) {}
+
+  function lockNextBackStep() {
+    mlsStep++;
+    try {
+      window.history.pushState({ mlsStep: mlsStep }, "", "#s" + mlsStep);
+    } catch(e) {}
+  }
+
+  // मोबाइल स्क्रीन छूते ही (touchstart और click दोनों पर) असली हिस्ट्री कदम सेव करें
+  document.addEventListener("touchstart", lockNextBackStep, { capture: true, passive: true });
+  document.addEventListener("click", lockNextBackStep, true);
+
+  // === 2. इंस्टेंट डेटा कैश (ताकि ऐप खोलते ही तुरंत डेटा व ग्राहक दिखें, अटका न रहे) ===
+  var CACHE_KEY = "MLS_INSTANT_STATE_V1";
+
+  // अगर STATE खाली है तो पहले फ़ोन में सेव पुराना डेटा तुरंत दिखा दें
+  setTimeout(function() {
+    try {
+      var hasCust = window.STATE && Array.isArray(window.STATE.customers) && window.STATE.customers.length > 0;
+      if (!hasCust) {
+        var saved = localStorage.getItem(CACHE_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (parsed && typeof onDataReady === "function") {
+            onDataReady(parsed);
+          }
+        }
+      }
+    } catch(e) {}
+  }, 400);
+
+  // जब भी Google Sheet से ताज़ा डेटा आए, उसे फ़ोन में सुरक्षित सेव कर लें
+  var origOnDataReady = window.onDataReady;
+  if (typeof origOnDataReady === "function") {
+    window.onDataReady = function(res) {
+      try {
+        if (res && (Array.isArray(res.customers) || Array.isArray(res.dailyList))) {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(res));
+        }
+      } catch(e) {}
+      return origOnDataReady.apply(this, arguments);
+    };
+  }
+})();
+</script>
 
 </body>
 </html>
