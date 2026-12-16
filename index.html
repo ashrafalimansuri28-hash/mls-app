@@ -2063,41 +2063,29 @@ setInterval(function() {
   }, 300);
 })();
 </script>
-<!-- === ADD-ON 18 (COMPLETE): बॉटम बार में Block टैब + पूरी प्रोफ़ाइल व्यू + मल्टी-लेवल Back स्टैक === -->
+<!-- === ADD-ON 18 (V3): एडमिन के बगल में Block बटन + बिना 'वापस जाएं' बटन + 100% प्रोफ़ाइल + साफ़ Back === -->
 <style>
-  /* नीचे वाले 6 टैब के लिए अलग-अलग चमकदार रंग और बराबर चौड़ाई */
-  .bottom-nav .nav-item {
-    flex: 1 !important;
-    min-width: 0 !important;
-    padding: 6px 2px !important;
-    font-size: 11px !important;
-  }
   #navDaily.active { background: linear-gradient(135deg, #2563eb, #38bdf8) !important; color: #fff !important; border-radius: 10px !important; }
   #navReport.active { background: linear-gradient(135deg, #16a34a, #4ade80) !important; color: #052e16 !important; border-radius: 10px !important; }
   #navOut.active { background: linear-gradient(135deg, #dc2626, #f87171) !important; color: #fff !important; border-radius: 10px !important; }
   #navStaffHist.active { background: linear-gradient(135deg, #d97706, #facc15) !important; color: #1e1b4b !important; border-radius: 10px !important; }
   #navMktHist.active { background: linear-gradient(135deg, #9333ea, #e879f9) !important; color: #fff !important; border-radius: 10px !important; }
-  #navBlockMgr.active { background: linear-gradient(135deg, #be123c, #fb7185) !important; color: #fff !important; border-radius: 10px !important; }
 
-  /* ग्राहक Block / Unblock सर्च स्क्रीन */
   #mlsBlockSearchModal {
-    position: fixed; inset: 0; background: #020617; z-index: 9990;
-    display: flex; flex-direction: column; padding: 12px 12px 80px 12px; overflow-y: auto;
+    position: fixed; inset: 0; background: #020617; z-index: 9980;
+    display: flex; flex-direction: column; padding: 10px 12px 24px 12px; overflow-y: auto;
   }
   #mlsBlockSearchModal.hidden { display: none !important; }
-  .mls-blk-card { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px; margin-top: 8px; }
+  .mls-blk-card { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px; }
   .mls-blk-item {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 10px 12px; margin-top: 8px;
   }
-  .mls-blk-info {
-    flex: 1; min-width: 0; cursor: pointer; padding: 2px 4px;
-  }
+  .mls-blk-info { flex: 1; min-width: 0; cursor: pointer; padding: 4px; }
 </style>
 
-<!-- ग्राहक Block / Unblock सर्च स्क्रीन -->
+<!-- बिना 'वापस जाएं' बटन वाली साफ़ ग्राहक Block / Unblock स्क्रीन -->
 <div id="mlsBlockSearchModal" class="hidden">
-  <button type="button" class="btn btn-slate" onclick="closeMlsBlockSearch()">← वापस जाएं</button>
   <div class="mls-blk-card">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:8px;">
       <h3 style="margin:0; color:#fb7185; font-size:17px;">🚫 ग्राहक Block / Unblock</h3>
@@ -2115,40 +2103,34 @@ setInterval(function() {
 
 <script>
 (function() {
-  // === भाग A: नीचे वाले नेविगेशन बार (.bottom-nav) में सबसे दाईं ओर 6वाँ टैब जोड़ें ===
-  function injectBottomBlockTab() {
-    var nav = document.querySelector(".bottom-nav");
-    if (!nav || document.getElementById("navBlockMgr")) return;
+  function placeTopRightBlockBtn() {
+    if (document.getElementById("mlsTopBlockBtn")) return;
+    var allEls = document.querySelectorAll("button, div, span");
+    var adminBadge = null;
+    for (var i = 0; i < allEls.length; i++) {
+      var t = (allEls[i].innerText || "").trim();
+      if (t === "👑 एडमिन" || t === "एडमिन") { adminBadge = allEls[i]; break; }
+    }
+    var btn = document.createElement("button");
+    btn.id = "mlsTopBlockBtn";
+    btn.type = "button";
+    btn.innerText = "🚫 Block / Unblock";
+    btn.style.cssText = "background:linear-gradient(135deg,#be123c,#e11d48); color:#fff; border:1px solid #fda4af; border-radius:20px; padding:6px 14px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 2px 8px rgba(225,29,72,0.4);";
+    btn.onclick = function() { openMlsBlockSearch(); };
 
-    var tab = document.createElement("div");
-    tab.className = "nav-item";
-    tab.id = "navBlockMgr";
-    tab.innerHTML = "🚫<br>Block";
-    tab.onclick = function() {
-      var allTabs = nav.querySelectorAll(".nav-item");
-      for (var i = 0; i < allTabs.length; i++) allTabs[i].classList.remove("active");
-      tab.classList.add("active");
-      openMlsBlockSearch();
-    };
-    nav.appendChild(tab);
-
-    // अन्य 5 टैब पर क्लिक करने पर Block स्क्रीन बंद हो और उनका रंग सक्रिय हो
-    var origTabs = ["navDaily", "navReport", "navOut", "navStaffHist", "navMktHist"];
-    for (var j = 0; j < origTabs.length; j++) {
-      (function(tId) {
-        var el = document.getElementById(tId);
-        if (el) {
-          el.addEventListener("click", function() {
-            tab.classList.remove("active");
-            closeMlsBlockSearch();
-          });
-        }
-      })(origTabs[j]);
+    if (adminBadge && adminBadge.parentNode) {
+      var bar = adminBadge.parentNode;
+      bar.style.display = "flex";
+      bar.style.justifyContent = "space-between";
+      bar.style.alignItems = "center";
+      bar.appendChild(btn);
+    } else {
+      btn.style.position = "fixed"; btn.style.top = "10px"; btn.style.right = "12px"; btn.style.zIndex = "9900";
+      document.body.appendChild(btn);
     }
   }
-  setTimeout(injectBottomBlockTab, 500);
+  setTimeout(placeTopRightBlockBtn, 500);
 
-  // === भाग B: 100% सभी ग्राहकों की लिस्ट निकालें ===
   function getAllCustomersForBlock() {
     var map = {};
     function addCust(raw) {
@@ -2160,21 +2142,11 @@ setInterval(function() {
       var key = cid || cname;
       if (!key) return;
       if (!map[key]) {
-        map[key] = {
-          id: cid || key,
-          name: cname || cid,
-          phone: cphone,
-          status: cstat,
-          photo: raw.photo || raw.Photo_URL || "",
-          raw: raw
-        };
+        map[key] = { id: cid || key, name: cname || cid, phone: cphone, status: cstat, photo: raw.photo || raw.Photo_URL || "", raw: raw };
       }
     }
-
     if (window.STATE && Array.isArray(window.STATE.customers)) {
-      for (var i = 0; i < window.STATE.customers.length; i++) {
-        addCust(window.STATE.customers[i]);
-      }
+      for (var i = 0; i < window.STATE.customers.length; i++) addCust(window.STATE.customers[i]);
     }
     var opts = document.querySelectorAll("#custDatalist option");
     for (var j = 0; j < opts.length; j++) {
@@ -2187,9 +2159,7 @@ setInterval(function() {
       var ename = txt.replace(eid, "").replace(eph, "").replace(/[\|\-\(\)\[\]]+/g, " ").trim();
       addCust({ id: eid || txt, name: ename || txt, phone: eph, status: txt.toUpperCase().indexOf("BLOCK") !== -1 ? "BLOCKED" : "ACTIVE" });
     }
-
-    var out = [];
-    var keys = Object.keys(map);
+    var out = [], keys = Object.keys(map);
     for (var k = 0; k < keys.length; k++) out.push(map[keys[k]]);
     return out;
   }
@@ -2198,77 +2168,56 @@ setInterval(function() {
     var m = document.getElementById("mlsBlockSearchModal");
     if (m) {
       m.classList.remove("hidden");
-      mlsSyncHistoryOnUserTap();
+      m.style.setProperty("display", "flex", "important");
       renderMlsBlockSearchList();
+      pushBackState("mlsBlockSearchModal");
     }
   };
 
   window.closeMlsBlockSearch = function() {
     var m = document.getElementById("mlsBlockSearchModal");
-    if (m) m.classList.add("hidden");
-    var bTab = document.getElementById("navBlockMgr");
-    if (bTab) bTab.classList.remove("active");
+    if (m) { m.classList.add("hidden"); m.style.display = "none"; }
   };
 
-  // === भाग C: ग्राहक के नाम/डिटेल पर क्लिक करने पर असली पूरी प्रोफ़ाइल (#detailScreen) खोलें ===
   window.openMasterCustomerFullProfile = function(custId) {
-    var list = getAllCustomersForBlock();
-    var cust = null;
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === custId) { cust = list[i]; break; }
-    }
+    var list = getAllCustomersForBlock(), cust = null;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === custId) { cust = list[i]; break; } }
     if (!cust) return;
 
-    // ACTIVE_ENTRY सेट करें ताकि प्रोफ़ाइल के अंदर मौजूद कॉल, WhatsApp, QR और Block बटन सब काम करें
     window.ACTIVE_ENTRY = {
-      txId: "-",
-      custId: cust.id,
-      custName: cust.name,
-      custPhone: cust.phone || "-",
-      staff: "Admin",
-      day: "-",
-      market: (cust.raw && (cust.raw.market || cust.raw.Market_Name)) || "-",
-      date: "-",
-      issued: "-",
-      totalBattery: "0",
-      returned: "कोई पेंडिंग बैटरी नहीं",
-      returnTime: "-",
-      photo: cust.photo || "",
-      pending: []
+      txId: "-", custId: cust.id, custName: cust.name, custPhone: cust.phone || "-",
+      staff: "Admin", day: "-", market: (cust.raw && (cust.raw.market || cust.raw.Market_Name)) || "-",
+      date: "-", issued: "-", totalBattery: "0", returned: "कोई पेंडिंग बैटरी नहीं", returnTime: "-",
+      photo: cust.photo || "", pending: []
     };
 
     var detScreen = document.getElementById("detailScreen");
     if (!detScreen) return;
-
-    // प्रोफ़ाइल को सबसे ऊपर दिखाएं (Block Search Modal के भी ऊपर)
-    detScreen.style.zIndex = "9995";
     detScreen.classList.remove("hidden");
+    detScreen.style.setProperty("display", "block", "important");
+    detScreen.style.setProperty("position", "fixed", "important");
+    detScreen.style.setProperty("inset", "0", "important");
+    detScreen.style.setProperty("z-index", "9999", "important");
+    detScreen.style.setProperty("background", "#020617", "important");
+    detScreen.style.setProperty("overflow-y", "auto", "important");
+    detScreen.style.setProperty("padding", "12px", "important");
 
-    // फ़ोटो लोड करें
-    var imgEl = document.getElementById("detPhotoImg");
-    var fbEl = document.getElementById("detPhotoFb");
+    var imgEl = document.getElementById("detPhotoImg"), fbEl = document.getElementById("detPhotoFb");
     if (imgEl && fbEl) {
-      imgEl.classList.add("hidden");
-      fbEl.classList.remove("hidden");
+      imgEl.classList.add("hidden"); fbEl.classList.remove("hidden");
       fbEl.innerText = (cust.name || "G").charAt(0).toUpperCase();
       if (cust.photo && typeof API_URL !== "undefined") {
         fetch(API_URL + "?action=photo&path=" + encodeURIComponent(cust.photo))
           .then(function(r) { return r.json(); })
           .then(function(d) {
-            if (d && d.url) {
-              imgEl.src = d.url;
-              imgEl.classList.remove("hidden");
-              fbEl.classList.add("hidden");
-            }
+            if (d && d.url) { imgEl.src = d.url; imgEl.classList.remove("hidden"); fbEl.classList.add("hidden"); }
           }).catch(function(){});
       }
     }
 
-    // पेंडिंग चिप्स खाली करें
     var chipsBox = document.getElementById("detReturnChips");
     if (chipsBox) chipsBox.innerHTML = "<div style='color:#94a3b8; font-size:13px; grid-column:1/-1;'>इस ग्राहक के पास अभी कोई पेंडिंग बैटरी नहीं है।</div>";
 
-    // A-to-Z सभी विवरण भरें
     var rawObj = cust.raw || {};
     var rows = [
       ["Customer_ID", cust.id],
@@ -2280,11 +2229,8 @@ setInterval(function() {
     for (var k = 0; k < extraKeys.length; k++) {
       var ek = extraKeys[k];
       if (ek === "descriptor" || ek === "faceDescriptor" || ek === "photo" || ek === "Photo_URL" || ek === "id" || ek === "name" || ek === "phone" || ek === "status") continue;
-      if (rawObj[ek] !== "" && rawObj[ek] !== null && typeof rawObj[ek] !== "object") {
-        rows.push([ek, String(rawObj[ek])]);
-      }
+      if (rawObj[ek] !== "" && rawObj[ek] !== null && typeof rawObj[ek] !== "object") rows.push([ek, String(rawObj[ek])]);
     }
-
     var rowsBox = document.getElementById("detRowsBox");
     if (rowsBox) {
       rowsBox.innerHTML = rows.map(function(r) {
@@ -2292,15 +2238,13 @@ setInterval(function() {
       }).join("");
     }
 
-    // नीचे वाला Block / Unblock बटन अपडेट करें
     var isBlocked = cust.status.indexOf("BLOCK") !== -1;
     var bBtn = document.getElementById("detBlockBtn");
     if (bBtn) {
       bBtn.innerText = isBlocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
       bBtn.className = isBlocked ? "btn btn-green" : "btn btn-red";
     }
-
-    mlsSyncHistoryOnUserTap();
+    pushBackState("detailScreen");
   };
 
   window.renderMlsBlockSearchList = function() {
@@ -2311,36 +2255,26 @@ setInterval(function() {
 
     var list = getAllCustomersForBlock();
     if (countBadge) countBadge.innerText = "कुल ग्राहक: " + list.length;
-
-    if (!list.length) {
-      box.innerHTML = "<div style='color:#fbbf24; padding:10px;'>⏳ ग्राहक सूची लोड हो रही है, कृपया 2 सेकंड रुकें...</div>";
-      return;
-    }
+    if (!list.length) { box.innerHTML = "<div style='color:#fbbf24; padding:10px;'>⏳ ग्राहक सूची लोड हो रही है...</div>"; return; }
 
     var filtered = [];
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      var hay = (c.id + " " + c.name + " " + c.phone).toLowerCase();
-      if (!q || hay.indexOf(q) !== -1) filtered.push(c);
+      if (!q || (c.id + " " + c.name + " " + c.phone).toLowerCase().indexOf(q) !== -1) filtered.push(c);
     }
-
     if (!filtered.length) {
-      box.innerHTML = "<div style='color:#f87171; padding:10px;'>इस नाम या नंबर से कोई ग्राहक नहीं मिला।</div>";
+      box.innerHTML = "<div style='color:#f87171; padding:10px;'>कोई ग्राहक नहीं मिला।</div>";
       return;
     }
 
-    var showLimit = q ? filtered.length : Math.min(filtered.length, 150);
-    var html = "";
+    var showLimit = q ? filtered.length : Math.min(filtered.length, 150), html = "";
     for (var j = 0; j < showLimit; j++) {
-      var item = filtered[j];
-      var safeId = item.id.replace(/'/g, "");
+      var item = filtered[j], safeId = item.id.replace(/'/g, "");
       var isBlocked = item.status.indexOf("BLOCK") !== -1;
-      var badge = isBlocked
-        ? "<span style='color:#f87171; font-weight:800;'>🚫 BLOCKED</span>"
-        : "<span style='color:#4ade80; font-weight:800;'>✅ ACTIVE</span>";
+      var badge = isBlocked ? "<span style='color:#f87171; font-weight:800;'>🚫 BLOCKED</span>" : "<span style='color:#4ade80; font-weight:800;'>✅ ACTIVE</span>";
       var btnStyle = isBlocked
-        ? "background:#16a34a; color:#fff; border:none; padding:9px 11px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;"
-        : "background:#dc2626; color:#fff; border:none; padding:9px 11px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;";
+        ? "background:#16a34a; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;"
+        : "background:#dc2626; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;";
       var btnText = isBlocked ? "✅ Unblock" : "🚫 Block";
 
       html += "<div class='mls-blk-item'>" +
@@ -2352,16 +2286,12 @@ setInterval(function() {
         "<button type='button' style='" + btnStyle + "' onclick=\"executeDirectCustomerBlock('" + safeId + "', this)\">" + btnText + "</button>" +
       "</div>";
     }
-    if (!q && filtered.length > 150) {
-      html += "<div style='text-align:center; color:#94a3b8; font-size:12px; padding:10px;'>ऊपर नाम या नंबर लिखकर बाकी " + (filtered.length - 150) + " ग्राहक भी तुरंत देखें।</div>";
-    }
     box.innerHTML = html;
   };
 
   window.executeDirectCustomerBlock = function(custId, btnEl) {
     if (!custId) return;
-    btnEl.disabled = true;
-    btnEl.innerText = "⏳...";
+    btnEl.disabled = true; btnEl.innerText = "⏳...";
     postApiData({ type: "TOGGLE_BLOCK", custId: custId }, function(res) {
       btnEl.disabled = false;
       if (typeof onDataReady === "function") onDataReady(res);
@@ -2369,78 +2299,64 @@ setInterval(function() {
     });
   };
 
-  // === भाग D: पक्का मल्टी-लेवल Back स्टैक ===
-  var screenIds = [
-    "issueFormScreen",
-    "mlsBlockSearchModal",
-    "detailScreen",
-    "mlsFaceModal",
-    "fullQrOverlay",
-    "profileQrModal",
-    "photoZoomModal",
-    "mlsPrettyDupAlert"
-  ];
   var openStack = [];
+  window.history.replaceState({ mlsBase: true }, "");
 
-  window.history.replaceState({ mlsDepth: 0 }, "");
-
-  function isVisible(el) {
-    if (!el) return false;
-    if (el.classList.contains("hidden")) return false;
-    var st = window.getComputedStyle(el);
-    return st.display !== "none" && st.visibility !== "hidden";
+  function pushBackState(screenId) {
+    if (openStack[openStack.length - 1] !== screenId) {
+      openStack.push(screenId);
+      window.history.pushState({ mlsScreen: screenId }, "");
+    }
   }
 
-  function closeSingleScreen(id) {
+  function hideScreenSafely(id) {
     var el = document.getElementById(id);
-    if (!el || !isVisible(el)) return;
+    if (!el) return;
     if (id === "mlsBlockSearchModal") { closeMlsBlockSearch(); return; }
     if (id === "detailScreen") {
-      el.classList.add("hidden");
-      el.style.zIndex = "";
+      el.classList.add("hidden"); el.style.display = ""; el.style.position = ""; el.style.zIndex = "";
+      if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY && ACTIVE_ENTRY.txId !== "-" && typeof switchMainTab === "function") {
+        switchMainTab(window.ACTIVE_TAB || "DAILY");
+      }
       return;
     }
-    var btns = el.querySelectorAll("button");
-    for (var i = 0; i < btns.length; i++) {
-      var t = (btns[i].innerText || "").trim();
-      if (t.indexOf("बंद करें") !== -1 || t.indexOf("वापस") !== -1 || t === "✖" || t.indexOf("ठीक है") !== -1) {
-        btns[i].click();
-        return;
-      }
+    if (id === "issueFormScreen") {
+      el.classList.add("hidden");
+      if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
+      return;
+    }
+    if (id === "mlsFaceModal") {
+      el.classList.add("hidden");
+      var fVid = el.querySelector("video");
+      if (fVid && fVid.srcObject) { fVid.srcObject.getTracks().forEach(function(t) { t.stop(); }); fVid.srcObject = null; }
+      return;
+    }
+    if (id === "fullQrOverlay") {
+      if (typeof stopDirectQrCamera === "function") stopDirectQrCamera(); else el.classList.add("hidden");
+      return;
     }
     el.classList.add("hidden");
   }
 
-  window.mlsSyncHistoryOnUserTap = function() {
-    for (var k = openStack.length - 1; k >= 0; k--) {
-      if (!isVisible(document.getElementById(openStack[k]))) openStack.splice(k, 1);
-    }
-    for (var i = 0; i < screenIds.length; i++) {
-      var id = screenIds[i];
-      if (isVisible(document.getElementById(id)) && openStack.indexOf(id) === -1) {
-        openStack.push(id);
-        window.history.pushState({ mlsDepth: openStack.length, target: id }, "");
-      }
-    }
-  };
-
+  var watchTargets = ["issueFormScreen", "detailScreen", "mlsFaceModal", "fullQrOverlay", "profileQrModal", "photoZoomModal", "mlsPrettyDupAlert"];
   document.addEventListener("click", function() {
-    setTimeout(mlsSyncHistoryOnUserTap, 30);
-    setTimeout(mlsSyncHistoryOnUserTap, 180);
+    setTimeout(function() {
+      for (var i = 0; i < watchTargets.length; i++) {
+        var id = watchTargets[i], el = document.getElementById(id);
+        if (el && !el.classList.contains("hidden") && window.getComputedStyle(el).display !== "none") pushBackState(id);
+      }
+    }, 60);
   }, true);
 
   window.addEventListener("popstate", function() {
-    for (var k = openStack.length - 1; k >= 0; k--) {
-      if (!isVisible(document.getElementById(openStack[k]))) openStack.splice(k, 1);
-    }
     if (openStack.length > 0) {
-      var topId = openStack.pop();
-      closeSingleScreen(topId);
+      hideScreenSafely(openStack.pop());
     } else {
-      window.history.pushState({ mlsDepth: 0 }, "");
+      window.history.pushState({ mlsBase: true }, "");
     }
   });
 })();
 </script>
+
 </body>
 </html>
