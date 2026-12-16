@@ -2063,13 +2063,23 @@ setInterval(function() {
   }, 300);
 })();
 </script>
-<!-- === ADD-ON 18 (V3): एडमिन के बगल में Block बटन + बिना 'वापस जाएं' बटन + 100% प्रोफ़ाइल + साफ़ Back === -->
+<!-- === ADD-ON 18 (V5): टकराव-मुक्त पक्का Step-by-Step Back + Block मैनेजर + फ़ोटो ज़ूम === -->
 <style>
   #navDaily.active { background: linear-gradient(135deg, #2563eb, #38bdf8) !important; color: #fff !important; border-radius: 10px !important; }
   #navReport.active { background: linear-gradient(135deg, #16a34a, #4ade80) !important; color: #052e16 !important; border-radius: 10px !important; }
   #navOut.active { background: linear-gradient(135deg, #dc2626, #f87171) !important; color: #fff !important; border-radius: 10px !important; }
   #navStaffHist.active { background: linear-gradient(135deg, #d97706, #facc15) !important; color: #1e1b4b !important; border-radius: 10px !important; }
   #navMktHist.active { background: linear-gradient(135deg, #9333ea, #e879f9) !important; color: #fff !important; border-radius: 10px !important; }
+
+  #mlsTopBlockBtn {
+    position: fixed; top: 10px; right: 12px; z-index: 9900;
+    background: linear-gradient(135deg, #be123c, #e11d48); color: #fff;
+    border: 1px solid #fda4af; border-radius: 20px; padding: 6px 14px;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.45);
+  }
+  #detailScreen > button:first-child { display: none !important; }
+  #photoZoomModal { z-index: 10020 !important; }
 
   #mlsBlockSearchModal {
     position: fixed; inset: 0; background: #020617; z-index: 9980;
@@ -2084,7 +2094,6 @@ setInterval(function() {
   .mls-blk-info { flex: 1; min-width: 0; cursor: pointer; padding: 4px; }
 </style>
 
-<!-- बिना 'वापस जाएं' बटन वाली साफ़ ग्राहक Block / Unblock स्क्रीन -->
 <div id="mlsBlockSearchModal" class="hidden">
   <div class="mls-blk-card">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:8px;">
@@ -2103,34 +2112,39 @@ setInterval(function() {
 
 <script>
 (function() {
-  function placeTopRightBlockBtn() {
-    if (document.getElementById("mlsTopBlockBtn")) return;
-    var allEls = document.querySelectorAll("button, div, span");
-    var adminBadge = null;
-    for (var i = 0; i < allEls.length; i++) {
-      var t = (allEls[i].innerText || "").trim();
-      if (t === "👑 एडमिन" || t === "एडमिन") { adminBadge = allEls[i]; break; }
-    }
+  // 1. ऊपर दाईं ओर Block/Unblock बटन जोड़ें
+  if (!document.getElementById("mlsTopBlockBtn")) {
     var btn = document.createElement("button");
     btn.id = "mlsTopBlockBtn";
     btn.type = "button";
     btn.innerText = "🚫 Block / Unblock";
-    btn.style.cssText = "background:linear-gradient(135deg,#be123c,#e11d48); color:#fff; border:1px solid #fda4af; border-radius:20px; padding:6px 14px; font-size:13px; font-weight:800; cursor:pointer; box-shadow:0 2px 8px rgba(225,29,72,0.4);";
     btn.onclick = function() { openMlsBlockSearch(); };
+    document.body.appendChild(btn);
+  }
 
-    if (adminBadge && adminBadge.parentNode) {
-      var bar = adminBadge.parentNode;
-      bar.style.display = "flex";
-      bar.style.justifyContent = "space-between";
-      bar.style.alignItems = "center";
-      bar.appendChild(btn);
-    } else {
-      btn.style.position = "fixed"; btn.style.top = "10px"; btn.style.right = "12px"; btn.style.zIndex = "9900";
-      document.body.appendChild(btn);
+  // 2. प्रोफ़ाइल फ़ोटो ज़ूम (बड़ा होना) पक्का करें
+  function bindProfilePhotoZoom() {
+    var detImg = document.getElementById("detPhotoImg");
+    if (detImg && !detImg.dataset.mlsZoomBound) {
+      detImg.dataset.mlsZoomBound = "1";
+      detImg.style.cursor = "pointer";
+      detImg.addEventListener("click", function() {
+        if (!detImg.src) return;
+        var zEl = document.getElementById("zoomedPhotoEl");
+        var zMod = document.getElementById("photoZoomModal");
+        if (zEl && zMod) {
+          zEl.src = detImg.src;
+          zMod.classList.remove("hidden");
+          zMod.style.setProperty("display", "flex", "important");
+          zMod.style.setProperty("z-index", "10020", "important");
+          window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+        }
+      });
     }
   }
-  setTimeout(placeTopRightBlockBtn, 500);
+  setTimeout(bindProfilePhotoZoom, 600);
 
+  // 3. सभी ग्राहकों की लिस्ट निकालें
   function getAllCustomersForBlock() {
     var map = {};
     function addCust(raw) {
@@ -2170,7 +2184,7 @@ setInterval(function() {
       m.classList.remove("hidden");
       m.style.setProperty("display", "flex", "important");
       renderMlsBlockSearchList();
-      pushBackState("mlsBlockSearchModal");
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
     }
   };
 
@@ -2202,6 +2216,7 @@ setInterval(function() {
     detScreen.style.setProperty("overflow-y", "auto", "important");
     detScreen.style.setProperty("padding", "12px", "important");
 
+    bindProfilePhotoZoom();
     var imgEl = document.getElementById("detPhotoImg"), fbEl = document.getElementById("detPhotoFb");
     if (imgEl && fbEl) {
       imgEl.classList.add("hidden"); fbEl.classList.remove("hidden");
@@ -2244,7 +2259,7 @@ setInterval(function() {
       bBtn.innerText = isBlocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
       bBtn.className = isBlocked ? "btn btn-green" : "btn btn-red";
     }
-    pushBackState("detailScreen");
+    window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
   };
 
   window.renderMlsBlockSearchList = function() {
@@ -2255,7 +2270,10 @@ setInterval(function() {
 
     var list = getAllCustomersForBlock();
     if (countBadge) countBadge.innerText = "कुल ग्राहक: " + list.length;
-    if (!list.length) { box.innerHTML = "<div style='color:#fbbf24; padding:10px;'>⏳ ग्राहक सूची लोड हो रही है...</div>"; return; }
+    if (!list.length) {
+      box.innerHTML = "<div style='color:#fbbf24;padding:10px;'>⏳ ग्राहक सूची लोड हो रही है...</div>";
+      return;
+    }
 
     var filtered = [];
     for (var i = 0; i < list.length; i++) {
@@ -2263,35 +2281,55 @@ setInterval(function() {
       if (!q || (c.id + " " + c.name + " " + c.phone).toLowerCase().indexOf(q) !== -1) filtered.push(c);
     }
     if (!filtered.length) {
-      box.innerHTML = "<div style='color:#f87171; padding:10px;'>कोई ग्राहक नहीं मिला।</div>";
+      box.innerHTML = "<div style='color:#f87171;padding:10px;'>कोई ग्राहक नहीं मिला।</div>";
       return;
     }
 
-    var showLimit = q ? filtered.length : Math.min(filtered.length, 150), html = "";
+    box.innerHTML = "";
+    var showLimit = q ? filtered.length : Math.min(filtered.length, 150);
     for (var j = 0; j < showLimit; j++) {
-      var item = filtered[j], safeId = item.id.replace(/'/g, "");
-      var isBlocked = item.status.indexOf("BLOCK") !== -1;
-      var badge = isBlocked ? "<span style='color:#f87171; font-weight:800;'>🚫 BLOCKED</span>" : "<span style='color:#4ade80; font-weight:800;'>✅ ACTIVE</span>";
-      var btnStyle = isBlocked
-        ? "background:#16a34a; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;"
-        : "background:#dc2626; color:#fff; border:none; padding:9px 12px; border-radius:10px; font-weight:800; cursor:pointer; white-space:nowrap;";
-      var btnText = isBlocked ? "✅ Unblock" : "🚫 Block";
+      (function(item) {
+        var isBlocked = item.status.indexOf("BLOCK") !== -1;
+        var row = document.createElement("div");
+        row.className = "mls-blk-item";
 
-      html += "<div class='mls-blk-item'>" +
-        "<div class='mls-blk-info' onclick=\"openMasterCustomerFullProfile('" + safeId + "')\">" +
-          "<div style='font-weight:800; color:#f8fafc; font-size:15px;'>" + item.name + " <span style='font-size:11px; color:#38bdf8;'>👁 प्रोफ़ाइल</span></div>" +
-          "<div style='font-size:12px; color:#94a3b8;'>ID: " + item.id + (item.phone ? " • 📞 " + item.phone : "") + "</div>" +
-          "<div style='font-size:12px; margin-top:3px;'>" + badge + "</div>" +
-        "</div>" +
-        "<button type='button' style='" + btnStyle + "' onclick=\"executeDirectCustomerBlock('" + safeId + "', this)\">" + btnText + "</button>" +
-      "</div>";
+        var info = document.createElement("div");
+        info.className = "mls-blk-info";
+        info.onclick = function() { openMasterCustomerFullProfile(item.id); };
+
+        var t1 = document.createElement("div");
+        t1.style.cssText = "font-weight:800;color:#f8fafc;font-size:15px;";
+        t1.innerText = item.name + "  👁 प्रोफ़ाइल";
+
+        var t2 = document.createElement("div");
+        t2.style.cssText = "font-size:12px;color:#94a3b8;";
+        t2.innerText = "ID: " + item.id + (item.phone ? " • 📞 " + item.phone : "");
+
+        var t3 = document.createElement("div");
+        t3.style.cssText = "font-size:12px;margin-top:3px;font-weight:800;color:" + (isBlocked ? "#f87171;" : "#4ade80;");
+        t3.innerText = isBlocked ? "🚫 BLOCKED" : "✅ ACTIVE";
+
+        info.appendChild(t1);
+        info.appendChild(t2);
+        info.appendChild(t3);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.innerText = isBlocked ? "✅ Unblock" : "🚫 Block";
+        btn.style.cssText = "border:none;padding:9px 12px;border-radius:10px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;background:" + (isBlocked ? "#16a34a;" : "#dc2626;");
+        btn.onclick = function() { executeDirectCustomerBlock(item.id, btn); };
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        box.appendChild(row);
+      })(filtered[j]);
     }
-    box.innerHTML = html;
   };
 
   window.executeDirectCustomerBlock = function(custId, btnEl) {
     if (!custId) return;
-    btnEl.disabled = true; btnEl.innerText = "⏳...";
+    btnEl.disabled = true;
+    btnEl.innerText = "⏳...";
     postApiData({ type: "TOGGLE_BLOCK", custId: custId }, function(res) {
       btnEl.disabled = false;
       if (typeof onDataReady === "function") onDataReady(res);
@@ -2299,62 +2337,84 @@ setInterval(function() {
     });
   };
 
-  var openStack = [];
-  window.history.replaceState({ mlsBase: true }, "");
+  // === 4. पुराना popstate टकराव रोकें + पक्का Step-by-Step Back नेविगेशन ===
+  window.history.replaceState({ mlsBase: 0 }, "");
+  window.history.pushState({ mlsGuard: 1 }, "");
+  window.history.pushState({ mlsGuard: 2 }, "");
 
-  function pushBackState(screenId) {
-    if (openStack[openStack.length - 1] !== screenId) {
-      openStack.push(screenId);
-      window.history.pushState({ mlsScreen: screenId }, "");
-    }
-  }
-
-  function hideScreenSafely(id) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    if (id === "mlsBlockSearchModal") { closeMlsBlockSearch(); return; }
-    if (id === "detailScreen") {
-      el.classList.add("hidden"); el.style.display = ""; el.style.position = ""; el.style.zIndex = "";
-      if (typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY && ACTIVE_ENTRY.txId !== "-" && typeof switchMainTab === "function") {
-        switchMainTab(window.ACTIVE_TAB || "DAILY");
-      }
-      return;
-    }
-    if (id === "issueFormScreen") {
-      el.classList.add("hidden");
-      if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
-      return;
-    }
-    if (id === "mlsFaceModal") {
-      el.classList.add("hidden");
-      var fVid = el.querySelector("video");
-      if (fVid && fVid.srcObject) { fVid.srcObject.getTracks().forEach(function(t) { t.stop(); }); fVid.srcObject = null; }
-      return;
-    }
-    if (id === "fullQrOverlay") {
-      if (typeof stopDirectQrCamera === "function") stopDirectQrCamera(); else el.classList.add("hidden");
-      return;
-    }
-    el.classList.add("hidden");
-  }
-
-  var watchTargets = ["issueFormScreen", "detailScreen", "mlsFaceModal", "fullQrOverlay", "profileQrModal", "photoZoomModal", "mlsPrettyDupAlert"];
   document.addEventListener("click", function() {
-    setTimeout(function() {
-      for (var i = 0; i < watchTargets.length; i++) {
-        var id = watchTargets[i], el = document.getElementById(id);
-        if (el && !el.classList.contains("hidden") && window.getComputedStyle(el).display !== "none") pushBackState(id);
-      }
-    }, 60);
+    window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
   }, true);
 
-  window.addEventListener("popstate", function() {
-    if (openStack.length > 0) {
-      hideScreenSafely(openStack.pop());
-    } else {
-      window.history.pushState({ mlsBase: true }, "");
+  function isElOpen(id) {
+    var el = document.getElementById(id);
+    if (!el || el.classList.contains("hidden")) return false;
+    var st = window.getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden";
+  }
+
+  window.addEventListener("popstate", function(e) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+
+    if (isElOpen("photoZoomModal")) {
+      var z = document.getElementById("photoZoomModal");
+      z.classList.add("hidden"); z.style.display = "none";
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
     }
-  });
+    if (isElOpen("mlsPrettyDupAlert")) {
+      document.getElementById("mlsPrettyDupAlert").classList.add("hidden");
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("mlsBigAlert")) {
+      document.getElementById("mlsBigAlert").style.display = "none";
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("profileQrModal")) {
+      document.getElementById("profileQrModal").classList.add("hidden");
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("mlsFaceModal")) {
+      var fm = document.getElementById("mlsFaceModal");
+      fm.classList.add("hidden");
+      var v = fm.querySelector("video");
+      if (v && v.srcObject) { v.srcObject.getTracks().forEach(function(t) { t.stop(); }); v.srcObject = null; }
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("fullQrOverlay")) {
+      if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
+      else document.getElementById("fullQrOverlay").classList.add("hidden");
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("detailScreen")) {
+      var ds = document.getElementById("detailScreen");
+      ds.classList.add("hidden"); ds.style.display = ""; ds.style.position = ""; ds.style.zIndex = "";
+      if (!isElOpen("mlsBlockSearchModal") && typeof switchMainTab === "function") {
+        switchMainTab(window.ACTIVE_TAB || "DAILY");
+      }
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("mlsBlockSearchModal")) {
+      closeMlsBlockSearch();
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+    if (isElOpen("issueFormScreen")) {
+      document.getElementById("issueFormScreen").classList.add("hidden");
+      if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      return;
+    }
+
+    window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+  }, true);
 })();
 </script>
 
