@@ -2416,36 +2416,101 @@ setInterval(function() {
   setTimeout(styleAdminPill, 1500);
 })();
 </script>
-<!-- === ADD-ON 20 (FINAL CLEAN): बिना लिंक पट्टी + सिर्फ़ मेन स्क्रीन पर Block बटन + स्थायी एक ही जगह Back बटन === -->
+<!-- === ADD-ON 20 (MOVABLE BACK + FAST TOUCH): हर स्क्रीन के ऊपर मूवेबल Back बटन + तेज़ बटन टच === -->
 <style>
-  /* पूरे ऐप में एक ही स्थायी जगह (ऊपर बाईं ओर) पर पक्का Back बटन */
+  /* पूरे ऐप के सभी बटन तुरंत और स्मूथ टच हों */
+  button, .btn, .nav-item {
+    touch-action: manipulation !important;
+  }
+
+  /* हर स्क्रीन (AI कैमरा, QR कैमरा, फॉर्म, प्रोफ़ाइल) के सबसे ऊपर रहने वाला मूवेबल Back बटन */
   #mlsAppOwnBackBtn {
     position: fixed;
-    top: 10px;
-    left: 10px;
-    z-index: 10050;
+    bottom: 85px;
+    left: 14px;
+    z-index: 2147483647 !important;
     background: linear-gradient(135deg, #0284c7, #2563eb);
     color: #ffffff;
-    border: 1px solid #93c5fd;
-    border-radius: 20px;
-    padding: 6px 14px;
-    font-size: 13px;
+    border: 2px solid #bae6fd;
+    border-radius: 30px;
+    padding: 9px 16px;
+    font-size: 14px;
     font-weight: 800;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.55);
-    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.75);
+    cursor: grab;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-  }
-  #mlsAppOwnBackBtn:active {
-    transform: scale(0.95);
+    user-select: none;
+    touch-action: none !important;
   }
 </style>
 
-<button id="mlsAppOwnBackBtn" type="button" onclick="mlsStepBackAction()">⬅ Back</button>
+<button id="mlsAppOwnBackBtn" type="button">⬅ Back</button>
 
 <script>
 (function() {
+  var backBtn = document.getElementById("mlsAppOwnBackBtn");
+
+  // 1. पिछली सेव की गई पोजीशन वापस लोड करें (ताकि जहाँ रखा था वहीं रहे)
+  try {
+    var savedPos = JSON.parse(localStorage.getItem("MLS_BACK_BTN_POS") || "null");
+    if (savedPos && typeof savedPos.left === "number" && typeof savedPos.top === "number") {
+      backBtn.style.bottom = "auto";
+      backBtn.style.left = Math.min(Math.max(6, savedPos.left), window.innerWidth - 95) + "px";
+      backBtn.style.top = Math.min(Math.max(6, savedPos.top), window.innerHeight - 48) + "px";
+    }
+  } catch(e) {}
+
+  // 2. उंगली से खिसकाने (Draggable) और टैप करने का स्मूथ सिस्टम
+  var isDragging = false, hasMoved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+  backBtn.addEventListener("touchstart", function(e) {
+    if (!e.touches || !e.touches[0]) return;
+    isDragging = true;
+    hasMoved = false;
+    var rect = backBtn.getBoundingClientRect();
+    origLeft = rect.left;
+    origTop = rect.top;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  backBtn.addEventListener("touchmove", function(e) {
+    if (!isDragging || !e.touches || !e.touches[0]) return;
+    var dx = e.touches[0].clientX - startX;
+    var dy = e.touches[0].clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      hasMoved = true;
+      var newLeft = Math.min(Math.max(4, origLeft + dx), window.innerWidth - backBtn.offsetWidth - 4);
+      var newTop = Math.min(Math.max(4, origTop + dy), window.innerHeight - backBtn.offsetHeight - 4);
+      backBtn.style.bottom = "auto";
+      backBtn.style.right = "auto";
+      backBtn.style.left = newLeft + "px";
+      backBtn.style.top = newTop + "px";
+    }
+  }, { passive: true });
+
+  backBtn.addEventListener("touchend", function() {
+    if (!isDragging) return;
+    isDragging = false;
+    if (hasMoved) {
+      try {
+        localStorage.setItem("MLS_BACK_BTN_POS", JSON.stringify({
+          left: parseInt(backBtn.style.left, 10) || 14,
+          top: parseInt(backBtn.style.top, 10) || 100
+        }));
+      } catch(e) {}
+    } else {
+      mlsStepBackAction();
+    }
+  });
+
+  backBtn.addEventListener("click", function() {
+    if (!hasMoved) mlsStepBackAction();
+  });
+
+  // 3. जांचें कि कौन-सी स्क्रीन खुली है
   function isLayerOpen(id) {
     var el = document.getElementById(id);
     if (!el || el.classList.contains("hidden")) return false;
@@ -2465,27 +2530,18 @@ setInterval(function() {
     "issueFormScreen"
   ];
 
-  // हर 250ms में जांचें:
-  // 1. Block / Unblock बटन सिर्फ़ मेन स्क्रीन पर दिखे (अंदर फॉर्म/प्रोफ़ाइल में छिप जाए)
-  // 2. Back बटन हमेशा एक ही जगह रहे (मेन स्क्रीन पर हल्का दिखे, अंदर जाने पर पूरा सक्रिय दिखे)
+  // Block बटन सिर्फ़ मेन स्क्रीन पर दिखे, और Back बटन हर जगह दिखे
   setInterval(function() {
     var anyOpen = false;
     for (var i = 0; i < subLayers.length; i++) {
       if (isLayerOpen(subLayers[i])) { anyOpen = true; break; }
     }
-
     var blkBtn = document.getElementById("mlsTopBlockBtn");
-    if (blkBtn) {
-      blkBtn.style.display = anyOpen ? "none" : "inline-block";
-    }
-
-    var backBtn = document.getElementById("mlsAppOwnBackBtn");
-    if (backBtn) {
-      backBtn.style.opacity = anyOpen ? "1" : "0.45";
-    }
+    if (blkBtn) blkBtn.style.display = anyOpen ? "none" : "inline-block";
+    backBtn.style.opacity = anyOpen ? "1" : "0.55";
   }, 250);
 
-  // ऐप का स्थायी '⬅ Back' बटन दबाने पर 100% स्टेप-बाय-स्टेप पीछे जाएं
+  // 4. एक-एक कदम पीछे जाने का फंक्शन
   window.mlsStepBackAction = function() {
     if (isLayerOpen("photoZoomModal")) {
       var z = document.getElementById("photoZoomModal");
@@ -2534,6 +2590,5 @@ setInterval(function() {
   };
 })();
 </script>
-
 </body>
 </html>
