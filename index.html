@@ -2572,11 +2572,18 @@ setInterval(function() {
       else document.getElementById("fullQrOverlay").classList.add("hidden");
       return;
     }
-    if (isLayerOpen("detailScreen")) {
+     if (isLayerOpen("detailScreen")) {
       var ds = document.getElementById("detailScreen");
-      ds.classList.add("hidden"); ds.style.display = "none"; ds.style.position = ""; ds.style.zIndex = "";
+      ds.classList.add("hidden");
+      ds.style.display = "none";
+      ds.style.position = "";
+      ds.style.zIndex = "";
+      if (!isLayerOpen("mlsBlockSearchModal") && typeof switchMainTab === "function") {
+        switchMainTab(window.ACTIVE_TAB || "DAILY");
+      }
       return;
     }
+
     if (isLayerOpen("mlsBlockSearchModal")) {
       if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
       else document.getElementById("mlsBlockSearchModal").classList.add("hidden");
