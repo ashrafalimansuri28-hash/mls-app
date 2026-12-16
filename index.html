@@ -2416,87 +2416,9 @@ setInterval(function() {
   setTimeout(styleAdminPill, 1500);
 })();
 </script>
-<!-- === ADD-ON 20 (QUERY STEP LOCK): Android Chrome के लिए 100% अचूक Step-by-Step Back === -->
+<!-- === ADD-ON 20 (RESET): URL रीसेट और ऑटो-रीलोड पूरी तरह बंद === -->
 <script>
-(function() {
-  var qStep = 0;
-  var lastModalCount = 0;
-  var modalOrder = [
-    "issueFormScreen",
-    "mlsBlockSearchModal",
-    "detailScreen",
-    "mlsFaceModal",
-    "fullQrOverlay",
-    "profileQrModal",
-    "photoZoomModal",
-    "mlsPrettyDupAlert"
-  ];
-
-  function countOpenModals() {
-    var count = 0;
-    for (var i = 0; i < modalOrder.length; i++) {
-      var el = document.getElementById(modalOrder[i]);
-      if (el && !el.classList.contains("hidden") && window.getComputedStyle(el).display !== "none") {
-        count++;
-      }
-    }
-    return count;
-  }
-
-  // शुरुआत में बेस पेज सेट करें
-  try {
-    var baseUrl = window.location.pathname;
-    window.history.replaceState({ mlsQ: 0 }, "", baseUrl + "?p=home");
-  } catch(e) {}
-
-  // जब भी यूज़र टैप करे और कोई नई स्क्रीन/कैमरा खुले, तभी असली ?p=stepX हिस्ट्री जोड़ें
-  function syncStepOnInteraction() {
-    setTimeout(function() {
-      var currentCount = countOpenModals();
-      if (currentCount > lastModalCount) {
-        qStep++;
-        try {
-          window.history.pushState({ mlsQ: qStep }, "", window.location.pathname + "?p=s" + qStep);
-        } catch(e) {}
-      }
-      lastModalCount = currentCount;
-    }, 80);
-  }
-
-  document.addEventListener("pointerdown", syncStepOnInteraction, true);
-  document.addEventListener("click", syncStepOnInteraction, true);
-
-  // Back दबाने पर lastModalCount को अपडेट करें ताकि अगला बैक भी सटीक चले
-  window.addEventListener("popstate", function() {
-    setTimeout(function() {
-      lastModalCount = countOpenModals();
-    }, 50);
-  }, true);
-
-  // इंस्टेंट डेटा कैश (ताकि ऐप खोलते ही तुरंत डेटा दिखे)
-  var CACHE_KEY = "MLS_INSTANT_STATE_V1";
-  setTimeout(function() {
-    try {
-      var hasCust = window.STATE && Array.isArray(window.STATE.customers) && window.STATE.customers.length > 0;
-      if (!hasCust) {
-        var saved = localStorage.getItem(CACHE_KEY);
-        if (saved && typeof onDataReady === "function") onDataReady(JSON.parse(saved));
-      }
-    } catch(e) {}
-  }, 400);
-
-  var origOnDataReady = window.onDataReady;
-  if (typeof origOnDataReady === "function") {
-    window.onDataReady = function(res) {
-      try {
-        if (res && (Array.isArray(res.customers) || Array.isArray(res.dailyList))) {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(res));
-        }
-      } catch(e) {}
-      return origOnDataReady.apply(this, arguments);
-    };
-  }
-})();
+try { localStorage.removeItem("MLS_INSTANT_STATE_V1"); } catch(e) {}
 </script>
 
 </body>
