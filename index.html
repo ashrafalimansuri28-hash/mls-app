@@ -2744,5 +2744,235 @@ setInterval(function() {
   mlsExitYes.onclick=()=>{mlsExitModal.style.display='none';history.back();};
 })();
 </script>
+  <!-- === ADD-ON 18: ADMIN 1-CLICK USER RECHARGE & BLOCK PANEL === -->
+<style>
+  #mlsAdminBtn {
+    position: fixed;
+    right: 14px;
+    bottom: 84px;
+    z-index: 99980;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #111827;
+    border: 2px solid #fef3c7;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-weight: 800;
+    font-size: 13px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  #mlsAdminModal {
+    position: fixed;
+    inset: 0;
+    z-index: 99995;
+    background: rgba(5, 8, 15, 0.94);
+    display: none;
+    flex-direction: column;
+    color: #f9fafb;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .mls-adm-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #111827;
+    border-bottom: 1px solid #374151;
+  }
+  .mls-adm-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .mls-adm-card {
+    background: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .mls-adm-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .mls-adm-act {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+</style>
+
+<button id="mlsAdminBtn" type="button">👑 Admin Users</button>
+
+<div id="mlsAdminModal">
+  <div class="mls-adm-hdr">
+    <div style="font-weight:800;font-size:16px;color:#fbbf24;">👑 Admin Users कंट्रोल पैनल</div>
+    <div style="display:flex;gap:8px;">
+      <button id="mlsAdmRefresh" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;">🔄</button>
+      <button id="mlsAdmClose" type="button" style="background:#dc2626;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:700;font-size:12px;">✖ बंद</button>
+    </div>
+  </div>
+  <div style="padding:10px 14px;background:#0f172a;border-bottom:1px solid #1e293b;">
+    <input id="mlsAdmSearch" type="text" placeholder="🔍 नाम, मोबाइल या ईमेल से खोजें..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:14px;">
+  </div>
+  <div id="mlsAdmList" class="mls-adm-body">
+    <div style="text-align:center;color:#9ca3af;padding:24px;">⏳ यूज़र्स लोड हो रहे हैं...</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const ADMIN_EMAIL = 'ashrafalimansuri28@gmail.com';
+  const LIC_KEY = 'mls_license_v1';
+  const btn = document.getElementById('mlsAdminBtn');
+  const modal = document.getElementById('mlsAdminModal');
+  const listEl = document.getElementById('mlsAdmList');
+  const searchEl = document.getElementById('mlsAdmSearch');
+  let allUsers = [];
+
+  function getSavedSession() {
+    try {
+      const raw = localStorage.getItem(LIC_KEY);
+      if (raw) return JSON.parse(raw);
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const v = localStorage.getItem(k) || '';
+        if (v.includes(ADMIN_EMAIL)) return JSON.parse(v);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function getApiUrl() {
+    if (typeof API_URL !== 'undefined' && API_URL) return API_URL;
+    if (window.API_URL) return window.API_URL;
+    const scripts = document.getElementsByTagName('script');
+    for (let s of scripts) {
+      const m = (s.textContent || '').match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/);
+      if (m) return m[0];
+    }
+    return '';
+  }
+
+  function checkAdminVisibility() {
+    const sess = getSavedSession();
+    const em = String((sess && sess.email) || '').trim().toLowerCase();
+    btn.style.display = (em === ADMIN_EMAIL) ? 'flex' : 'none';
+  }
+
+  async function callAdminApi(type, extra) {
+    const url = getApiUrl();
+    if (!url) throw new Error('API_URL नहीं मिला');
+    const payload = Object.assign({ adminEmail: ADMIN_EMAIL }, extra || {});
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: type, payload: payload })
+    });
+    return await res.json();
+  }
+
+  function renderUsers(filterText) {
+    const q = String(filterText || '').trim().toLowerCase();
+    const filtered = allUsers.filter(u =>
+      !q ||
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.mobile || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q)
+    );
+
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:24px;">कोई यूज़र नहीं मिला।</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(u => {
+      const isAct = u.status === 'ACTIVE';
+      const badgeColor = isAct ? '#10b981' : '#ef4444';
+      const isSelf = (u.email || '').toLowerCase() === ADMIN_EMAIL;
+      return `
+        <div class="mls-adm-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-weight:800;font-size:15px;color:#fff;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</div>
+              <div style="font-size:12px;color:#93c5fd;margin-top:2px;">📞 ${u.mobile || '-'} • ✉️ ${u.email || '-'}</div>
+              <div style="font-size:12px;color:#fde68a;margin-top:4px;">⏳ समाप्ति: <b>${u.expiry || 'सेट नहीं'}</b></div>
+              <div style="font-size:11px;color:#9ca3af;margin-top:2px;">📱 डिवाइस: ${u.devices ? 'रजिस्टर्ड' : 'खाली'}</div>
+            </div>
+            <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;">${u.status}</span>
+          </div>
+          <div class="mls-adm-grid">
+            <button class="mls-adm-act" style="background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24)">⚡ +24 घंटे</button>
+            <button class="mls-adm-act" style="background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360)">⚡ +15 दिन</button>
+            <button class="mls-adm-act" style="background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720)">⚡ +1 महीना</button>
+            <button class="mls-adm-act" style="background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760)">⚡ +1 साल</button>
+            ${isAct
+              ? `<button class="mls-adm-act" style="background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0)">🔒 ब्लॉक करें</button>`
+              : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0)">🔓 अनलॉक करें</button>`
+            }
+            <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0)">📱 डिवाइस रीसेट</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadUsers() {
+    listEl.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:24px;">⏳ लाइव यूज़र्स लोड हो रहे हैं...</div>';
+    try {
+      const res = await callAdminApi('ADMIN_GET_USERS', {});
+      if (res && (res.ok || res.success)) {
+        allUsers = res.users || [];
+        renderUsers(searchEl.value);
+      } else {
+        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">त्रुटि: ${(res && res.message) || 'डेटा नहीं मिला'}</div>`;
+      }
+    } catch (e) {
+      listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ${e.message}</div>`;
+    }
+  }
+
+  window.mlsAdmAct = async function(row, action, hours) {
+    const labelMap = {
+      ADD_HOURS: `+${hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल'} रिचार्ज`,
+      BLOCK: 'यूज़र को ब्लॉक',
+      UNBLOCK: 'यूज़र को अनलॉक',
+      RESET_DEVICE: 'डिवाइस रीसेट'
+    };
+    if (!confirm(`क्या आप वाकई "${labelMap[action] || action}" करना चाहते हैं?`)) return;
+    listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ अपडेट हो रहा है...</div>';
+    try {
+      const res = await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: action, hours: hours });
+      if (res && (res.ok || res.success)) {
+        await loadUsers();
+      } else {
+        alert('अपडेट विफल: ' + ((res && res.message) || 'Unknown error'));
+        await loadUsers();
+      }
+    } catch (e) {
+      alert('त्रुटि: ' + e.message);
+      await loadUsers();
+    }
+  };
+
+  btn.onclick = () => { modal.style.display = 'flex'; loadUsers(); };
+  document.getElementById('mlsAdmClose').onclick = () => { modal.style.display = 'none'; };
+  document.getElementById('mlsAdmRefresh').onclick = loadUsers;
+  searchEl.oninput = () => renderUsers(searchEl.value);
+
+  checkAdminVisibility();
+  setInterval(checkAdminVisibility, 3000);
+})();
+</script>
+
 </body>
 </html>
