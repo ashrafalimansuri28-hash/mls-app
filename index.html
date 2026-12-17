@@ -2730,7 +2730,8 @@ setInterval(function() {
     mlsStep1.style.display='none'; mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
     try{
       var r=await post('CHECK_LICENSE_STATUS',s);
-      if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else lock(r.message, s);
+     if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);location.reload();}else lock(r.message, s);
+
     }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs))open(s);}
   }
 
