@@ -2344,14 +2344,16 @@ setInterval(function() {
       window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
       return;
     }
-    if (isElOpen("mlsFaceModal")) {
-      var fm = document.getElementById("mlsFaceModal");
-      fm.classList.add("hidden");
-      var v = fm.querySelector("video");
-      if (v && v.srcObject) { v.srcObject.getTracks().forEach(function(t) { t.stop(); }); v.srcObject = null; }
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
-    }
+         if (isElOpen("mlsFaceModal")) {
+        var fm = document.getElementById("mlsFaceModal");
+        fm.classList.add("hidden");
+        fm.style.display = "none";
+        var v = fm.querySelector("video");
+        if (v && v.srcObject) { v.srcObject.getTracks().forEach(function(t) { t.stop(); }); v.srcObject = null; }
+        window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+        return;
+      }
+
     if (isElOpen("fullQrOverlay")) {
       if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
       else document.getElementById("fullQrOverlay").classList.add("hidden");
@@ -2379,6 +2381,10 @@ setInterval(function() {
       window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
       return;
     }
+      var exitBox = document.getElementById("mlsExitBox");
+      if (exitBox) {
+        exitBox.style.display = "flex";
+      }
 
     window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
   }, true);
@@ -3107,19 +3113,26 @@ setInterval(function() {
 })();
 </script>
 
-<!-- === ADD-ON 19: IRONCLAD EXIT POPUP === -->
-<div id="mlsExitBox" style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.85);display:none;align-items:center;justify-content:center;padding:20px;pointer-events:auto;">
-  <div style="width:100%;max-width:320px;background:#111827;border:2px solid #ef4444;border-radius:18px;padding:22px 18px;text-align:center;color:#fff;font-family:system-ui,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,0.8);pointer-events:auto;">
+<!-- === ADD-ON 19: IRONCLAD EXIT POPUP & UNIFIED STEP-BACK === -->
+<div id="mlsExitBox" style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.86);display:none;align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:320px;background:#111827;border:2px solid #ef4444;border-radius:18px;padding:22px 18px;text-align:center;color:#fff;font-family:system-ui,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,0.85);">
     <div style="font-size:32px;margin-bottom:6px;">🚪</div>
     <div style="font-size:18px;font-weight:800;margin-bottom:6px;">ऐप बंद करें?</div>
     <div style="font-size:13.5px;color:#cbd5e1;margin-bottom:18px;">क्या आप वाकई मुशर्रफ़ लाइटिंग सॉल्यूशन ऐप बंद करना चाहते हैं?</div>
     <div style="display:flex;gap:12px;">
-      <button id="mlsExitNo" type="button" onclick="document.getElementById('mlsExitBox').style.display='none';" style="flex:1;padding:12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">No</button>
-      <button id="mlsExitYes" type="button" onclick="document.getElementById('mlsExitBox').style.display='none'; if(window.median&&window.median.window){window.median.window.close();}else{window.close();history.go(-10);}" style="flex:1;padding:12px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">Yes</button>
+      <button type="button" onclick="document.getElementById('mlsExitBox').style.display='none';" style="flex:1;padding:12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">No</button>
+      <button type="button" onclick="document.getElementById('mlsExitBox').style.display='none'; if(window.median&&window.median.window){window.median.window.close();}else{window.close();window.location.href='about:blank';}" style="flex:1;padding:12px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">Yes</button>
     </div>
   </div>
 </div>
 
+<script>
+window.mlsStepBackAction = function() {
+  window.dispatchEvent(new PopStateEvent('popstate', { state: { mlsGuard: true } }));
+};
+</script>
+
 </body>
 </html>
+
 
