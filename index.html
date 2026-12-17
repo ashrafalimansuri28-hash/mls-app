@@ -2744,31 +2744,13 @@ setInterval(function() {
   mlsExitYes.onclick=()=>{mlsExitModal.style.display='none';history.back();};
 })();
 </script>
-  <!-- === ADD-ON 18: ADMIN 1-CLICK USER RECHARGE & BLOCK PANEL === -->
+<!-- === ADD-ON 18: ADMIN 1-CLICK USER RECHARGE & BLOCK PANEL (FINAL) === -->
 <style>
-  #mlsAdminBtn {
-    position: fixed;
-    right: 14px;
-    bottom: 84px;
-    z-index: 99980;
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    color: #111827;
-    border: 2px solid #fef3c7;
-    border-radius: 999px;
-    padding: 10px 16px;
-    font-weight: 800;
-    font-size: 13px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-    display: none;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-  }
   #mlsAdminModal {
     position: fixed;
     inset: 0;
     z-index: 99995;
-    background: rgba(5, 8, 15, 0.94);
+    background: rgba(5, 8, 15, 0.96);
     display: none;
     flex-direction: column;
     color: #f9fafb;
@@ -2811,8 +2793,6 @@ setInterval(function() {
   }
 </style>
 
-<button id="mlsAdminBtn" type="button">👑 Admin Users</button>
-
 <div id="mlsAdminModal">
   <div class="mls-adm-hdr">
     <div style="font-weight:800;font-size:16px;color:#fbbf24;">👑 Admin Users कंट्रोल पैनल</div>
@@ -2833,7 +2813,6 @@ setInterval(function() {
 (function(){
   const ADMIN_EMAIL = 'ashrafalimansuri28@gmail.com';
   const LIC_KEY = 'mls_license_v1';
-  const btn = document.getElementById('mlsAdminBtn');
   const modal = document.getElementById('mlsAdminModal');
   const listEl = document.getElementById('mlsAdmList');
   const searchEl = document.getElementById('mlsAdmSearch');
@@ -2852,31 +2831,52 @@ setInterval(function() {
     return null;
   }
 
-  function getApiUrl() {
-    if (typeof API_URL !== 'undefined' && API_URL) return API_URL;
-    if (window.API_URL) return window.API_URL;
-    const scripts = document.getElementsByTagName('script');
-    for (let s of scripts) {
-      const m = (s.textContent || '').match(/https:\/\/script\.google\.com\/macros\/s\/[^'"\s]+/);
-      if (m) return m[0];
+  function findTopAdminPill() {
+    const els = document.querySelectorAll('button, a, div, span');
+    for (let el of els) {
+      if (el.children.length === 0 && (el.textContent || '').includes('एडमिन') && !el.closest('#mlsAdminModal')) {
+        return el.closest('button, a') || el;
+      }
     }
-    return '';
+    return document.getElementById('mlsTopAdminUsersBtn');
   }
 
-  function checkAdminVisibility() {
+  function syncTopAdminButton() {
     const sess = getSavedSession();
     const em = String((sess && sess.email) || '').trim().toLowerCase();
-    btn.style.display = (em === ADMIN_EMAIL) ? 'flex' : 'none';
+    const isAdmin = (em === ADMIN_EMAIL);
+    const pill = findTopAdminPill();
+    if (!pill) return;
+
+    if (!isAdmin) {
+      pill.style.display = 'none';
+      return;
+    }
+
+    pill.id = 'mlsTopAdminUsersBtn';
+    pill.style.display = 'inline-flex';
+    pill.style.alignItems = 'center';
+    pill.style.justifyContent = 'center';
+    pill.style.cursor = 'pointer';
+    if (!pill.dataset.mlsBound) {
+      pill.textContent = '👑 Admin Users';
+      pill.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        modal.style.display = 'flex';
+        loadUsers();
+      };
+      pill.dataset.mlsBound = '1';
+    }
   }
 
   async function callAdminApi(type, extra) {
-    const url = getApiUrl();
+    const url = (typeof API_URL !== 'undefined' && API_URL) ? API_URL : '';
     if (!url) throw new Error('API_URL नहीं मिला');
-    const payload = Object.assign({ adminEmail: ADMIN_EMAIL }, extra || {});
+    const bodyData = Object.assign({ type: type, adminEmail: ADMIN_EMAIL }, extra || {});
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ type: type, payload: payload })
+      body: JSON.stringify(bodyData)
     });
     return await res.json();
   }
@@ -2934,7 +2934,7 @@ setInterval(function() {
         allUsers = res.users || [];
         renderUsers(searchEl.value);
       } else {
-        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">त्रुटि: ${(res && res.message) || 'डेटा नहीं मिला'}</div>`;
+        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">सर्वर जवाब: ${JSON.stringify(res)}</div>`;
       }
     } catch (e) {
       listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ${e.message}</div>`;
@@ -2955,7 +2955,7 @@ setInterval(function() {
       if (res && (res.ok || res.success)) {
         await loadUsers();
       } else {
-        alert('अपडेट विफल: ' + ((res && res.message) || 'Unknown error'));
+        alert('अपडेट विफल: ' + JSON.stringify(res));
         await loadUsers();
       }
     } catch (e) {
@@ -2964,15 +2964,15 @@ setInterval(function() {
     }
   };
 
-  btn.onclick = () => { modal.style.display = 'flex'; loadUsers(); };
   document.getElementById('mlsAdmClose').onclick = () => { modal.style.display = 'none'; };
   document.getElementById('mlsAdmRefresh').onclick = loadUsers;
   searchEl.oninput = () => renderUsers(searchEl.value);
 
-  checkAdminVisibility();
-  setInterval(checkAdminVisibility, 3000);
+  syncTopAdminButton();
+  setInterval(syncTopAdminButton, 2000);
 })();
 </script>
+
 
 </body>
 </html>
