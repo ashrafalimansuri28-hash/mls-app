@@ -3023,10 +3023,17 @@ setInterval(function() {
     window.mlsAdmSetCustom = async function(row, userName) {
     const inp = document.getElementById('mlsExpPick_' + row);
     const val = inp ? inp.value : '';
-    if (!val) { alert('कृपया पहले तारीख और समय चुनें!'); return; }
+    if (!val) {
+      confirmTitle.textContent = 'तारीख और समय चुनें';
+      confirmMsg.innerHTML = 'कृपया पहले बॉक्स से <b style="color:#fbbf24;">तारीख और समय</b> चुनें!';
+      cancelBtn.style.display = 'none';
+      confirmOverlay.style.display = 'flex';
+      okBtn.onclick = () => { confirmOverlay.style.display = 'none'; cancelBtn.style.display = 'block'; };
+      return;
+    }
     const [dPart, tPart] = val.split('T');
     const [yy, mm, dd] = dPart.split('-');
-    const formatted = `${dd}/${mm}/${yy} ${tPart}:00`;
+    const formatted = `${yy}-${mm}-${dd} ${tPart}`;
     const ok = await askCleanConfirm(userName, `${dd}-${mm}-${yy} ${tPart} तक समय सेट`);
     if (!ok) return;
     listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ कस्टम समय सेट हो रहा है...</div>';
