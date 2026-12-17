@@ -2595,6 +2595,9 @@ setInterval(function() {
       if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
       return;
     }
+        var exitBox = document.getElementById("mlsExitBox");
+    if (exitBox) exitBox.style.display = "flex";
+
   };
 })();
 </script>
@@ -3134,21 +3137,13 @@ setInterval(function() {
   lockHistory();
 
   function openExitConfirm() {
-    const openIds = ['mlsAdminModal', 'mlsAdmConfirmOverlay', 'mlsEnPickerOverlay', 'mlsFaceModal'];
-    let closedOne = false;
-    openIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (el && el.style.display && el.style.display !== 'none') {
-        el.style.display = 'none';
-        closedOne = true;
-      }
-    });
-    if (closedOne) {
-      lockHistory();
+    if (typeof window.mlsStepBackAction === 'function') {
+      window.mlsStepBackAction();
       return;
     }
     exitBox.style.display = 'flex';
   }
+
 
   window.addEventListener('popstate', function(e) {
     e.stopImmediatePropagation();
