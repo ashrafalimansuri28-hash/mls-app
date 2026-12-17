@@ -2676,8 +2676,7 @@ setInterval(function() {
     lMsg.textContent=m;
     var s=u||JSON.parse(localStorage.getItem(K)||'{}');
     var waTxt=encodeURIComponent('नमस्ते मुशर्रफ़ लाइटिंग सॉल्यूशन,\nमुझे ऐप रिचार्ज/चालू करवाना है:\nनाम: '+(s.name||'')+'\nमोबाइल: '+(s.mobile||'')+'\nईमेल: '+(s.email||''));
-   mlsWaPayBtn.href = 'https://wa.me' + ADMIN_WA + '?text=' + waTxt;
-
+  mlsWaPayBtn.href = 'https://wa.me' + String.fromCharCode(47) + ADMIN_WA + '?text=' + waTxt;
   };
   var open=(u)=>{mlsLicBox.style.display='none';expMs=Number(u.expiryMs||0);};
 
