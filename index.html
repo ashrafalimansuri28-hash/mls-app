@@ -2977,6 +2977,11 @@ setInterval(function() {
               : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0,'${safeName}')">🔓 अनलॉक करें</button>`
             }
             <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0,'${safeName}')">📱 डिवाइस रीसेट</button>
+                        <div style="grid-column: span 2; display:flex; gap:6px; margin-top:4px;">
+              <input id="mlsExpPick_${u.row}" type="datetime-local" style="flex:1; padding:7px 8px; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:12px;">
+              <button class="mls-adm-act" style="background:#0d9488; padding:8px 12px;" onclick="window.mlsAdmSetCustom(${u.row},'${safeName}')">⏰ सेट करें</button>
+            </div>
+
           </div>
         </div>
       `;
@@ -3015,6 +3020,22 @@ setInterval(function() {
       await loadUsers();
     }
   };
+    window.mlsAdmSetCustom = async function(row, userName) {
+    const inp = document.getElementById('mlsExpPick_' + row);
+    const val = inp ? inp.value : '';
+    if (!val) { alert('कृपया पहले तारीख और समय चुनें!'); return; }
+    const [dPart, tPart] = val.split('T');
+    const [yy, mm, dd] = dPart.split('-');
+    const formatted = `${dd}/${mm}/${yy} ${tPart}:00`;
+    const ok = await askCleanConfirm(userName, `${dd}-${mm}-${yy} ${tPart} तक समय सेट`);
+    if (!ok) return;
+    listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ कस्टम समय सेट हो रहा है...</div>';
+    try {
+      await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_CUSTOM_EXPIRY', customExpiry: formatted });
+    } catch (e) {}
+    await loadUsers();
+  };
+
 
   document.getElementById('mlsAdmClose').onclick = () => { modal.style.display = 'none'; };
   document.getElementById('mlsAdmRefresh').onclick = loadUsers;
