@@ -3103,6 +3103,64 @@ setInterval(function() {
 })();
 </script>
 
+<!-- === ADD-ON 19: IRONCLAD ANDROID APK YES/NO EXIT GUARD === -->
+<div id="mlsExitBox" style="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,0.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:320px;background:#111827;border:1.5px solid #ef4444;border-radius:18px;padding:22px 18px;text-align:center;color:#fff;font-family:system-ui,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,0.7);">
+    <div style="font-size:30px;margin-bottom:6px;">🚪</div>
+    <div style="font-size:17px;font-weight:800;margin-bottom:6px;">ऐप बंद करें?</div>
+    <div style="font-size:13.5px;color:#cbd5e1;margin-bottom:18px;">क्या आप वाकई मुशर्रफ़ लाइटिंग सॉल्यूशन ऐप बंद करना चाहते हैं?</div>
+    <div style="display:flex;gap:10px;">
+      <button id="mlsExitNo" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">No</button>
+      <button id="mlsExitYes" type="button" style="flex:1;padding:10px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:14px;cursor:pointer;">Yes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const exitBox = document.getElementById('mlsExitBox');
+  function lockHistory() {
+    try {
+      history.pushState({ mlsGuard: 1 }, '', location.href);
+      history.pushState({ mlsGuard: 2 }, '', location.href);
+    } catch (e) {}
+  }
+  lockHistory();
+
+  function openExitConfirm() {
+    const anyModal = Array.from(document.querySelectorAll('#mlsAdminModal, #mlsFaceModal, #mlsAdmConfirmOverlay, #mlsEnPickerOverlay')).some(el => el && el.style.display && el.style.display !== 'none');
+    if (anyModal) {
+      document.querySelectorAll('#mlsAdminModal, #mlsAdmConfirmOverlay, #mlsEnPickerOverlay').forEach(el => { if (el) el.style.display = 'none'; });
+      lockHistory();
+      return;
+    }
+    exitBox.style.display = 'flex';
+  }
+
+  window.addEventListener('popstate', function() {
+    lockHistory();
+    openExitConfirm();
+  });
+
+  window.median_back_button = function() {
+    openExitConfirm();
+  };
+
+  document.getElementById('mlsExitNo').onclick = function() {
+    exitBox.style.display = 'none';
+    lockHistory();
+  };
+
+  document.getElementById('mlsExitYes').onclick = function() {
+    exitBox.style.display = 'none';
+    if (window.median && window.median.window && window.median.window.close) {
+      window.median.window.close();
+    } else {
+      history.go(-4);
+    }
+  };
+})();
+</script>
 
 </body>
 </html>
