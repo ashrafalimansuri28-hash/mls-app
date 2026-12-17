@@ -2744,7 +2744,7 @@ setInterval(function() {
   mlsExitYes.onclick=()=>{mlsExitModal.style.display='none';history.back();};
 })();
 </script>
-<!-- === ADD-ON 18: ADMIN 1-CLICK USER RECHARGE & BLOCK PANEL (FINAL) === -->
+<!-- === ADD-ON 18: ADMIN 1-CLICK USER RECHARGE & BLOCK PANEL (CLEAN POPUP & DD-MM-YYYY) === -->
 <style>
   #mlsAdminModal {
     position: fixed;
@@ -2785,11 +2785,32 @@ setInterval(function() {
   .mls-adm-act {
     border: none;
     border-radius: 8px;
-    padding: 8px 6px;
-    font-size: 12px;
+    padding: 9px 6px;
+    font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
     color: #fff;
+  }
+  #mlsAdmConfirmOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .mls-adm-cbox {
+    width: 100%;
+    max-width: 340px;
+    background: #111827;
+    border: 1.5px solid #3b82f6;
+    border-radius: 18px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
   }
 </style>
 
@@ -2809,6 +2830,18 @@ setInterval(function() {
   </div>
 </div>
 
+<div id="mlsAdmConfirmOverlay">
+  <div class="mls-adm-cbox">
+    <div style="font-size:28px;margin-bottom:6px;">⚡</div>
+    <div id="mlsAdmConfirmTitle" style="font-size:17px;font-weight:800;color:#fff;margin-bottom:6px;">पुष्टि करें</div>
+    <div id="mlsAdmConfirmMsg" style="font-size:14px;color:#cbd5e1;line-height:1.5;margin-bottom:18px;"></div>
+    <div style="display:flex;gap:10px;">
+      <button id="mlsAdmCancelBtn" type="button" style="flex:1;padding:10px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-weight:700;font-size:14px;cursor:pointer;">Cancel</button>
+      <button id="mlsAdmOkBtn" type="button" style="flex:1;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#2563eb,#059669);color:#fff;font-weight:800;font-size:14px;cursor:pointer;">OK</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   const ADMIN_EMAIL = 'ashrafalimansuri28@gmail.com';
@@ -2816,7 +2849,32 @@ setInterval(function() {
   const modal = document.getElementById('mlsAdminModal');
   const listEl = document.getElementById('mlsAdmList');
   const searchEl = document.getElementById('mlsAdmSearch');
+  const confirmOverlay = document.getElementById('mlsAdmConfirmOverlay');
+  const confirmTitle = document.getElementById('mlsAdmConfirmTitle');
+  const confirmMsg = document.getElementById('mlsAdmConfirmMsg');
+  const cancelBtn = document.getElementById('mlsAdmCancelBtn');
+  const okBtn = document.getElementById('mlsAdmOkBtn');
   let allUsers = [];
+
+  function formatIndianDateTime(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return 'सेट नहीं';
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
+    if (m) {
+      return `${m[3]}-${m[2]}-${m[1]}${m[4] ? ' ' + m[4] : ''}`;
+    }
+    return s;
+  }
+
+  function askCleanConfirm(userName, actionLabel) {
+    return new Promise(resolve => {
+      confirmTitle.textContent = userName || 'यूज़र अपडेट';
+      confirmMsg.innerHTML = `क्या आप <b style="color:#fbbf24;">${actionLabel}</b> लागू करना चाहते हैं?`;
+      confirmOverlay.style.display = 'flex';
+      cancelBtn.onclick = () => { confirmOverlay.style.display = 'none'; resolve(false); };
+      okBtn.onclick = () => { confirmOverlay.style.display = 'none'; resolve(true); };
+    });
+  }
 
   function getSavedSession() {
     try {
@@ -2834,7 +2892,7 @@ setInterval(function() {
   function findTopAdminPill() {
     const els = document.querySelectorAll('button, a, div, span');
     for (let el of els) {
-      if (el.children.length === 0 && (el.textContent || '').includes('एडमिन') && !el.closest('#mlsAdminModal')) {
+      if (el.children.length === 0 && ((el.textContent || '').includes('एडमिन') || (el.textContent || '').includes('Admin Users')) && !el.closest('#mlsAdminModal')) {
         return el.closest('button, a') || el;
       }
     }
@@ -2854,10 +2912,7 @@ setInterval(function() {
     }
 
     pill.id = 'mlsTopAdminUsersBtn';
-    pill.style.display = 'inline-flex';
-    pill.style.alignItems = 'center';
-    pill.style.justifyContent = 'center';
-    pill.style.cursor = 'pointer';
+    pill.style.cssText = 'display:inline-flex !important; align-items:center; justify-content:center; padding:9px 18px !important; font-size:13.5px !important; font-weight:800 !important; border-radius:999px !important; background:linear-gradient(135deg, #2563eb, #059669) !important; color:#ffffff !important; border:1.5px solid #6ee7b7 !important; box-shadow:0 4px 14px rgba(16, 185, 129, 0.4) !important; cursor:pointer; letter-spacing:0.3px;';
     if (!pill.dataset.mlsBound) {
       pill.textContent = '👑 Admin Users';
       pill.onclick = function(e) {
@@ -2899,27 +2954,29 @@ setInterval(function() {
       const isAct = u.status === 'ACTIVE';
       const badgeColor = isAct ? '#10b981' : '#ef4444';
       const isSelf = (u.email || '').toLowerCase() === ADMIN_EMAIL;
+      const safeName = (u.name || 'यूज़र').replace(/'/g, "\\'");
+      const prettyExp = formatIndianDateTime(u.expiry);
       return `
         <div class="mls-adm-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
               <div style="font-weight:800;font-size:15px;color:#fff;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</div>
               <div style="font-size:12px;color:#93c5fd;margin-top:2px;">📞 ${u.mobile || '-'} • ✉️ ${u.email || '-'}</div>
-              <div style="font-size:12px;color:#fde68a;margin-top:4px;">⏳ समाप्ति: <b>${u.expiry || 'सेट नहीं'}</b></div>
+              <div style="font-size:12.5px;color:#fde68a;margin-top:4px;">⏳ समाप्ति: <b>${prettyExp}</b></div>
               <div style="font-size:11px;color:#9ca3af;margin-top:2px;">📱 डिवाइस: ${u.devices ? 'रजिस्टर्ड' : 'खाली'}</div>
             </div>
-            <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;">${u.status}</span>
+            <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">${u.status}</span>
           </div>
           <div class="mls-adm-grid">
-            <button class="mls-adm-act" style="background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24)">⚡ +24 घंटे</button>
-            <button class="mls-adm-act" style="background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360)">⚡ +15 दिन</button>
-            <button class="mls-adm-act" style="background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720)">⚡ +1 महीना</button>
-            <button class="mls-adm-act" style="background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760)">⚡ +1 साल</button>
+            <button class="mls-adm-act" style="background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24,'${safeName}')">⚡ +24 घंटे</button>
+            <button class="mls-adm-act" style="background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360,'${safeName}')">⚡ +15 दिन</button>
+            <button class="mls-adm-act" style="background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720,'${safeName}')">⚡ +1 महीना</button>
+            <button class="mls-adm-act" style="background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760,'${safeName}')">⚡ +1 साल</button>
             ${isAct
-              ? `<button class="mls-adm-act" style="background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0)">🔒 ब्लॉक करें</button>`
-              : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0)">🔓 अनलॉक करें</button>`
+              ? `<button class="mls-adm-act" style="background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0,'${safeName}')">🔒 ब्लॉक करें</button>`
+              : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0,'${safeName}')">🔓 अनलॉक करें</button>`
             }
-            <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0)">📱 डिवाइस रीसेट</button>
+            <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0,'${safeName}')">📱 डिवाइस रीसेट</button>
           </div>
         </div>
       `;
@@ -2934,32 +2991,27 @@ setInterval(function() {
         allUsers = res.users || [];
         renderUsers(searchEl.value);
       } else {
-        listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">सर्वर जवाब: ${JSON.stringify(res)}</div>`;
+        listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">डेटा लोड नहीं हुआ</div>';
       }
     } catch (e) {
-      listEl.innerHTML = `<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ${e.message}</div>`;
+      listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ' + e.message + '</div>';
     }
   }
 
-  window.mlsAdmAct = async function(row, action, hours) {
+  window.mlsAdmAct = async function(row, action, hours, userName) {
     const labelMap = {
-      ADD_HOURS: `+${hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल'} रिचार्ज`,
-      BLOCK: 'यूज़र को ब्लॉक',
-      UNBLOCK: 'यूज़र को अनलॉक',
+      ADD_HOURS: '+' + (hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल') + ' रिचार्ज',
+      BLOCK: 'ब्लॉक',
+      UNBLOCK: 'अनलॉक',
       RESET_DEVICE: 'डिवाइस रीसेट'
     };
-    if (!confirm(`क्या आप वाकई "${labelMap[action] || action}" करना चाहते हैं?`)) return;
+    const ok = await askCleanConfirm(userName, labelMap[action] || action);
+    if (!ok) return;
     listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ अपडेट हो रहा है...</div>';
     try {
-      const res = await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: action, hours: hours });
-      if (res && (res.ok || res.success)) {
-        await loadUsers();
-      } else {
-        alert('अपडेट विफल: ' + JSON.stringify(res));
-        await loadUsers();
-      }
+      await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: action, hours: hours });
+      await loadUsers();
     } catch (e) {
-      alert('त्रुटि: ' + e.message);
       await loadUsers();
     }
   };
