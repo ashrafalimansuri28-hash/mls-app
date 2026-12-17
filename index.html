@@ -2618,24 +2618,40 @@ setInterval(function() {
       <button id="btnBack1" style="background:none;border:none;color:#94a3b8;font-size:12.5px;margin-top:10px;text-decoration:underline;cursor:pointer;">← नंबर या ईमेल बदलें</button>
     </div>
 
-    <!-- Recharge & UPI Payment Box (Shows when Locked/Expired) -->
+       <!-- Recharge & Direct UPI App Buttons Box -->
     <div id="mlsRechargeBox" style="display:none;margin-top:12px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;text-align:left;">
-      <div style="font-size:14px;font-weight:bold;color:#fbbf24;margin-bottom:8px;text-align:center;">💳 रिचार्ज प्लान चुनें और पेमेंट करें</div>
-      <div style="font-size:13px;color:#e2e8f0;line-height:1.7;margin-bottom:10px;background:#1e293b;padding:8px 10px;border-radius:8px;">
-        • <b>1 महीना (30 दिन):</b> ₹299<br>
-        • <b>3 महीने (90 दिन):</b> ₹799<br>
-        • <b>1 साल (365 दिन):</b> ₹2,499
+      <div style="font-size:14px;font-weight:bold;color:#fbbf24;margin-bottom:10px;text-align:center;">💳 रिचार्ज प्लान पर टैप करके सीधे पेमेंट करें</div>
+      
+      <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=99&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin-bottom:8px;border-radius:8px;background:#1e293b;border:1px solid #38bdf8;color:#fff;text-decoration:none;font-size:13.5px;">
+        <span><b>24 घंटे (1 दिन)</b> <small style="color:#94a3b8;">(₹99/दिन)</small></span>
+        <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹99 पे करें →</span>
+      </a>
+
+      <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=1299&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin-bottom:8px;border-radius:8px;background:#1e293b;border:1px solid #38bdf8;color:#fff;text-decoration:none;font-size:13.5px;">
+        <span><b>15 दिन</b> <small style="color:#4ade80;">(₹86/दिन • बचत ₹186)</small></span>
+        <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹1,299 पे करें →</span>
+      </a>
+
+      <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=2399&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin-bottom:8px;border-radius:8px;background:#1e293b;border:1px solid #38bdf8;color:#fff;text-decoration:none;font-size:13.5px;">
+        <span><b>1 महीना (30 दिन)</b> <small style="color:#4ade80;">(₹80/दिन • बचत ₹571)</small></span>
+        <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹2,399 पे करें →</span>
+      </a>
+
+      <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=24999&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin-bottom:10px;border-radius:8px;background:#1e293b;border:1px solid #fbbf24;color:#fff;text-decoration:none;font-size:13.5px;">
+        <span><b>1 साल (365 दिन)</b> <small style="color:#4ade80;">(₹68/दिन • बचत ₹11,136)</small></span>
+        <span style="background:#d97706;padding:4px 10px;border-radius:6px;font-weight:bold;">₹24,999 पे करें →</span>
+      </a>
+
+      <div id="mlsUpiCopy" style="font-size:12px;color:#94a3b8;text-align:center;margin-bottom:10px;cursor:pointer;">
+        UPI ID: <b style="color:#38bdf8;">8898203778@ybl</b> <span id="mlsCopyTag">(टैप करके कॉपी करें)</span>
       </div>
-      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:4px;">UPI ID पर पेमेंट करें (कॉपी करने के लिए टैप करें):</div>
-      <div id="mlsUpiCopy" style="background:#1e293b;border:1px dashed #38bdf8;color:#38bdf8;padding:9px;border-radius:8px;text-align:center;font-weight:bold;font-size:14px;cursor:pointer;margin-bottom:10px;">
-        8898203778@ybl 📋
-      </div>
-      <a id="mlsWaPayBtn" href="#" target="_blank" style="display:block;width:100%;padding:12px;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;font-size:14.5px;text-align:center;text-decoration:none;box-sizing:border-box;margin-bottom:8px;">
+
+      <a id="mlsWaPayBtn" href="#" target="_blank" style="display:block;width:100%;padding:12px;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;font-size:14.5px;text-align:center;text-decoration:none;box-sizing:border-box;">
         📲 WhatsApp पर पेमेंट स्क्रीनशॉट भेजें
       </a>
     </div>
 
-    <button id="btnChk" style="display:none;width:100%;padding:13px;margin-top:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">🔄 रिचार्ज हो गया है? स्टेटस चेक करें</button>
+    <button id="btnChk" style="display:none;width:100%;padding:13px;margin-top:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">🔄 पेमेंट के बाद स्टेटस चेक करें</button>
     <button id="btnSw" style="display:none;background:none;border:none;color:#94a3b8;font-size:12.5px;margin-top:10px;text-decoration:underline;cursor:pointer;">दूसरे नंबर से लॉगिन करें</button>
     <div id="lMsg" style="margin-top:12px;font-size:13.5px;color:#fca5a5;font-weight:600;line-height:1.4;"></div>
   </div>
@@ -2663,7 +2679,7 @@ setInterval(function() {
   var getUrl=()=>(typeof API_URL!=='undefined'&&API_URL)?API_URL:(window.API_URL||'');
   var post=async(t,p)=>{p.deviceId=dev;var r=await fetch(getUrl(),{method:'POST',body:JSON.stringify({type:t,payload:p})});return r.json();};
 
-  mlsUpiCopy.onclick=()=>{navigator.clipboard.writeText(UPI_ID);alert('UPI ID कॉपी हो गई: '+UPI_ID);};
+  mlsUpiCopy.onclick=()=>{navigator.clipboard.writeText(UPI_ID);mlsCopyTag.textContent='✔ कॉपी हो गया!';mlsCopyTag.style.color='#4ade80';};
 
   var lock=(m, u)=>{
     mlsLicBox.style.display='flex';
