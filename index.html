@@ -1320,11 +1320,13 @@
 
   window.openMlsFaceModal = function(mode) {
     faceMode = mode || "SCAN"; capturedDescriptor = null; capturedPhotoB64 = "";
+    var fm = document.getElementById("mlsFaceModal");
+    fm.classList.remove("hidden");
+    fm.style.display = "flex";
     document.getElementById("mlsFaceMatchesBox").innerHTML = "";
     document.getElementById("mlsNewCustForm").style.display = "none";
     document.getElementById("mlsFaceModalTitle").innerText = (faceMode === "NEW") ? "➕ नया ग्राहक (फ़ोटो + AI चेहरा)" : "🧑‍💻 AI चेहरा स्कैनर";
     document.getElementById("mlsCaptureFaceBtn").innerText = (faceMode === "NEW") ? "📸 फ़ोटो लें और चेहरा जांचें" : "📸 चेहरा स्कैन करें";
-    document.getElementById("mlsFaceModal").style.display = "flex";
     document.getElementById("mlsFaceStatus").innerText = "⏳ AI मॉडल और ग्राहक डेटा लोड हो रहा है...";
     startFaceCamera();
     loadFaceApi(function() {
@@ -1335,8 +1337,15 @@
   };
 
   window.closeMlsFaceModal = function() {
-    document.getElementById("mlsFaceModal").style.display = "none";
-    if (faceStream) { faceStream.getTracks().forEach(function(t) { t.stop(); }); faceStream = null; }
+    var fm = document.getElementById("mlsFaceModal");
+    if (fm) {
+      fm.classList.add("hidden");
+      fm.style.display = "none";
+    }
+    if (faceStream) {
+      try { faceStream.getTracks().forEach(function(t) { t.stop(); }); } catch (e) {}
+      faceStream = null;
+    }
   };
 
   function calcDistance(a1, a2) {
@@ -3117,8 +3126,7 @@ setInterval(function() {
   setInterval(syncTopAdminButton, 2000);
 })();
 </script>
-
-<!-- === ADD-ON 19: CLEAN EXIT POPUP (NO / YES) === -->
+<!-- === ADD-ON 21: MASTER STEP-BY-STEP HARDWARE BACK & CLEAN EXIT (NO / YES) === -->
 <div id="mlsExitDialogBox" style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.88);display:none;align-items:center;justify-content:center;padding:20px;">
   <div style="width:100%;max-width:320px;background:#111827;border:2px solid #ef4444;border-radius:18px;padding:22px 18px;text-align:center;color:#fff;font-family:system-ui,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,0.9);">
     <div style="font-size:32px;margin-bottom:6px;">🚪</div>
@@ -3132,20 +3140,108 @@ setInterval(function() {
 </div>
 
 <script>
-(function(){
-  var oldBox = document.getElementById("mlsExitBox");
-  if (oldBox) {
-    Object.defineProperty(oldBox.style, "display", {
-      set: function(v) {
-        var real = document.getElementById("mlsExitDialogBox");
-        if (real) real.style.display = v;
-      },
-      get: function() {
-        var real = document.getElementById("mlsExitDialogBox");
-        return real ? real.style.display : "none";
-      }
-    });
+(function() {
+  function isVisible(id) {
+    var el = document.getElementById(id);
+    if (!el || el.classList.contains("hidden")) return false;
+    var st = window.getComputedStyle(el);
+    return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
   }
+
+  function hideLayer(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add("hidden");
+    el.style.display = "none";
+  }
+
+  window.mlsStepBackAction = function() {
+    var dlg = document.getElementById("mlsExitDialogBox");
+    if (dlg && dlg.style.display === "flex") {
+      dlg.style.display = "none";
+      return;
+    }
+    var enPick = document.getElementById("mlsEnPickerOverlay");
+    if (enPick && enPick.style.display === "flex") {
+      enPick.style.display = "none";
+      return;
+    }
+    var admConf = document.getElementById("mlsAdmConfirmOverlay");
+    if (admConf && admConf.style.display === "flex") {
+      admConf.style.display = "none";
+      return;
+    }
+    var admMod = document.getElementById("mlsAdminModal");
+    if (admMod && admMod.style.display === "flex") {
+      admMod.style.display = "none";
+      return;
+    }
+    if (isVisible("photoZoomModal")) {
+      hideLayer("photoZoomModal");
+      return;
+    }
+    if (isVisible("mlsPrettyDupAlert")) {
+      hideLayer("mlsPrettyDupAlert");
+      return;
+    }
+    if (isVisible("mlsBigAlert")) {
+      hideLayer("mlsBigAlert");
+      return;
+    }
+    if (isVisible("profileQrModal")) {
+      hideLayer("profileQrModal");
+      return;
+    }
+    if (isVisible("mlsFaceModal")) {
+      if (typeof window.closeMlsFaceModal === "function") window.closeMlsFaceModal();
+      else hideLayer("mlsFaceModal");
+      return;
+    }
+    if (isVisible("fullQrOverlay")) {
+      if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
+      else hideLayer("fullQrOverlay");
+      return;
+    }
+    if (isVisible("detailScreen")) {
+      var ds = document.getElementById("detailScreen");
+      hideLayer("detailScreen");
+      ds.style.position = "";
+      ds.style.zIndex = "";
+      if (!isVisible("mlsBlockSearchModal") && typeof switchMainTab === "function") {
+        switchMainTab(window.ACTIVE_TAB || "DAILY");
+      }
+      return;
+    }
+    if (isVisible("mlsBlockSearchModal")) {
+      if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
+      else hideLayer("mlsBlockSearchModal");
+      return;
+    }
+    if (isVisible("issueFormScreen")) {
+      hideLayer("issueFormScreen");
+      if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
+      return;
+    }
+    if (dlg) {
+      dlg.style.display = "flex";
+    }
+  };
+
+  function armHistoryGuard() {
+    try {
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+    } catch (e) {}
+  }
+
+  window.history.replaceState({ mlsBase: 0 }, "");
+  armHistoryGuard();
+  armHistoryGuard();
+
+  window.addEventListener("popstate", function(e) {
+    e.stopImmediatePropagation();
+    armHistoryGuard();
+    window.mlsStepBackAction();
+  }, true);
 })();
 </script>
 
