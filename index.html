@@ -3126,26 +3126,26 @@ setInterval(function() {
   setInterval(syncTopAdminButton, 2000);
 })();
 </script>
-<!-- === ADD-ON 21: MASTER STEP-BY-STEP HARDWARE BACK & CLEAN EXIT (NO / YES) === -->
+<!-- === ADD-ON 21 (V2): 100% WORKING STEP-BY-STEP BACK & EXIT POPUP === -->
 <div id="mlsExitDialogBox" style="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,0.88);display:none;align-items:center;justify-content:center;padding:20px;">
   <div style="width:100%;max-width:320px;background:#111827;border:2px solid #ef4444;border-radius:18px;padding:22px 18px;text-align:center;color:#fff;font-family:system-ui,sans-serif;box-shadow:0 20px 45px rgba(0,0,0,0.9);">
     <div style="font-size:32px;margin-bottom:6px;">🚪</div>
     <div style="font-size:18px;font-weight:800;margin-bottom:6px;">ऐप बंद करें?</div>
     <div style="font-size:13.5px;color:#cbd5e1;margin-bottom:18px;">क्या आप वाकई मुशर्रफ़ लाइटिंग सॉल्यूशन ऐप बंद करना चाहते हैं?</div>
     <div style="display:flex;gap:12px;">
-      <button type="button" onclick="document.getElementById('mlsExitDialogBox').style.display='none'; window.history.pushState({ mlsGuard: true, ts: Date.now() }, '');" style="flex:1;padding:12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">No</button>
-      <button type="button" onclick="document.getElementById('mlsExitDialogBox').style.display='none'; if(window.median&&window.median.window){window.median.window.close();}else{window.close();window.location.href='about:blank';}" style="flex:1;padding:12px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">Yes</button>
+      <button type="button" onclick="document.getElementById('mlsExitDialogBox').style.display='none'; if(window.mlsArmBackGuard) window.mlsArmBackGuard();" style="flex:1;padding:12px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">No</button>
+      <button type="button" onclick="document.getElementById('mlsExitDialogBox').style.display='none'; if(window.median&&window.median.window){window.median.window.close();}else if(window.gonative&&window.gonative.window){window.gonative.window.close();}else{window.close();window.location.href='about:blank';}" style="flex:1;padding:12px;border-radius:10px;border:none;background:#dc2626;color:#fff;font-weight:800;font-size:15px;cursor:pointer;">Yes</button>
     </div>
   </div>
 </div>
 
 <script>
 (function() {
-  function isVisible(id) {
+  function isLayerVisible(id) {
     var el = document.getElementById(id);
     if (!el || el.classList.contains("hidden")) return false;
     var st = window.getComputedStyle(el);
-    return st.display !== "none" && st.visibility !== "hidden" && el.offsetParent !== null;
+    return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
   }
 
   function hideLayer(id) {
@@ -3159,89 +3159,101 @@ setInterval(function() {
     var dlg = document.getElementById("mlsExitDialogBox");
     if (dlg && dlg.style.display === "flex") {
       dlg.style.display = "none";
-      return;
+      return true;
     }
     var enPick = document.getElementById("mlsEnPickerOverlay");
     if (enPick && enPick.style.display === "flex") {
       enPick.style.display = "none";
-      return;
+      return true;
     }
     var admConf = document.getElementById("mlsAdmConfirmOverlay");
     if (admConf && admConf.style.display === "flex") {
       admConf.style.display = "none";
-      return;
+      return true;
     }
     var admMod = document.getElementById("mlsAdminModal");
     if (admMod && admMod.style.display === "flex") {
       admMod.style.display = "none";
-      return;
+      return true;
     }
-    if (isVisible("photoZoomModal")) {
+    if (isLayerVisible("photoZoomModal")) {
       hideLayer("photoZoomModal");
-      return;
+      return true;
     }
-    if (isVisible("mlsPrettyDupAlert")) {
+    if (isLayerVisible("mlsPrettyDupAlert")) {
       hideLayer("mlsPrettyDupAlert");
-      return;
+      return true;
     }
-    if (isVisible("mlsBigAlert")) {
+    if (isLayerVisible("mlsBigAlert")) {
       hideLayer("mlsBigAlert");
-      return;
+      return true;
     }
-    if (isVisible("profileQrModal")) {
+    if (isLayerVisible("profileQrModal")) {
       hideLayer("profileQrModal");
-      return;
+      return true;
     }
-    if (isVisible("mlsFaceModal")) {
+    if (isLayerVisible("mlsFaceModal")) {
       if (typeof window.closeMlsFaceModal === "function") window.closeMlsFaceModal();
       else hideLayer("mlsFaceModal");
-      return;
+      return true;
     }
-    if (isVisible("fullQrOverlay")) {
+    if (isLayerVisible("fullQrOverlay")) {
       if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
       else hideLayer("fullQrOverlay");
-      return;
+      return true;
     }
-    if (isVisible("detailScreen")) {
+    if (isLayerVisible("detailScreen")) {
       var ds = document.getElementById("detailScreen");
       hideLayer("detailScreen");
       ds.style.position = "";
       ds.style.zIndex = "";
-      if (!isVisible("mlsBlockSearchModal") && typeof switchMainTab === "function") {
+      if (!isLayerVisible("mlsBlockSearchModal") && typeof switchMainTab === "function") {
         switchMainTab(window.ACTIVE_TAB || "DAILY");
       }
-      return;
+      return true;
     }
-    if (isVisible("mlsBlockSearchModal")) {
+    if (isLayerVisible("mlsBlockSearchModal")) {
       if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
       else hideLayer("mlsBlockSearchModal");
-      return;
+      return true;
     }
-    if (isVisible("issueFormScreen")) {
+    if (isLayerVisible("issueFormScreen")) {
       hideLayer("issueFormScreen");
       if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
-      return;
+      return true;
     }
     if (dlg) {
       dlg.style.display = "flex";
     }
+    return true;
   };
 
-  function armHistoryGuard() {
+  window.mlsArmBackGuard = function() {
     try {
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+      if (!window.history.state || !window.history.state.mlsGuard) {
+        window.history.pushState({ mlsGuard: true, ts: Date.now() }, "", window.location.href);
+      }
     } catch (e) {}
-  }
+  };
 
-  window.history.replaceState({ mlsBase: 0 }, "");
-  armHistoryGuard();
-  armHistoryGuard();
+  // शुरुआती गार्ड और हर यूज़र टच पर गार्ड रिफ्रेश
+  window.mlsArmBackGuard();
+  document.addEventListener("touchstart", window.mlsArmBackGuard, { passive: true, capture: true });
+  document.addEventListener("click", window.mlsArmBackGuard, true);
 
   window.addEventListener("popstate", function(e) {
     e.stopImmediatePropagation();
-    armHistoryGuard();
     window.mlsStepBackAction();
+    setTimeout(window.mlsArmBackGuard, 50);
   }, true);
+
+  // Median / GoNative Android APK के हार्डवेयर Back बटन के लिए सीधा हुक
+  window.median_go_back = function() {
+    window.mlsStepBackAction();
+  };
+  window.gonative_go_back = function() {
+    window.mlsStepBackAction();
+  };
 })();
 </script>
 
