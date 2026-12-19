@@ -1181,6 +1181,7 @@
         var idMatch = detTxt.match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
         var targetId = idMatch ? idMatch[1].toUpperCase() : "";
        var allCustRows = (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) ? STATE.dailyList : [];
+                for (var j = 0; j < allCustRows.length; j++) {
           var rItem = allCustRows[j];
           var rowStr = JSON.stringify(rItem).toUpperCase();
           if (targetId && rowStr.indexOf(targetId) !== -1) {
