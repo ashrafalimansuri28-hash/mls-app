@@ -111,18 +111,50 @@
       <div id="mlsSplashBar" style="width:0%;height:100%;background:linear-gradient(90deg,#F59E0B,#38BDF8);transition:width 1.35s linear;"></div>
     </div>
   </div>
-  <script>
+   <script>
   (function(){
     var bar = document.getElementById('mlsSplashBar');
     var sp = document.getElementById('mlsFullSplash');
-    if (bar) setTimeout(function(){ bar.style.width = '100%'; }, 30);
-    if (sp) {
-      setTimeout(function(){
+    var minDone = false;
+    if (bar) setTimeout(function(){ bar.style.width = '75%'; }, 40);
+    setTimeout(function(){ minDone = true; }, 1500);
+
+    var checkTimer = setInterval(function(){
+      var divs = document.querySelectorAll('div');
+      var oldBoxActive = false;
+      for (var i = 0; i < divs.length; i++) {
+        var el = divs[i];
+        if (el.id !== 'mlsFullSplash' && sp && !sp.contains(el) && el.innerText && el.innerText.indexOf('मुशर्रफ़ लाइटिंग सॉल्यूशन') !== -1 && el.innerText.indexOf('8898203778') !== -1) {
+          el.style.display = 'none';
+        }
+      }
+      var lb = document.getElementById('loadingBox');
+      if (lb && lb.offsetParent !== null && lb.style.display !== 'none') {
+        oldBoxActive = true;
+      }
+
+      var dataLoaded = (typeof STATE !== 'undefined' && Array.isArray(STATE.dailyList) && !oldBoxActive);
+      if (minDone && dataLoaded) {
+        clearInterval(checkTimer);
+        if (bar) bar.style.width = '100%';
+        setTimeout(function(){
+          if (sp) {
+            sp.style.opacity = '0';
+            sp.style.visibility = 'hidden';
+            setTimeout(function(){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 450);
+          }
+        }, 250);
+      }
+    }, 120);
+
+    setTimeout(function(){
+      clearInterval(checkTimer);
+      if (sp) {
         sp.style.opacity = '0';
         sp.style.visibility = 'hidden';
         setTimeout(function(){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 450);
-      }, 1400);
-    }
+      }
+    }, 8000);
   })();
   </script>
 
