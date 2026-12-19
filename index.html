@@ -3789,11 +3789,7 @@ setInterval(function() {
         var p = String(c.photo || c.Photo_URL || c.image || "").trim();
         if (!p) return "";
         if (p.indexOf("data:image") === 0) return p;
-        // यदि Google Drive ID मिले तो सीधे काम करने वाला lh3 लिंक बनाएं
-        var idMatch = p.match(/[-\w]{25,}/);
-        if (idMatch && (p.indexOf("drive") !== -1 || p.indexOf("google") !== -1)) {
-          return "https://" + "https://googleusercontent.com" + idMatch[0] + "=w400";
-        }
+     
         return p;
       }
     }
@@ -3823,13 +3819,7 @@ setInterval(function() {
         img.onerror = function() {
           var m = this.src.match(/[-\w]{25,}/);
           if (m && this.src.indexOf("lh3") !== -1) {
-            this.src = "https://" + "https://google.com" + m[0] + "&sz=w400";
-          }
-        };
-        img.onclick = function(ev) {
-          ev.stopPropagation();
-          openMlsSafeZoom(this.src);
-        };
+              img.onerror = function() { this.style.display = "none"; };
 
         var infoWrap = document.createElement("div");
         infoWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;";
