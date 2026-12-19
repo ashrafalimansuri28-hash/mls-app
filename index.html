@@ -3815,11 +3815,7 @@ setInterval(function() {
         var img = document.createElement("img");
         img.src = photoUrl;
         img.style.cssText = "width:82px;height:82px;border-radius:14px;object-fit:cover;border:2.5px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
-        // यदि lh3 न खुले तो Drive thumbnail बैकअप लगाएं
-        img.onerror = function() {
-          var m = this.src.match(/[-\w]{25,}/);
-          if (m && this.src.indexOf("lh3") !== -1) {
-              img.onerror = function() { this.style.display = "none"; };
+            img.onerror = function() { this.style.display = "none"; };
 
         var infoWrap = document.createElement("div");
         infoWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;";
