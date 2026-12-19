@@ -1174,21 +1174,12 @@
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-             var lines = (rowsBox.innerText || "").split(/\r?\n/);
-        var issLine = "", retLine = "";
-        for (var k = 0; k < lines.length; k++) {
-          var ln = lines[k].trim();
-          if (/^Battery_ID\b/i.test(ln)) {
-            issLine = ln.replace(/^Battery_ID\s*[:\-]?\s*/i, "").trim();
-          } else if (/^Return_Battery\b/i.test(ln)) {
-            retLine = ln.replace(/^Return_Battery\s*[:\-]?\s*/i, "").trim();
-          }
-        }
-        var issArr = (issLine && issLine !== "-") ? issLine.split(",").filter(function(x){ return x.trim() !== ""; }) : [];
-        var retArr = (retLine && retLine !== "-" && retLine.indexOf("बाकी") === -1) ? retLine.split(",").filter(function(x){ return x.trim() !== ""; }) : [];
+            var rowsTxt = rowsBox.innerText || "";
+        var retIdMatch = rowsTxt.match(/Return_Battery\s*([^\n\r]+)/i);
+        var retArr = (retIdMatch && retIdMatch[1].indexOf("बाकी") === -1 && retIdMatch[1].trim() !== "-") ? retIdMatch[1].split(",").filter(function(x){ return x.trim() !== ""; }) : [];
         var cPend = document.querySelectorAll("#detReturnChips .chip").length;
         var cRet = retArr.length;
-        var cIss = issArr.length > 0 ? issArr.length : (cPend + cRet);
+        var cIss = cPend + cRet;
         document.getElementById("mlsCustIss").innerText = cIss;
         document.getElementById("mlsCustPend").innerText = cPend;
         document.getElementById("mlsCustRet").innerText = cRet;
