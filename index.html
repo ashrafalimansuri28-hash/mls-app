@@ -2259,28 +2259,28 @@ setInterval(function() {
       var cname = String(raw.name || raw.Name || raw.custName || "").trim();
       var cphone = String(raw.phone || raw.Phone || raw.custPhone || "").trim();
       var cstat = String(raw.status || raw.Status || "ACTIVE").toUpperCase();
-      var key = cid || cname;
+      var key = cid ? (cid + "_" + (map[cid] ? Math.random() : "1")) : (cname ? (cname + "_" + Math.random()) : "");
       if (!key) return;
       if (!map[key]) {
-        map[key] = { id: cid || key, name: cname || cid, phone: cphone, status: cstat, photo: raw.photo || raw.Photo_URL || "", raw: raw };
+        map[key] = { id: cid || cname, name: cname || cid, phone: cphone, status: cstat, photo: raw.photo || raw.Photo_URL || "", raw: raw };
       }
     }
-    if (window.STATE && Array.isArray(window.STATE.customers)) {
+    if (window.STATE && Array.isArray(window.STATE.customers) && window.STATE.customers.length > 0) {
       for (var i = 0; i < window.STATE.customers.length; i++) addCust(window.STATE.customers[i]);
+    } else {
+      var opts = document.querySelectorAll("#custDatalist option");
+      for (var j = 0; j < opts.length; j++) {
+        var txt = (opts[j].value || opts[j].textContent || "").trim();
+        if (!txt) continue;
+        var idM = txt.match(/(GR\d+|CUST\d+|[A-Z]{2,}\d+)/i);
+        var phM = txt.match(/(\d{10})/);
+        var eid = idM ? idM[1].toUpperCase() : "";
+        var eph = phM ? phM[1] : "";
+        var ename = txt.replace(eid, "").replace(eph, "").replace(/[\|\-\(\)\[\]]+/g, " ").trim();
+        addCust({ id: eid || txt, name: ename || txt, phone: eph, status: txt.toUpperCase().indexOf("BLOCK") !== -1 ? "BLOCKED" : "ACTIVE" });
+      }
     }
-    var opts = document.querySelectorAll("#custDatalist option");
-    for (var j = 0; j < opts.length; j++) {
-      var txt = (opts[j].value || opts[j].textContent || "").trim();
-      if (!txt) continue;
-      var idM = txt.match(/(GR\d+|CUST\d+|[A-Z]{2,}\d+)/i);
-      var phM = txt.match(/(\d{10})/);
-      var eid = idM ? idM[1].toUpperCase() : "";
-      var eph = phM ? phM[1] : "";
-      var ename = txt.replace(eid, "").replace(eph, "").replace(/[\|\-\(\)\[\]]+/g, " ").trim();
-      addCust({ id: eid || txt, name: ename || txt, phone: eph, status: txt.toUpperCase().indexOf("BLOCK") !== -1 ? "BLOCKED" : "ACTIVE" });
-    }
-    var out = [], keys = Object.keys(map);
-    for (var k = 0; k < keys.length; k++) out.push(map[keys[k]]);
+
     return out;
   }
 
