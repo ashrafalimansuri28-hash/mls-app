@@ -1180,8 +1180,7 @@
         var detTxt = detEl ? (detEl.innerText || "") : "";
         var idMatch = detTxt.match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
         var targetId = idMatch ? idMatch[1].toUpperCase() : "";
-        var allCustRows = (typeof STATE !== "undefined") ? (STATE.dailyList || []).concat(STATE.marketHistoryList || []) : [];
-        for (var j = 0; j < allCustRows.length; j++) {
+       var allCustRows = (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) ? STATE.dailyList : [];
           var rItem = allCustRows[j];
           var rowStr = JSON.stringify(rItem).toUpperCase();
           if (targetId && rowStr.indexOf(targetId) !== -1) {
