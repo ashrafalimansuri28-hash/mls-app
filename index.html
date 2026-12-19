@@ -1166,11 +1166,15 @@
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-        var issMatch = rowsBox.innerText.match(/Total_Battery\s*(\d+)/);
+              var rowsTxt = rowsBox.innerText || "";
+        var issMatch = rowsTxt.match(/(?:Total_Battery|कुल\s*बैटरी|Total\s*Battery|Issued|इश्यू)\s*[:\-]?\s*(\d+)/i);
+        var retMatch = rowsTxt.match(/(?:Returned|जमा|Return\s*Count)\s*[:\-]?\s*(\d+)/i);
         var pendChips = document.querySelectorAll("#detReturnChips .chip").length;
-        var cIss = issMatch ? Number(issMatch.at(1)) : pendChips;
         var cPend = pendChips;
-        var cRet = Math.max(0, cIss - cPend);
+        var cRet = retMatch ? Number(retMatch[1]) : 0;
+        var cIss = issMatch ? Number(issMatch[1]) : (cPend + cRet);
+        if (cIss < (cPend + cRet)) cIss = cPend + cRet;
+        if (!retMatch) cRet = Math.max(0, cIss - cPend);
         document.getElementById("mlsCustIss").innerText = cIss;
         document.getElementById("mlsCustPend").innerText = cPend;
         document.getElementById("mlsCustRet").innerText = cRet;
