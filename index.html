@@ -3257,6 +3257,67 @@ setInterval(function() {
   setInterval(syncTopAdminButton, 2000);
 })();
 </script>
+<!-- === ADD-ON: PULL-TO-REFRESH (ऊपर से नीचे स्वाइप करने पर ताज़ा अपडेट) === -->
+<div id="mlsPullToast" style="position:fixed;top:-65px;left:50%;transform:translateX(-50%);z-index:9999998;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.5);transition:top 0.25s ease;white-space:nowrap;">🔄 नीचे छोड़ें — नया अपडेट लोड होगा...</div>
+<script>
+(function(){
+  var startY = 0, pulling = false;
+  var toast = document.getElementById('mlsPullToast');
+
+  window.addEventListener('touchstart', function(e){
+    if (window.scrollY <= 2 && e.touches && e.touches.length === 1) {
+      startY = e.touches[0].clientY;
+      pulling = true;
+    } else {
+      pulling = false;
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchmove', function(e){
+    if (!pulling || !e.touches) return;
+    var diff = e.touches[0].clientY - startY;
+    if (diff > 75 && toast) {
+      toast.innerText = '🔄 नीचे छोड़ें — नया अपडेट लोड होगा...';
+      toast.style.top = '18px';
+    }
+  }, { passive: true });
+
+  window.addEventListener('touchend', function(e){
+    if (!pulling) return;
+    pulling = false;
+    var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
+    if ((endY - startY) > 110) {
+      if (toast) {
+        toast.innerText = '⚡ कैश साफ़ होकर ताज़ा अपडेट लोड हो रहा है...';
+        toast.style.top = '18px';
+      }
+      var forceFreshReload = function() {
+        var cleanUrl = window.location.href.split('?')[0].split('#')[0];
+        window.location.replace(cleanUrl + '?v=' + Date.now());
+      };
+      if ('caches' in window) {
+        caches.keys().then(function(names){
+          return Promise.all(names.map(function(n){ return caches.delete(n); }));
+        }).then(function(){
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs){
+              regs.forEach(function(r){ r.unregister(); });
+              forceFreshReload();
+            });
+          } else {
+            forceFreshReload();
+          }
+        }).catch(forceFreshReload);
+      } else {
+        forceFreshReload();
+      }
+    } else if (toast) {
+      toast.style.top = '-65px';
+    }
+  }, { passive: true });
+})();
+</script>
+<!-- === END PULL-TO-REFRESH ADD-ON === -->
 
 </body>
 </html>
