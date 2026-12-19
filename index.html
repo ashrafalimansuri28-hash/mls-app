@@ -1176,7 +1176,7 @@
 
         var cPend = document.querySelectorAll("#detReturnChips .chip").length;
         var cRet = 0, cIss = 0;
-        var detEl = document.getElementById("detailScreen");
+     var detEl = rowsBox.parentNode || document.body;
         var detTxt = detEl ? (detEl.innerText || "") : "";
         var idMatch = detTxt.match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
         var targetId = idMatch ? idMatch[1].toUpperCase() : "";
