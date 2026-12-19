@@ -55,35 +55,56 @@
 <body>
   <!-- === MLS FULL-SCREEN STYLISH SPLASH OVERLAY === -->
   <div id="mlsFullSplash" style="position:fixed;inset:0;z-index:9999999;background:radial-gradient(circle at 50% 42%, #132338 0%, #09111e 65%, #030712 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:opacity 0.45s ease, visibility 0.45s ease;">
-    <!-- बड़ा 3D स्टाइलिश MS / MLS लोगो (बिना किसी छोटे बॉक्स के, सीधे स्क्रीन पर) -->
-    <div style="position:relative;width:240px;height:210px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;filter:drop-shadow(0 18px 35px rgba(0,0,0,0.85)) drop-shadow(0 0 28px rgba(6,182,212,0.32));">
-      <svg width="230" height="200" viewBox="0 0 240 200" fill="none" xmlns="http://w3.org">
+      <!-- अल्ट्रा-हैवी 3D मेटैलिक गोल्ड व सियान MLS लोगो -->
+    <div style="position:relative;width:270px;height:230px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;">
+      <svg width="260" height="220" viewBox="0 0 280 230" fill="none" xmlns="http://w3.org">
         <defs>
-          <linearGradient id="msGold3D" x1="20" y1="20" x2="210" y2="180" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FFFBEB"/>
-            <stop offset="28%" stop-color="#FCD34D"/>
-            <stop offset="65%" stop-color="#D97706"/>
-            <stop offset="100%" stop-color="#78350F"/>
+          <linearGradient id="goldDepth3D" x1="0" y1="0" x2="280" y2="230" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#92400E"/>
+            <stop offset="50%" stop-color="#451A03"/>
+            <stop offset="100%" stop-color="#1C0A00"/>
           </linearGradient>
-          <linearGradient id="msCyan3D" x1="80" y1="40" x2="170" y2="175" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#A5F3FC"/>
-            <stop offset="45%" stop-color="#06B6D4"/>
-            <stop offset="100%" stop-color="#0369A1"/>
+          <linearGradient id="goldFace3D" x1="30" y1="20" x2="240" y2="200" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FEF9C3"/>
+            <stop offset="22%" stop-color="#FDE047"/>
+            <stop offset="50%" stop-color="#F59E0B"/>
+            <stop offset="80%" stop-color="#B45309"/>
+            <stop offset="100%" stop-color="#FBBF24"/>
           </linearGradient>
+          <linearGradient id="cyanDepth3D" x1="100" y1="50" x2="190" y2="200" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0E7490"/>
+            <stop offset="100%" stop-color="#082F49"/>
+          </linearGradient>
+          <linearGradient id="cyanFace3D" x1="100" y1="45" x2="190" y2="195" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ECFEFF"/>
+            <stop offset="30%" stop-color="#67E8F9"/>
+            <stop offset="65%" stop-color="#06B6D4"/>
+            <stop offset="100%" stop-color="#0284C7"/>
+          </linearGradient>
+          <filter id="heavy3DShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="14" stdDeviation="10" flood-color="#000000" flood-opacity="0.85"/>
+            <feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#06B6D4" flood-opacity="0.35"/>
+          </filter>
         </defs>
-        <!-- स्टाइलिश 3D M -->
-        <path d="M22 152V42H46L82 96L118 42H142V152H118V82L82 134L46 82V152H22Z" fill="url(#msGold3D)"/>
-        <!-- बीच में चमकता हुआ Cyan L (बैटरी पिलर स्टाइल) -->
-        <path d="M98 62H122V144H168V164H98V62Z" fill="url(#msCyan3D)"/>
-        <!-- स्टाइलिश 3D S जो M और L के ऊपर से गुजरता है -->
-        <path d="M214 68C214 50 198 40 176 40C154 40 138 50 138 68C138 86 154 94 176 99C194 103 200 108 200 118C200 128 190 134 175 134C160 134 150 127 148 116H122C125 142 145 156 175 156C206 156 226 141 226 117C226 97 211 87 186 82C169 78 164 74 164 66C164 58 171 54 182 54C193 54 199 59 200 68H214Z" fill="url(#msGold3D)"/>
-        <!-- ऊपर बिजली का चमकता निशान -->
-        <path d="M126 10L106 42H122L116 68L138 36H122L126 10Z" fill="#38BDF8"/>
+
+        <g filter="url(#heavy3DShadow)">
+          <path d="M30 176V52H58L98 112L138 52H166V176H138V98L98 156L58 98V176H30Z" fill="url(#goldDepth3D)" transform="translate(6, 7)"/>
+          <path d="M30 176V52H58L98 112L138 52H166V176H138V98L98 156L58 98V176H30Z" fill="url(#goldFace3D)" stroke="#FEF08A" stroke-width="1.5"/>
+
+          <path d="M116 68H146V162H198V188H116V68Z" fill="url(#cyanDepth3D)" transform="translate(6, 7)"/>
+          <path d="M116 68H146V162H198V188H116V68Z" fill="url(#cyanFace3D)" stroke="#CFFAFE" stroke-width="1.5"/>
+
+          <path d="M244 82C244 61 225 48 199 48C173 48 155 61 155 82C155 103 173 113 199 119C220 124 227 130 227 141C227 153 215 160 198 160C180 160 168 152 166 139H136C139 170 163 186 198 186C235 186 258 168 258 140C258 116 240 104 211 98C191 93 185 88 185 79C185 69 193 64 206 64C219 64 226 70 228 82H244Z" fill="url(#goldDepth3D)" transform="translate(7, 8)"/>
+          <path d="M244 82C244 61 225 48 199 48C173 48 155 61 155 82C155 103 173 113 199 119C220 124 227 130 227 141C227 153 215 160 198 160C180 160 168 152 166 139H136C139 170 163 186 198 186C235 186 258 168 258 140C258 116 240 104 211 98C191 93 185 88 185 79C185 69 193 64 206 64C219 64 226 70 228 82H244Z" fill="url(#goldFace3D)" stroke="#FEF08A" stroke-width="1.8"/>
+
+          <path d="M148 12L124 50H143L136 82L164 42H144L148 12Z" fill="#0284C7" transform="translate(3, 4)"/>
+          <path d="M148 12L124 50H143L136 82L164 42H144L148 12Z" fill="#7DD3FC" stroke="#FFFFFF" stroke-width="1.2"/>
+        </g>
       </svg>
     </div>
 
-    <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#F8FAFC;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,0.8);margin-bottom:6px;">MUSHARRAF LIGHTING SOLUTION</div>
-    <div style="font-size:16px;font-weight:800;letter-spacing:1px;color:#FCD34D;margin-bottom:6px;">मुशर्रफ़ लाइटिंग सॉल्यूशन</div>
+    <div style="font-size:24px;font-weight:900;letter-spacing:2.2px;background:linear-gradient(180deg,#FFFFFF 0%,#FDE047 55%,#D97706 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-transform:uppercase;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.9));margin-bottom:6px;">MUSHARRAF LIGHTING SOLUTION</div>
+
     <div style="font-size:12px;font-weight:700;letter-spacing:2.5px;color:#38BDF8;text-transform:uppercase;margin-bottom:38px;">BATTERY RENTAL &amp; LIGHTING</div>
 
     <div style="width:170px;height:4px;background:#1E293B;border-radius:99px;overflow:hidden;">
