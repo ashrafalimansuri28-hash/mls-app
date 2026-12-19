@@ -3504,6 +3504,192 @@ setInterval(function() {
 })();
 </script>
 <!-- === END LEFT SLIDE MENU ADD-ON === -->
+<!-- === ADD-ON: AUTO SMART FACE SCAN + GALLERY PHOTO UPLOAD === -->
+<script>
+(function(){
+  var autoScanTimer = null;
+  var autoScanLocked = false;
+  var stableFrames = 0;
+
+  // 1. नीला मैनुअल बटन छुपाएं और '📁 गैलरी से फ़ोटो चुनें' बटन जोड़ें
+  function upgradeFaceScannerUI() {
+    var modal = document.getElementById("mlsFaceModal");
+    if (!modal) return;
+
+    var capBtn = document.getElementById("mlsCaptureFaceBtn");
+    if (capBtn) {
+      capBtn.style.setProperty("display", "none", "important");
+    }
+
+    var switchBtn = modal.querySelector('button[onclick*="switchFaceCam"]');
+    if (switchBtn && !document.getElementById("mlsGalleryPickBtn")) {
+      var fileInp = document.createElement("input");
+      fileInp.id = "mlsGalleryFileInp";
+      fileInp.type = "file";
+      fileInp.accept = "image/*";
+      fileInp.style.display = "none";
+      fileInp.onchange = function() {
+        processSelectedGalleryFile(this);
+      };
+
+      var galBtn = document.createElement("button");
+      galBtn.id = "mlsGalleryPickBtn";
+      galBtn.type = "button";
+      galBtn.innerText = "📁 गैलरी से फ़ोटो चुनें";
+      galBtn.style.cssText = "flex:2;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border:none;border-radius:10px;padding:11px 10px;font-size:14px;font-weight:800;cursor:pointer;";
+      galBtn.onclick = function() {
+        fileInp.click();
+      };
+
+      switchBtn.parentNode.appendChild(fileInp);
+      switchBtn.parentNode.appendChild(galBtn);
+    }
+  }
+
+  // 2. गैलरी से चुनी गई फ़ोटो को स्कैन करने का इंजन
+  function processSelectedGalleryFile(input) {
+    if (!input || !input.files || !input.files[0]) return;
+    var st = document.getElementById("mlsFaceStatus");
+    if (typeof faceapi === "undefined") {
+      if (st) st.innerText = "⏳ AI मॉडल लोड हो रहा है, 2 सेकंड बाद दोबारा चुनें...";
+      return;
+    }
+    autoScanLocked = true;
+    if (st) st.innerText = "🔍 गैलरी फ़ोटो से चेहरा जांचा जा रहा है...";
+
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var vid = document.getElementById("mlsFaceVideo");
+        var prevPreview = document.getElementById("mlsGalPreviewImg");
+        if (!prevPreview && vid && vid.parentNode) {
+          prevPreview = document.createElement("img");
+          prevPreview.id = "mlsGalPreviewImg";
+          prevPreview.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;border-radius:14px;";
+          vid.parentNode.appendChild(prevPreview);
+        }
+        if (prevPreview) {
+          prevPreview.src = e.target.result;
+          prevPreview.style.display = "block";
+        }
+
+        // गैलरी इमेज को अस्थायी रूप से वीडियो के स्थान पर रखकर मौजूदा स्कैन चलाएं
+        faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks()
+          .withFaceDescriptor()
+          .then(function(det) {
+            if (!det) {
+              if (st) st.innerText = "⚠️ इस फ़ोटो में चेहरा साफ़ नहीं दिखा! दूसरी साफ़ फ़ोटो चुनें।";
+              if (prevPreview) prevPreview.style.display = "none";
+              autoScanLocked = false;
+              return;
+            }
+            // फ़ोटो को वीडियो कैनवास पर ड्रॉ करके मौजूदा captureAndProcessFace जैसा मैच चलाएं
+            var cvs = document.createElement("canvas");
+            cvs.width = 360; cvs.height = 360;
+            cvs.getContext("2d").drawImage(img, 0, 0, 360, 360);
+            window._mlsOverridePhotoB64 = cvs.toDataURL("image/jpeg", 0.78);
+            window._mlsOverrideDescriptor = Array.from(det.descriptor);
+
+            if (typeof window.captureAndProcessFace === "function") {
+              // अस्थायी रूप से video को img जैसा व्यवहार दें ताकि मौजूदा फॉर्म और मैचिंग 100% चले
+              var origGetEl = document.getElementById.bind(document);
+              document.getElementById = function(id) {
+                if (id === "mlsFaceVideo") return img;
+                return origGetEl(id);
+              };
+              window.captureAndProcessFace();
+              setTimeout(function() {
+                document.getElementById = origGetEl;
+              }, 1200);
+            }
+          })
+          .catch(function() {
+            if (st) st.innerText = "⚠️ फ़ोटो स्कैन में त्रुटि, दोबारा प्रयास करें।";
+            autoScanLocked = false;
+          });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+    input.value = "";
+  }
+
+  // 3. लाइव कैमरे से अपने आप (Auto-Scan) चेहरा पहचानने का लूप
+  function runAutoFaceLoop() {
+    var modal = document.getElementById("mlsFaceModal");
+    if (!modal || modal.style.display === "none" || modal.classList.contains("hidden")) {
+      autoScanLocked = false;
+      stableFrames = 0;
+      var gp = document.getElementById("mlsGalPreviewImg");
+      if (gp) gp.style.display = "none";
+      return;
+    }
+
+    if (autoScanLocked) return;
+    var vid = document.getElementById("mlsFaceVideo");
+    var st = document.getElementById("mlsFaceStatus");
+    var oval = modal.querySelector(".mls-face-oval");
+
+    if (!vid || vid.readyState < 2 || typeof faceapi === "undefined" || !faceapi.nets || !faceapi.nets.tinyFaceDetector || !faceapi.nets.tinyFaceDetector.params) {
+      return;
+    }
+
+    faceapi.detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.65 }))
+      .then(function(det) {
+        if (autoScanLocked) return;
+        if (!det) {
+          stableFrames = 0;
+          if (oval) oval.style.borderColor = "#f87171";
+          if (st && st.innerText.indexOf("लोड") === -1) {
+            st.innerText = "⚠️ चेहरा गोले के अंदर लाएं और सीधा देखें...";
+          }
+          return;
+        }
+
+        var box = det.box;
+        var ratio = box.width / (vid.videoWidth || 320);
+        if (ratio < 0.22) {
+          stableFrames = 0;
+          if (oval) oval.style.borderColor = "#fbbf24";
+          if (st) st.innerText = "🔍 चेहरा थोड़ा करीब लाएं...";
+          return;
+        }
+
+        stableFrames++;
+        if (oval) oval.style.borderColor = "#4ade80";
+        if (stableFrames < 2) {
+          if (st) st.innerText = "⏳ चेहरा मिल गया! बस 1 सेकंड स्थिर रहें...";
+        } else {
+          autoScanLocked = true;
+          if (st) st.innerText = "✅ चेहरा साफ़ है! अपने आप स्कैन हो रहा है...";
+          if (typeof window.captureAndProcessFace === "function") {
+            window.captureAndProcessFace();
+          }
+        }
+      })
+      .catch(function(){});
+  }
+
+  // मोडल दोबारा खुलने पर ऑटो-स्कैन को फिर से रीसेट करें
+  var origOpen = window.openMlsFaceModal;
+  if (typeof origOpen === "function") {
+    window.openMlsFaceModal = function(mode) {
+      autoScanLocked = false;
+      stableFrames = 0;
+      var gp = document.getElementById("mlsGalPreviewImg");
+      if (gp) gp.style.display = "none";
+      origOpen(mode);
+      setTimeout(upgradeFaceScannerUI, 150);
+    };
+  }
+
+  setInterval(upgradeFaceScannerUI, 600);
+  setInterval(runAutoFaceLoop, 650);
+})();
+</script>
+<!-- === END AUTO SMART FACE SCAN + GALLERY ADD-ON === -->
 
 </body>
 </html>
