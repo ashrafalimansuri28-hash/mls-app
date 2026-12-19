@@ -53,12 +53,63 @@
   </style>
 </head>
 <body>
-  <!-- टॉप हेडर: Iss | Pend | Ret -->
-  <div class="topbar">
-    <div class="top-stats" id="topStatText">🔋 Iss: 0 | ⏳ Pend: 0 | ✅ Ret: 0</div>
-    <span class="pill-admin">👑 एडमिन</span>
-  </div>
+  <!-- === MLS FULL-SCREEN STYLISH SPLASH OVERLAY === -->
+  <div id="mlsFullSplash" style="position:fixed;inset:0;z-index:9999999;background:radial-gradient(circle at 50% 42%, #132338 0%, #09111e 65%, #030712 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:opacity 0.45s ease, visibility 0.45s ease;">
+    <!-- बड़ा 3D स्टाइलिश MS / MLS लोगो (बिना किसी छोटे बॉक्स के, सीधे स्क्रीन पर) -->
+    <div style="position:relative;width:240px;height:210px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;filter:drop-shadow(0 18px 35px rgba(0,0,0,0.85)) drop-shadow(0 0 28px rgba(6,182,212,0.32));">
+      <svg width="230" height="200" viewBox="0 0 240 200" fill="none" xmlns="http://w3.org">
+        <defs>
+          <linearGradient id="msGold3D" x1="20" y1="20" x2="210" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFBEB"/>
+            <stop offset="28%" stop-color="#FCD34D"/>
+            <stop offset="65%" stop-color="#D97706"/>
+            <stop offset="100%" stop-color="#78350F"/>
+          </linearGradient>
+          <linearGradient id="msCyan3D" x1="80" y1="40" x2="170" y2="175" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#A5F3FC"/>
+            <stop offset="45%" stop-color="#06B6D4"/>
+            <stop offset="100%" stop-color="#0369A1"/>
+          </linearGradient>
+        </defs>
+        <!-- स्टाइलिश 3D M -->
+        <path d="M22 152V42H46L82 96L118 42H142V152H118V82L82 134L46 82V152H22Z" fill="url(#msGold3D)"/>
+        <!-- बीच में चमकता हुआ Cyan L (बैटरी पिलर स्टाइल) -->
+        <path d="M98 62H122V144H168V164H98V62Z" fill="url(#msCyan3D)"/>
+        <!-- स्टाइलिश 3D S जो M और L के ऊपर से गुजरता है -->
+        <path d="M214 68C214 50 198 40 176 40C154 40 138 50 138 68C138 86 154 94 176 99C194 103 200 108 200 118C200 128 190 134 175 134C160 134 150 127 148 116H122C125 142 145 156 175 156C206 156 226 141 226 117C226 97 211 87 186 82C169 78 164 74 164 66C164 58 171 54 182 54C193 54 199 59 200 68H214Z" fill="url(#msGold3D)"/>
+        <!-- ऊपर बिजली का चमकता निशान -->
+        <path d="M126 10L106 42H122L116 68L138 36H122L126 10Z" fill="#38BDF8"/>
+      </svg>
+    </div>
 
+    <div style="font-size:22px;font-weight:900;letter-spacing:2px;color:#F8FAFC;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,0.8);margin-bottom:6px;">MUSHARRAF LIGHTING SOLUTION</div>
+    <div style="font-size:16px;font-weight:800;letter-spacing:1px;color:#FCD34D;margin-bottom:6px;">मुशर्रफ़ लाइटिंग सॉल्यूशन</div>
+    <div style="font-size:12px;font-weight:700;letter-spacing:2.5px;color:#38BDF8;text-transform:uppercase;margin-bottom:38px;">BATTERY RENTAL &amp; LIGHTING</div>
+
+    <div style="width:170px;height:4px;background:#1E293B;border-radius:99px;overflow:hidden;">
+      <div id="mlsSplashBar" style="width:0%;height:100%;background:linear-gradient(90deg,#F59E0B,#38BDF8);transition:width 1.35s linear;"></div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var bar = document.getElementById('mlsSplashBar');
+    var sp = document.getElementById('mlsFullSplash');
+    if (bar) setTimeout(function(){ bar.style.width = '100%'; }, 30);
+    if (sp) {
+      setTimeout(function(){
+        sp.style.opacity = '0';
+        sp.style.visibility = 'hidden';
+        setTimeout(function(){ if(sp && sp.parentNode) sp.parentNode.removeChild(sp); }, 450);
+      }, 1400);
+    }
+  })();
+  </script>
+
+  <!-- टॉप हेडर (पुराना डुप्लीकेट Iss/Pend/Ret छुपाया गया) -->
+  <div class="topbar">
+    <div class="top-stats" id="topStatText" style="display:none !important;">📦 Iss: 0 | ⏳ Pend: 0 | ✅ Ret: 0</div>
+    <span class="pill-admin" style="margin-left:auto;">👑 एडमिन</span>
+  </div>
   <div class="wrap">
     <div id="loadingBox" class="card" style="text-align:center;color:#38bdf8;font-weight:700;">⏳ लाइव डेटा लोड हो रहा है...</div>
 
