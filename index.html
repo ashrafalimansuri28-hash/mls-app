@@ -3708,7 +3708,7 @@ setInterval(function() {
 })();
 </script>
 <!-- === END AUTO SMART FACE SCAN + GALLERY ADD-ON === -->
-<!-- === ADD-ON: FACE MATCH PHOTO THUMBNAIL + SAFE PHOTO LIGHTBOX === -->
+<!-- === ADD-ON: LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
 <div id="mlsSafePhotoZoom" style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(2,6,23,0.92);flex-direction:column;align-items:center;justify-content:center;padding:18px;">
   <button type="button" onclick="closeMlsSafeZoom()" style="position:fixed;top:16px;right:16px;z-index:10000000;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:900;box-shadow:0 4px 15px rgba(0,0,0,0.6);cursor:pointer;">✖ बंद करें</button>
   <img id="mlsSafeZoomImg" src="" style="max-width:94%;max-height:76vh;border-radius:16px;border:3px solid #38bdf8;box-shadow:0 12px 35px rgba(0,0,0,0.8);object-fit:contain;">
@@ -3717,7 +3717,6 @@ setInterval(function() {
 
 <script>
 (function(){
-  // 1. फ़ोटो बड़ा करके दिखाने और सुरक्षित बंद करने का सिस्टम
   window.openMlsSafeZoom = function(src) {
     if (!src) return;
     var box = document.getElementById("mlsSafePhotoZoom");
@@ -3732,7 +3731,6 @@ setInterval(function() {
   window.closeMlsSafeZoom = function() {
     var box = document.getElementById("mlsSafePhotoZoom");
     if (box) box.style.display = "none";
-    // यदि कोई पुराना फोटो ज़ूम ओवरले भी खुला हो तो उसे भी बंद करें
     var allDivs = document.querySelectorAll("div");
     for (var i = 0; i < allDivs.length; i++) {
       var d = allDivs[i];
@@ -3745,7 +3743,6 @@ setInterval(function() {
     }
   };
 
-  // ज़ूम बॉक्स पर कहीं भी टैप करने पर तुरंत बंद हो
   var zoomBox = document.getElementById("mlsSafePhotoZoom");
   if (zoomBox) {
     zoomBox.addEventListener("click", function() {
@@ -3753,7 +3750,6 @@ setInterval(function() {
     });
   }
 
-  // पुराने ज़ूम ओवरले पर टैप करने पर भी बंद हो जाए
   document.addEventListener("click", function(e) {
     var t = e.target;
     if (!t) return;
@@ -3763,7 +3759,6 @@ setInterval(function() {
     }
   }, true);
 
-  // Back बटन दबाने पर ऐप बंद न हो, सिर्फ़ बड़ी फ़ोटो बंद हो
   window.addEventListener("popstate", function() {
     var box = document.getElementById("mlsSafePhotoZoom");
     if (box && box.style.display === "flex") {
@@ -3783,7 +3778,7 @@ setInterval(function() {
     }
   });
 
-  // 2. ग्राहक की ID से उसकी असली फ़ोटो ढूंढने का फंक्शन
+  // ग्राहक की ID से उसकी असली फ़ोटो निकालना (बिना टूटे लिंक के)
   function findCustPhotoById(cid) {
     if (!cid || typeof STATE === "undefined" || !Array.isArray(STATE.customers)) return "";
     var up = String(cid).trim().toUpperCase();
@@ -3791,21 +3786,21 @@ setInterval(function() {
       var c = STATE.customers[i];
       var idVal = String(c.id || c.Customer_ID || "").trim().toUpperCase();
       if (idVal === up) {
-        var p = c.photo || c.Photo_URL || c.image || "";
-        if (p && p.indexOf("http") === 0 || p.indexOf("data:image") === 0) {
-          // Google Drive लिंक को सीधे दिखने वाले इमेज लिंक में बदलें
-          var m = p.match(/[-\w]{25,}/);
-          if (p.indexOf("https://google.com") !== -1 && m) {
-            return "https://google.com" + m[0] + "&sz=w400";
-          }
-          return p;
+        var p = String(c.photo || c.Photo_URL || c.image || "").trim();
+        if (!p) return "";
+        if (p.indexOf("data:image") === 0) return p;
+        // यदि Google Drive ID मिले तो सीधे काम करने वाला lh3 लिंक बनाएं
+        var idMatch = p.match(/[-\w]{25,}/);
+        if (idMatch && (p.indexOf("drive") !== -1 || p.indexOf("google") !== -1)) {
+          return "https://" + "https://googleusercontent.com" + idMatch[0] + "=w400";
         }
+        return p;
       }
     }
     return "";
   }
 
-  // 3. AI चेहरा मैच कार्ड (.mls-dup-card) में साइड में फ़ोटो लगाएं और टैप पर ज़ूम जोड़ें
+  // मैच कार्ड में बड़ा (82x82) फ़ोटो बॉक्स बाईं तरफ और नाम-नंबर दाईं तरफ सेट करें
   setInterval(function() {
     var cards = document.querySelectorAll("#mlsFaceMatchesBox .mls-dup-card");
     for (var i = 0; i < cards.length; i++) {
@@ -3819,20 +3814,25 @@ setInterval(function() {
 
       if (photoUrl) {
         var row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:6px;";
+        row.style.cssText = "display:flex;align-items:center;gap:12px;margin-bottom:10px;";
 
         var img = document.createElement("img");
         img.src = photoUrl;
-        img.style.cssText = "width:58px;height:58px;border-radius:12px;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;";
-        img.onclick = (function(u) {
-          return function(ev) {
-            ev.stopPropagation();
-            openMlsSafeZoom(u);
-          };
-        })(photoUrl);
+        img.style.cssText = "width:82px;height:82px;border-radius:14px;object-fit:cover;border:2.5px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
+        // यदि lh3 न खुले तो Drive thumbnail बैकअप लगाएं
+        img.onerror = function() {
+          var m = this.src.match(/[-\w]{25,}/);
+          if (m && this.src.indexOf("lh3") !== -1) {
+            this.src = "https://" + "https://google.com" + m[0] + "&sz=w400";
+          }
+        };
+        img.onclick = function(ev) {
+          ev.stopPropagation();
+          openMlsSafeZoom(this.src);
+        };
 
         var infoWrap = document.createElement("div");
-        infoWrap.style.cssText = "flex:1;min-width:0;";
+        infoWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;";
 
         var btn = card.querySelector("button");
         while (card.firstChild && card.firstChild !== btn) {
@@ -3847,7 +3847,7 @@ setInterval(function() {
   }, 400);
 })();
 </script>
-<!-- === END FACE MATCH PHOTO THUMBNAIL + SAFE PHOTO LIGHTBOX === -->
+<!-- === END LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
 
 </body>
 </html>
