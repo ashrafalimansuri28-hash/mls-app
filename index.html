@@ -3708,6 +3708,146 @@ setInterval(function() {
 })();
 </script>
 <!-- === END AUTO SMART FACE SCAN + GALLERY ADD-ON === -->
+<!-- === ADD-ON: FACE MATCH PHOTO THUMBNAIL + SAFE PHOTO LIGHTBOX === -->
+<div id="mlsSafePhotoZoom" style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(2,6,23,0.92);flex-direction:column;align-items:center;justify-content:center;padding:18px;">
+  <button type="button" onclick="closeMlsSafeZoom()" style="position:fixed;top:16px;right:16px;z-index:10000000;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:900;box-shadow:0 4px 15px rgba(0,0,0,0.6);cursor:pointer;">✖ बंद करें</button>
+  <img id="mlsSafeZoomImg" src="" style="max-width:94%;max-height:76vh;border-radius:16px;border:3px solid #38bdf8;box-shadow:0 12px 35px rgba(0,0,0,0.8);object-fit:contain;">
+  <div style="margin-top:14px;background:#1e293b;color:#f8fafc;padding:8px 16px;border-radius:99px;font-size:13px;font-weight:800;border:1px solid #475569;">✖ बंद करने के लिए कहीं भी टैप करें</div>
+</div>
+
+<script>
+(function(){
+  // 1. फ़ोटो बड़ा करके दिखाने और सुरक्षित बंद करने का सिस्टम
+  window.openMlsSafeZoom = function(src) {
+    if (!src) return;
+    var box = document.getElementById("mlsSafePhotoZoom");
+    var img = document.getElementById("mlsSafeZoomImg");
+    if (box && img) {
+      img.src = src;
+      box.style.display = "flex";
+      try { history.pushState({ mlsPhotoZoom: true }, "", ""); } catch (e) {}
+    }
+  };
+
+  window.closeMlsSafeZoom = function() {
+    var box = document.getElementById("mlsSafePhotoZoom");
+    if (box) box.style.display = "none";
+    // यदि कोई पुराना फोटो ज़ूम ओवरले भी खुला हो तो उसे भी बंद करें
+    var allDivs = document.querySelectorAll("div");
+    for (var i = 0; i < allDivs.length; i++) {
+      var d = allDivs[i];
+      if (d.id !== "mlsSafePhotoZoom" && d.innerText && d.innerText.indexOf("बंद करने के लिए कहीं भी टैप करें") !== -1) {
+        var parentOverlay = d.closest('[style*="fixed"]') || d.parentElement;
+        if (parentOverlay && parentOverlay.id !== "mlsSafePhotoZoom") {
+          parentOverlay.style.display = "none";
+        }
+      }
+    }
+  };
+
+  // ज़ूम बॉक्स पर कहीं भी टैप करने पर तुरंत बंद हो
+  var zoomBox = document.getElementById("mlsSafePhotoZoom");
+  if (zoomBox) {
+    zoomBox.addEventListener("click", function() {
+      closeMlsSafeZoom();
+    });
+  }
+
+  // पुराने ज़ूम ओवरले पर टैप करने पर भी बंद हो जाए
+  document.addEventListener("click", function(e) {
+    var t = e.target;
+    if (!t) return;
+    var ov = t.closest ? t.closest('[style*="fixed"]') : null;
+    if (ov && ov.id !== "mlsSafePhotoZoom" && ov.innerText && ov.innerText.indexOf("बंद करने के लिए कहीं भी टैप करें") !== -1) {
+      ov.style.display = "none";
+    }
+  }, true);
+
+  // Back बटन दबाने पर ऐप बंद न हो, सिर्फ़ बड़ी फ़ोटो बंद हो
+  window.addEventListener("popstate", function() {
+    var box = document.getElementById("mlsSafePhotoZoom");
+    if (box && box.style.display === "flex") {
+      box.style.display = "none";
+      try { history.pushState({ mlsGuard: Date.now() }, "", ""); } catch (e) {}
+    }
+    var allDivs = document.querySelectorAll("div");
+    for (var i = 0; i < allDivs.length; i++) {
+      var d = allDivs[i];
+      if (d.id !== "mlsSafePhotoZoom" && d.offsetParent !== null && d.innerText && d.innerText.indexOf("बंद करने के लिए कहीं भी टैप करें") !== -1) {
+        var ov = d.closest('[style*="fixed"]') || d.parentElement;
+        if (ov) {
+          ov.style.display = "none";
+          try { history.pushState({ mlsGuard: Date.now() }, "", ""); } catch (e) {}
+        }
+      }
+    }
+  });
+
+  // 2. ग्राहक की ID से उसकी असली फ़ोटो ढूंढने का फंक्शन
+  function findCustPhotoById(cid) {
+    if (!cid || typeof STATE === "undefined" || !Array.isArray(STATE.customers)) return "";
+    var up = String(cid).trim().toUpperCase();
+    for (var i = 0; i < STATE.customers.length; i++) {
+      var c = STATE.customers[i];
+      var idVal = String(c.id || c.Customer_ID || "").trim().toUpperCase();
+      if (idVal === up) {
+        var p = c.photo || c.Photo_URL || c.image || "";
+        if (p && p.indexOf("http") === 0 || p.indexOf("data:image") === 0) {
+          // Google Drive लिंक को सीधे दिखने वाले इमेज लिंक में बदलें
+          var m = p.match(/[-\w]{25,}/);
+          if (p.indexOf("https://google.com") !== -1 && m) {
+            return "https://google.com" + m[0] + "&sz=w400";
+          }
+          return p;
+        }
+      }
+    }
+    return "";
+  }
+
+  // 3. AI चेहरा मैच कार्ड (.mls-dup-card) में साइड में फ़ोटो लगाएं और टैप पर ज़ूम जोड़ें
+  setInterval(function() {
+    var cards = document.querySelectorAll("#mlsFaceMatchesBox .mls-dup-card");
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.getAttribute("data-photo-added") === "1") continue;
+      card.setAttribute("data-photo-added", "1");
+
+      var idMatch = (card.innerText || "").match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
+      var cid = idMatch ? idMatch[1] : "";
+      var photoUrl = findCustPhotoById(cid);
+
+      if (photoUrl) {
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:6px;";
+
+        var img = document.createElement("img");
+        img.src = photoUrl;
+        img.style.cssText = "width:58px;height:58px;border-radius:12px;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;";
+        img.onclick = (function(u) {
+          return function(ev) {
+            ev.stopPropagation();
+            openMlsSafeZoom(u);
+          };
+        })(photoUrl);
+
+        var infoWrap = document.createElement("div");
+        infoWrap.style.cssText = "flex:1;min-width:0;";
+
+        var btn = card.querySelector("button");
+        while (card.firstChild && card.firstChild !== btn) {
+          infoWrap.appendChild(card.firstChild);
+        }
+
+        row.appendChild(img);
+        row.appendChild(infoWrap);
+        card.insertBefore(row, btn || null);
+      }
+    }
+  }, 400);
+})();
+</script>
+<!-- === END FACE MATCH PHOTO THUMBNAIL + SAFE PHOTO LIGHTBOX === -->
 
 </body>
 </html>
