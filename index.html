@@ -1174,30 +1174,29 @@
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-                 var cPend = document.querySelectorAll("#detReturnChips .chip").length;
-        var cRet = 0, cIss = cPend;
+        var cPend = document.querySelectorAll("#detReturnChips .chip").length;
+        var cRet = 0, cIss = 0;
         var detEl = document.getElementById("detailScreen");
         var detTxt = detEl ? (detEl.innerText || "") : "";
+        var idMatch = detTxt.match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
+        var targetId = idMatch ? idMatch[1].toUpperCase() : "";
         var allCustRows = (typeof STATE !== "undefined") ? (STATE.dailyList || []).concat(STATE.marketHistoryList || []) : [];
         for (var j = 0; j < allCustRows.length; j++) {
           var rItem = allCustRows[j];
-          var cName = String(rItem.name || rItem.customerName || "").trim();
-          var cPhone = String(rItem.phone || rItem.mobile || "").trim();
-          if ((cName && detTxt.indexOf(cName) !== -1) || (cPhone && cPhone.length >= 6 && detTxt.indexOf(cPhone) !== -1)) {
+          var rowStr = JSON.stringify(rItem).toUpperCase();
+          if (targetId && rowStr.indexOf(targetId) !== -1) {
             var issList = rItem.issued ? String(rItem.issued).split(",").filter(function(x){ return x.trim() !== "" && x.trim() !== "-"; }) : [];
             var retList = (rItem.returned && String(rItem.returned).indexOf("बाकी") === -1) ? String(rItem.returned).split(",").filter(function(x){ return x.trim() !== "" && x.trim() !== "-"; }) : [];
-            if (issList.length > 0 || retList.length > 0) {
-              cRet = retList.length;
-              cIss = issList.length > 0 ? issList.length : (cPend + cRet);
-              if (cIss < (cPend + cRet)) cIss = cPend + cRet;
-              break;
-            }
+            cIss += issList.length;
+            cRet += retList.length;
           }
         }
+        if (cIss === 0) cIss = cPend + cRet;
+        if (cIss < (cPend + cRet)) cIss = cPend + cRet;
+        if (cRet === 0 && cIss > cPend) cRet = cIss - cPend;
         document.getElementById("mlsCustIss").innerText = cIss;
         document.getElementById("mlsCustPend").innerText = cPend;
         document.getElementById("mlsCustRet").innerText = cRet;
-
 
         if (!document.getElementById("mlsToggleDetailsBtn")) {
           rowsBox.style.display = "none";
