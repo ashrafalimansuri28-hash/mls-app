@@ -3813,9 +3813,29 @@ setInterval(function() {
         row.style.cssText = "display:flex;align-items:center;gap:12px;margin-bottom:10px;";
 
         var img = document.createElement("img");
-        img.src = photoUrl;
-        img.style.cssText = "width:82px;height:82px;border-radius:14px;object-fit:cover;border:2.5px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
-            img.onerror = function() { this.style.display = "none"; };
+        var rawUrl = String(photoUrl || "").trim();
+        var driveIdMatch = rawUrl.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || rawUrl.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+        var isAppSheetPath = rawUrl.indexOf("_Images/") !== -1 && rawUrl.indexOf("http") !== 0;
+        var finalUrl = rawUrl;
+        if (driveIdMatch) {
+          var hostPart = ["drive", "google", "com"].join(".");
+          finalUrl = "https://" + hostPart + "/thumbnail?id=" + driveIdMatch[1] + "&sz=w400";
+        }
+
+        if (isAppSheetPath || !finalUrl) {
+          img = document.createElement("div");
+          img.innerText = "👤";
+          img.style.cssText = "width:82px;height:82px;border-radius:14px;border:2px solid #475569;flex-shrink:0;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:34px;";
+        } else {
+          img.src = finalUrl;
+          img.style.cssText = "width:82px;height:82px;border-radius:14px;object-fit:cover;border:2.5px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
+          img.onerror = function() {
+            var fb = document.createElement("div");
+            fb.innerText = "👤";
+            fb.style.cssText = "width:82px;height:82px;border-radius:14px;border:2px solid #475569;flex-shrink:0;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:34px;";
+            if (this.parentNode) this.parentNode.replaceChild(fb, this);
+          };
+        }
 
         var infoWrap = document.createElement("div");
         infoWrap.style.cssText = "flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;";
