@@ -1174,15 +1174,30 @@
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-            var rowsTxt = rowsBox.innerText || "";
-        var retIdMatch = rowsTxt.match(/Return_Battery\s*([^\n\r]+)/i);
-        var retArr = (retIdMatch && retIdMatch[1].indexOf("बाकी") === -1 && retIdMatch[1].trim() !== "-") ? retIdMatch[1].split(",").filter(function(x){ return x.trim() !== ""; }) : [];
-        var cPend = document.querySelectorAll("#detReturnChips .chip").length;
-        var cRet = retArr.length;
-        var cIss = cPend + cRet;
+                 var cPend = document.querySelectorAll("#detReturnChips .chip").length;
+        var cRet = 0, cIss = cPend;
+        var detEl = document.getElementById("detailScreen");
+        var detTxt = detEl ? (detEl.innerText || "") : "";
+        var allCustRows = (typeof STATE !== "undefined") ? (STATE.dailyList || []).concat(STATE.marketHistoryList || []) : [];
+        for (var j = 0; j < allCustRows.length; j++) {
+          var rItem = allCustRows[j];
+          var cName = String(rItem.name || rItem.customerName || "").trim();
+          var cPhone = String(rItem.phone || rItem.mobile || "").trim();
+          if ((cName && detTxt.indexOf(cName) !== -1) || (cPhone && cPhone.length >= 6 && detTxt.indexOf(cPhone) !== -1)) {
+            var issList = rItem.issued ? String(rItem.issued).split(",").filter(function(x){ return x.trim() !== "" && x.trim() !== "-"; }) : [];
+            var retList = (rItem.returned && String(rItem.returned).indexOf("बाकी") === -1) ? String(rItem.returned).split(",").filter(function(x){ return x.trim() !== "" && x.trim() !== "-"; }) : [];
+            if (issList.length > 0 || retList.length > 0) {
+              cRet = retList.length;
+              cIss = issList.length > 0 ? issList.length : (cPend + cRet);
+              if (cIss < (cPend + cRet)) cIss = cPend + cRet;
+              break;
+            }
+          }
+        }
         document.getElementById("mlsCustIss").innerText = cIss;
         document.getElementById("mlsCustPend").innerText = cPend;
         document.getElementById("mlsCustRet").innerText = cRet;
+
 
         if (!document.getElementById("mlsToggleDetailsBtn")) {
           rowsBox.style.display = "none";
