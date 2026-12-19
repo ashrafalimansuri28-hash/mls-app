@@ -1129,19 +1129,23 @@
         var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
         if (target) target.parentNode.insertBefore(grid, target);
       }
-             var gIss = 0, gPend = 0, gRet = 0;
-          if (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) {
-            for (var d = 0; d < STATE.dailyList.length; d++) {
-              var dr = STATE.dailyList[d];
-              var dp = Number(dr.pendingCount || 0);
-              var dret = Number(dr.returnedCount || 0);
-              var diss = (Array.isArray(dr.issuedList) && dr.issuedList.length > 0) ? dr.issuedList.length : (dp + dret);
-              gIss += diss; gPend += dp; gRet += dret;
-            }
+        var gIss = 0, gPend = 0, gRet = 0;
+        if (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) {
+          for (var d = 0; d < STATE.dailyList.length; d++) {
+            var dr = STATE.dailyList[d];
+            var dp = Number(dr.pendingCount || 0);
+            var dret = Number(dr.returnedCount || 0);
+            var dqty = Number(dr.qty || dr.batteryCount || dr.totalCount || 0);
+            var diss = (Array.isArray(dr.issuedList) && dr.issuedList.length > 0) ? dr.issuedList.length : Math.max(dqty, dp + dret);
+            if (diss === 0 && (dp > 0 || dret > 0)) diss = dp + dret;
+            gIss += diss;
+            gRet += dret;
           }
-          document.getElementById("mlsBoxIss").innerText = gIss;
-          document.getElementById("mlsBoxPend").innerText = gPend;
-          document.getElementById("mlsBoxRet").innerText = gRet;
+        }
+        gPend = Math.max(0, gIss - gRet);
+        document.getElementById("mlsBoxIss").innerText = gIss;
+        document.getElementById("mlsBoxPend").innerText = gPend;
+        document.getElementById("mlsBoxRet").innerText = gRet;
 
     }
 
