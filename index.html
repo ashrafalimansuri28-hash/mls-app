@@ -3350,29 +3350,32 @@ setInterval(function() {
 })();
 </script>
 <!-- === END PULL-TO-REFRESH ADD-ON === -->
-<!-- === ADD-ON: CLEAN LEFT SLIDE MENU (☰) FOR EXTRA FEATURES === -->
+<!-- === ADD-ON: CLEAN LEFT SLIDE MENU + SEARCH TOP + STATS BELOW === -->
 <style>
-  /* मुख्य स्क्रीन से बड़े तैरते बटनों को छुपाएं ताकि स्क्रीन साफ रहे */
-  #mlsTopBlockBtn, #mlsAdmOpenBtn, #mlsTopAdminBtn, #mlsTopRefreshBtn {
+  /* मुख्य स्क्रीन से सभी बड़े तैरते बटनों को छुपाएं */
+  #mlsTopBlockBtn, #mlsAdmOpenBtn, #mlsTopAdminBtn, #mlsTopRefreshBtn, [id*="AdminBtn"], [id*="admBtn"] {
+    display: none !important;
+  }
+  .topbar {
     display: none !important;
   }
   #mlsLeftMenuBtn {
     position: fixed;
     top: 10px;
-    left: 12px;
+    left: 10px;
     z-index: 99990;
     background: linear-gradient(135deg, #1e293b, #0f172a);
     color: #38bdf8;
     border: 1.5px solid #38bdf8;
     border-radius: 10px;
-    padding: 7px 12px;
+    padding: 8px 11px;
     font-size: 16px;
     font-weight: 900;
     cursor: pointer;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
   }
   #mlsSideDrawerBackdrop {
     position: fixed;
@@ -3413,12 +3416,9 @@ setInterval(function() {
     align-items: center;
     gap: 10px;
   }
-  .mls-drawer-item:active {
-    background: #334155;
-  }
 </style>
 
-<button id="mlsLeftMenuBtn" type="button" onclick="openMlsSideDrawer()">☰ <span style="font-size:12px;letter-spacing:0.5px;">मेनू</span></button>
+<button id="mlsLeftMenuBtn" type="button" onclick="openMlsSideDrawer()">☰</button>
 
 <div id="mlsSideDrawerBackdrop" onclick="closeMlsSideDrawer()"></div>
 <div id="mlsSideDrawer">
@@ -3427,7 +3427,7 @@ setInterval(function() {
     <button type="button" onclick="closeMlsSideDrawer()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✖</button>
   </div>
 
-  <button type="button" class="mls-drawer-item" style="border-color:#10b981;color:#34d399;" onclick="closeMlsSideDrawer(); var ab = document.getElementById('mlsAdmOpenBtn') || document.getElementById('mlsTopAdminBtn'); if(ab){ ab.style.display='block'; ab.click(); ab.style.display='none'; } else { var am = document.getElementById('mlsAdminModal'); if(am){ am.classList.remove('hidden'); am.style.display='flex'; } }">
+  <button type="button" class="mls-drawer-item" style="border-color:#10b981;color:#34d399;" onclick="closeMlsSideDrawer(); var allB = document.querySelectorAll('button'); var clicked = false; for(var i=0;i<allB.length;i++){ if(!allB[i].closest('#mlsSideDrawer') && (allB[i].innerText||'').indexOf('Admin')!==-1){ allB[i].style.setProperty('display','block','important'); allB[i].click(); allB[i].style.setProperty('display','none','important'); clicked=true; break; } } if(!clicked){ var am=document.getElementById('mlsAdminModal'); if(am){ am.classList.remove('hidden'); am.style.display='flex'; } }">
     👑 Admin Users (यूज़र और रिचार्ज)
   </button>
 
@@ -3435,7 +3435,7 @@ setInterval(function() {
     🚫 Block / Unblock ग्राहक
   </button>
 
-  <button type="button" class="mls-drawer-item" style="border-color:#38bdf8;color:#7dd3FC;" onclick="closeMlsSideDrawer(); if(typeof mlsDoForceRefresh === 'function'){ mlsDoForceRefresh(); } else { location.reload(true); }">
+  <button type="button" class="mls-drawer-item" style="border-color:#38bdf8;color:#7dd3fc;" onclick="closeMlsSideDrawer(); if(typeof mlsDoForceRefresh === 'function'){ mlsDoForceRefresh(); } else { location.reload(true); }">
     🔄 ताज़ा अपडेट (Force Refresh)
   </button>
 </div>
@@ -3455,20 +3455,49 @@ setInterval(function() {
     if (dr) dr.style.left = '-280px';
   };
 
-  // मुख्य स्क्रीन के ऊपर से अतिरिक्त खाली पैडिंग हटाकर तीनों डब्बों को ऊपर सेट करें
-  setTimeout(function(){
-    var adminBtns = document.querySelectorAll('button');
-    for (var i = 0; i < adminBtns.length; i++) {
-      var txt = (adminBtns[i].innerText || '').trim();
-      if ((txt.indexOf('Admin Users') !== -1 || txt.indexOf('Block / Unblock') !== -1) && adminBtns[i].id !== 'mlsLeftMenuBtn' && !adminBtns[i].closest('#mlsSideDrawer')) {
-        adminBtns[i].style.setProperty('display', 'none', 'important');
+  function organizeTopLayout() {
+    // 1. मुख्य स्क्रीन पर दिखने वाले सभी Admin Users और Block/Unblock बटनों को छुपाएं
+    var btns = document.querySelectorAll('button, div');
+    for (var i = 0; i < btns.length; i++) {
+      var el = btns[i];
+      if (el.id === 'mlsLeftMenuBtn' || el.closest('#mlsSideDrawer') || el.closest('#mlsAdminModal') || el.closest('#mlsBlockSearchModal')) continue;
+      var txt = (el.innerText || '').trim();
+      if (el.children.length === 0 && (txt === '👑 Admin Users' || txt === 'Admin Users' || txt === '🚫 Block / Unblock' || txt === 'Block / Unblock')) {
+        el.style.setProperty('display', 'none', 'important');
+        if (el.parentElement && el.parentElement.tagName === 'BUTTON') {
+          el.parentElement.style.setProperty('display', 'none', 'important');
+        }
       }
     }
+
+    // 2. ऊपर की खाली जगह हटाएं
     var wrap = document.querySelector('.wrap');
     if (wrap) {
-      wrap.style.paddingTop = '44px';
+      wrap.style.setProperty('padding-top', '10px', 'important');
+      wrap.style.setProperty('margin-top', '0px', 'important');
     }
-  }, 500);
+
+    // 3. सर्च बार को सबसे ऊपर लाएं (☰ बटन के बगल में) और तीनों डब्बों को सर्च बार के नीचे सेट करें
+    var searchInp = document.querySelector('input[placeholder*="खोजें"], input[placeholder*="बैटरी"]');
+    var statsBox = document.getElementById('mlsBoxIss');
+    var statsGrid = statsBox ? statsBox.parentElement.parentElement : null;
+
+    if (searchInp && statsGrid) {
+      var searchRow = searchInp.closest('.search-row, .search-box, div');
+      if (searchRow && searchRow.parentElement === statsGrid.parentElement) {
+        // सर्च बार को statsGrid से ठीक ऊपर शिफ्ट करें
+        if (statsGrid.nextElementSibling === searchRow || searchRow.compareDocumentPosition(statsGrid) & Node.DOCUMENT_POSITION_PRECEDING) {
+          statsGrid.parentElement.insertBefore(searchRow, statsGrid);
+        }
+        // बाईं तरफ ☰ बटन के लिए सर्च बार में थोड़ी जगह दें
+        searchRow.style.paddingLeft = '44px';
+        searchRow.style.marginBottom = '10px';
+        statsGrid.style.marginTop = '0px';
+      }
+    }
+  }
+
+  setInterval(organizeTopLayout, 400);
 })();
 </script>
 <!-- === END LEFT SLIDE MENU ADD-ON === -->
