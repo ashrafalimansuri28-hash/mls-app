@@ -3257,62 +3257,94 @@ setInterval(function() {
   setInterval(syncTopAdminButton, 2000);
 })();
 </script>
-<!-- === ADD-ON: PULL-TO-REFRESH (ऊपर से नीचे स्वाइप करने पर ताज़ा अपडेट) === -->
-<div id="mlsPullToast" style="position:fixed;top:-65px;left:50%;transform:translateX(-50%);z-index:9999998;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:800;box-shadow:0 8px 22px rgba(0,0,0,0.5);transition:top 0.25s ease;white-space:nowrap;">🔄 नीचे छोड़ें — नया अपडेट लोड होगा...</div>
+<!-- === ADD-ON: ANYWHERE PULL-TO-REFRESH + LOADING OVERLAY === -->
+<div id="mlsPullToast" style="position:fixed;top:-75px;left:50%;transform:translateX(-50%);z-index:9999998;background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;padding:12px 24px;border-radius:99px;font-size:14px;font-weight:800;box-shadow:0 10px 25px rgba(0,0,0,0.65);transition:top 0.2s ease;white-space:nowrap;border:1.5px solid #7dd3fc;">🔄 Refreshing...</div>
 <script>
 (function(){
-  var startY = 0, pulling = false;
   var toast = document.getElementById('mlsPullToast');
 
-  window.addEventListener('touchstart', function(e){
-    if (window.scrollY <= 2 && e.touches && e.touches.length === 1) {
-      startY = e.touches[0].clientY;
-      pulling = true;
+  window.mlsDoForceRefresh = function() {
+    if (toast) {
+      toast.innerText = '🔄 Refreshing... Loading Latest Update...';
+      toast.style.top = '22px';
+    }
+    var reloadFresh = function() {
+      var base = window.location.href.split('?')[0].split('#')[0];
+      window.location.replace(base + '?v=' + Date.now());
+    };
+    if ('caches' in window) {
+      caches.keys().then(function(names){
+        return Promise.all(names.map(function(n){ return caches.delete(n); }));
+      }).then(function(){
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function(regs){
+            regs.forEach(function(r){ r.unregister(); });
+            reloadFresh();
+          });
+        } else {
+          reloadFresh();
+        }
+      }).catch(reloadFresh);
     } else {
-      pulling = false;
+      reloadFresh();
+    }
+  };
+
+  // ऊपर दाईं तरफ छोटा '🔄 अपडेट' बटन भी रखें
+  var topbar = document.querySelector('.topbar');
+  if (topbar && !document.getElementById('mlsTopRefreshBtn')) {
+    var rBtn = document.createElement('button');
+    rBtn.id = 'mlsTopRefreshBtn';
+    rBtn.type = 'button';
+    rBtn.innerText = '🔄 अपडेट';
+    rBtn.style.cssText = 'background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:99px;padding:4px 11px;font-size:11px;font-weight:800;cursor:pointer;margin-left:8px;';
+    rBtn.onclick = window.mlsDoForceRefresh;
+    topbar.appendChild(rBtn);
+  }
+
+  // डिस्प्ले के बीच में या कहीं से भी ऊपर से नीचे स्वाइप करने पर रिफ्रेश
+  var startY = 0, startX = 0, startScroll = 0, tracking = false;
+
+  document.addEventListener('touchstart', function(e){
+    if (e.touches && e.touches.length === 1) {
+      // किसी खुले हुए पॉपअप/मॉडल के अंदर स्क्रॉल करते समय न टकराए
+      var inModal = e.target && e.target.closest && e.target.closest('#mlsFaceModal, #mlsIssueModal, #mlsAdminModal');
+      if (inModal) { tracking = false; return; }
+      startY = e.touches[0].clientY;
+      startX = e.touches[0].clientX;
+      startScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      tracking = true;
+    } else {
+      tracking = false;
     }
   }, { passive: true });
 
-  window.addEventListener('touchmove', function(e){
-    if (!pulling || !e.touches) return;
-    var diff = e.touches[0].clientY - startY;
-    if (diff > 75 && toast) {
-      toast.innerText = '🔄 नीचे छोड़ें — नया अपडेट लोड होगा...';
-      toast.style.top = '18px';
-    }
-  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if (!tracking || !e.touches) return;
+    var diffY = e.touches[0].clientY - startY;
+    var diffX = Math.abs(e.touches[0].clientX - startX);
+    var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
 
-  window.addEventListener('touchend', function(e){
-    if (!pulling) return;
-    pulling = false;
-    var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
-    if ((endY - startY) > 110) {
+    // अगर डिस्प्ले के बीच से या ऊपर से साफ नीचे की तरफ उंगली खींची गई है (और पेज ऊपर अटका है)
+    if (diffY > 65 && diffY > diffX * 1.5 && curScroll <= startScroll) {
       if (toast) {
-        toast.innerText = '⚡ कैश साफ़ होकर ताज़ा अपडेट लोड हो रहा है...';
-        toast.style.top = '18px';
+        toast.innerText = diffY > 110 ? '✅ Release to Refresh (Loading...)' : '⬇️ Pull Down to Refresh...';
+        toast.style.top = '22px';
       }
-      var forceFreshReload = function() {
-        var cleanUrl = window.location.href.split('?')[0].split('#')[0];
-        window.location.replace(cleanUrl + '?v=' + Date.now());
-      };
-      if ('caches' in window) {
-        caches.keys().then(function(names){
-          return Promise.all(names.map(function(n){ return caches.delete(n); }));
-        }).then(function(){
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(regs){
-              regs.forEach(function(r){ r.unregister(); });
-              forceFreshReload();
-            });
-          } else {
-            forceFreshReload();
-          }
-        }).catch(forceFreshReload);
-      } else {
-        forceFreshReload();
-      }
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', function(e){
+    if (!tracking) return;
+    tracking = false;
+    var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
+    var diffY = endY - startY;
+    var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+
+    if (diffY > 110 && curScroll <= startScroll) {
+      window.mlsDoForceRefresh();
     } else if (toast) {
-      toast.style.top = '-65px';
+      toast.style.top = '-75px';
     }
   }, { passive: true });
 })();
