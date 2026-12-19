@@ -2279,7 +2279,6 @@ setInterval(function() {
         var ename = txt.replace(eid, "").replace(eph, "").replace(/[\|\-\(\)\[\]]+/g, " ").trim();
         addCust({ id: eid || txt, name: ename || txt, phone: eph, status: txt.toUpperCase().indexOf("BLOCK") !== -1 ? "BLOCKED" : "ACTIVE" });
       }
-    }
 
     return out;
   }
