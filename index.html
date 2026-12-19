@@ -3829,6 +3829,11 @@ setInterval(function() {
         } else {
           img.src = finalUrl;
           img.style.cssText = "width:82px;height:82px;border-radius:14px;object-fit:cover;border:2.5px solid #38bdf8;flex-shrink:0;cursor:pointer;background:#0f172a;box-shadow:0 4px 12px rgba(0,0,0,0.5);";
+                    img.onclick = function(ev) {
+            ev.stopPropagation();
+            if (typeof openMlsSafeZoom === "function") openMlsSafeZoom(this.src.replace("sz=w400", "sz=w1000"));
+          };
+
           img.onerror = function() {
             var fb = document.createElement("div");
             fb.innerText = "👤";
