@@ -3350,6 +3350,128 @@ setInterval(function() {
 })();
 </script>
 <!-- === END PULL-TO-REFRESH ADD-ON === -->
+<!-- === ADD-ON: CLEAN LEFT SLIDE MENU (☰) FOR EXTRA FEATURES === -->
+<style>
+  /* मुख्य स्क्रीन से बड़े तैरते बटनों को छुपाएं ताकि स्क्रीन साफ रहे */
+  #mlsTopBlockBtn, #mlsAdmOpenBtn, #mlsTopAdminBtn, #mlsTopRefreshBtn {
+    display: none !important;
+  }
+  #mlsLeftMenuBtn {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    z-index: 99990;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: #38bdf8;
+    border: 1.5px solid #38bdf8;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #mlsSideDrawerBackdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    z-index: 99995;
+    display: none;
+  }
+  #mlsSideDrawer {
+    position: fixed;
+    top: 0;
+    left: -280px;
+    width: 265px;
+    height: 100%;
+    background: #0f172a;
+    border-right: 1.5px solid #334155;
+    z-index: 99996;
+    padding: 18px 14px;
+    box-sizing: border-box;
+    transition: left 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.7);
+  }
+  .mls-drawer-item {
+    width: 100%;
+    text-align: left;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mls-drawer-item:active {
+    background: #334155;
+  }
+</style>
+
+<button id="mlsLeftMenuBtn" type="button" onclick="openMlsSideDrawer()">☰ <span style="font-size:12px;letter-spacing:0.5px;">मेनू</span></button>
+
+<div id="mlsSideDrawerBackdrop" onclick="closeMlsSideDrawer()"></div>
+<div id="mlsSideDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:4px;">
+    <div style="color:#fbbf24;font-weight:900;font-size:16px;">⚡ MLS मेनू</div>
+    <button type="button" onclick="closeMlsSideDrawer()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✖</button>
+  </div>
+
+  <button type="button" class="mls-drawer-item" style="border-color:#10b981;color:#34d399;" onclick="closeMlsSideDrawer(); var ab = document.getElementById('mlsAdmOpenBtn') || document.getElementById('mlsTopAdminBtn'); if(ab){ ab.style.display='block'; ab.click(); ab.style.display='none'; } else { var am = document.getElementById('mlsAdminModal'); if(am){ am.classList.remove('hidden'); am.style.display='flex'; } }">
+    👑 Admin Users (यूज़र और रिचार्ज)
+  </button>
+
+  <button type="button" class="mls-drawer-item" style="border-color:#ef4444;color:#f87171;" onclick="closeMlsSideDrawer(); if(typeof openMlsBlockSearch === 'function'){ openMlsBlockSearch(); }">
+    🚫 Block / Unblock ग्राहक
+  </button>
+
+  <button type="button" class="mls-drawer-item" style="border-color:#38bdf8;color:#7dd3FC;" onclick="closeMlsSideDrawer(); if(typeof mlsDoForceRefresh === 'function'){ mlsDoForceRefresh(); } else { location.reload(true); }">
+    🔄 ताज़ा अपडेट (Force Refresh)
+  </button>
+</div>
+
+<script>
+(function(){
+  window.openMlsSideDrawer = function() {
+    var bd = document.getElementById('mlsSideDrawerBackdrop');
+    var dr = document.getElementById('mlsSideDrawer');
+    if (bd) bd.style.display = 'block';
+    if (dr) dr.style.left = '0px';
+  };
+  window.closeMlsSideDrawer = function() {
+    var bd = document.getElementById('mlsSideDrawerBackdrop');
+    var dr = document.getElementById('mlsSideDrawer');
+    if (bd) bd.style.display = 'none';
+    if (dr) dr.style.left = '-280px';
+  };
+
+  // मुख्य स्क्रीन के ऊपर से अतिरिक्त खाली पैडिंग हटाकर तीनों डब्बों को ऊपर सेट करें
+  setTimeout(function(){
+    var adminBtns = document.querySelectorAll('button');
+    for (var i = 0; i < adminBtns.length; i++) {
+      var txt = (adminBtns[i].innerText || '').trim();
+      if ((txt.indexOf('Admin Users') !== -1 || txt.indexOf('Block / Unblock') !== -1) && adminBtns[i].id !== 'mlsLeftMenuBtn' && !adminBtns[i].closest('#mlsSideDrawer')) {
+        adminBtns[i].style.setProperty('display', 'none', 'important');
+      }
+    }
+    var wrap = document.querySelector('.wrap');
+    if (wrap) {
+      wrap.style.paddingTop = '44px';
+    }
+  }, 500);
+})();
+</script>
+<!-- === END LEFT SLIDE MENU ADD-ON === -->
 
 </body>
 </html>
