@@ -1129,25 +1129,31 @@
         var target = (sb && sb.parentElement && sb.parentElement.classList.contains("mls-search-wrap")) ? sb.parentElement : sb;
         if (target) target.parentNode.insertBefore(grid, target);
       }
-              var gIss = 0, gPend = 0, gRet = 0;
-        if (typeof STATE !== "undefined" && Array.isArray(STATE.dailyList)) {
-          for (var d = 0; d < STATE.dailyList.length; d++) {
-            var dr = STATE.dailyList[d];
-            var issArr = dr.issued ? String(dr.issued).split(",").filter(function(x) { return x.trim() !== "" && x.trim() !== "-"; }) : [];
-            var retArr = (dr.returned && dr.returned !== "अभी बाकी है") ? String(dr.returned).split(",").filter(function(x) { return x.trim() !== "" && x.trim() !== "-"; }) : [];
-            var diss = issArr.length > 0 ? issArr.length : Number(dr.totalBattery || 0);
-            var dret = retArr.length;
-            var dp = Array.isArray(dr.pending) ? dr.pending.length : Math.max(0, diss - dret);
-            if (diss < (dp + dret)) diss = dp + dret;
-            gIss += diss;
-            gPend += dp;
-            gRet += dret;
+        var gIss = 0, gPend = 0, gRet = 0;
+        if (typeof STATE !== "undefined") {
+          if (typeof STATE.todayIssueCount !== "undefined" || typeof STATE.todayReturnCount !== "undefined") {
+            gIss = Number(STATE.todayIssueCount || 0);
+            gPend = Number(STATE.todayPendingCount || 0);
+            gRet = Number(STATE.todayReturnCount || 0);
+          } else {
+            var allTx = (STATE.dailyList || []).concat(STATE.marketHistoryList || []);
+            for (var d = 0; d < allTx.length; d++) {
+              var dr = allTx[d];
+              if (dr.sheet && dr.sheet !== "Daily_Transactions") continue;
+              var issArr = dr.issued ? String(dr.issued).split(",").filter(function(x) { return x.trim() !== "" && x.trim() !== "-"; }) : [];
+              var retArr = (dr.returned && dr.returned !== "अभी बाकी है") ? String(dr.returned).split(",").filter(function(x) { return x.trim() !== "" && x.trim() !== "-"; }) : [];
+              var dp = Array.isArray(dr.pending) ? dr.pending.length : Number(dr.pendingCount || 0);
+              var dret = retArr.length;
+              var diss = issArr.length > 0 ? issArr.length : (dp + dret);
+              gIss += diss;
+              gPend += dp;
+              gRet += dret;
+            }
           }
         }
         document.getElementById("mlsBoxIss").innerText = gIss;
         document.getElementById("mlsBoxPend").innerText = gPend;
         document.getElementById("mlsBoxRet").innerText = gRet;
-
 
     }
 
@@ -1168,9 +1174,9 @@
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-            var rowsTxt = rowsBox.innerText || "";
-        var batIdMatch = rowsTxt.match(/Battery_ID\s*[:\-]?\s*([^\n\r]+)/i);
-        var retIdMatch = rowsTxt.match(/Return_Battery\s*[:\-]?\s*([^\n\r]+)/i);
+                var rowsTxt = rowsBox.innerText || "";
+        var batIdMatch = rowsTxt.match(/Battery_ID\s*([^\n\r]+)/i);
+        var retIdMatch = rowsTxt.match(/Return_Battery\s*([^\n\r]+)/i);
         var issArr = (batIdMatch && batIdMatch[1].trim() !== "-") ? batIdMatch[1].split(",").filter(function(x){ return x.trim() !== ""; }) : [];
         var retArr = (retIdMatch && retIdMatch[1].indexOf("बाकी") === -1 && retIdMatch[1].trim() !== "-") ? retIdMatch[1].split(",").filter(function(x){ return x.trim() !== ""; }) : [];
         var pendChips = document.querySelectorAll("#detReturnChips .chip").length;
