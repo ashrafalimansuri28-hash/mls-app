@@ -1412,11 +1412,13 @@
     <div id="mlsFaceTrackCircle"></div>
   </div>
   <div id="mlsFaceStatus" style="text-align:center;color:#fbbf24;font-size:13px;font-weight:700;margin:10px 0;">⏳ AI मॉडल तैयार हो रहा है...</div>
-  <div style="display:flex;gap:8px;max-width:340px;width:100%;margin:0 auto;">
-    <button onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:800;">🔄 कैमरा बदलें</button>
-    <button onclick="document.getElementById('mlsGalleryInput').click()" style="flex:1.4;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;">📁 गैलरी से फ़ोटो चुनें</button>
+  <div style="display:flex;gap:6px;max-width:360px;width:100%;margin:0 auto;">
+    <button onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:800;">🔄 कैमरा</button>
+    <button onclick="rescanFaceNow()" style="flex:1.15;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:900;">🔁 फिर से स्कैन</button>
+    <button onclick="document.getElementById('mlsGalleryInput').click()" style="flex:1.35;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:800;">📁 गैलरी फ़ोटो</button>
     <input id="mlsGalleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFaceUpload(event)">
   </div>
+
   <div id="mlsFaceMatchesBox" style="max-width:380px;width:100%;margin:12px auto;"></div>
   <div id="mlsNewCustForm" style="display:none;max-width:380px;width:100%;margin:10px auto;background:#1e293b;padding:14px;border-radius:12px;border:1px solid #22c55e;">
     <div style="color:#4ade80;font-weight:800;font-size:15px;margin-bottom:8px;">➕ नया ग्राहक रजिस्टर करें</div>
@@ -1553,6 +1555,42 @@
       .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति दें या नीचे 'गैलरी से फ़ोटो चुनें' दबाएं।"; });
   }
 
+  window.rescanFaceNow = function() {
+    capturedDescriptor = null;
+    capturedPhotoB64 = "";
+    document.getElementById("mlsFaceMatchesBox").innerHTML = "";
+    document.getElementById("mlsNewCustForm").style.display = "none";
+    document.getElementById("mlsFaceStatus").innerText = "🎯 दोबारा स्कैन चालू! चेहरे को कैमरे के सामने लाएं...";
+    startFaceCamera();
+  };
+
+  window.openMlsFullScreenFacePhoto = function(src, title) {
+    if (!src) return;
+    var old = document.getElementById("mlsFullFaceZoomOverlay");
+    if (old) old.remove();
+    var ov = document.createElement("div");
+    ov.id = "mlsFullFaceZoomOverlay";
+    ov.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:99999999;display:flex;flex-direction:column;justify-content:center;align-items:center;";
+    ov.innerHTML =
+      '<div style="position:fixed;top:0;left:0;right:0;padding:12px 14px;background:rgba(0,0,0,0.65);display:flex;justify-content:space-between;align-items:center;z-index:2;">' +
+        '<div style="color:#fff;font-weight:800;font-size:15px;">' + (title || "ग्राहक फ़ोटो") + '</div>' +
+        '<button onclick="document.getElementById(\'mlsFullFaceZoomOverlay\').remove()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:800;font-size:14px;">✖ बंद करें</button>' +
+      '</div>' +
+      '<img src="' + src + '" style="width:100vw;height:100vh;object-fit:contain;display:block;" onclick="document.getElementById(\'mlsFullFaceZoomOverlay\').remove()">';
+    document.body.appendChild(ov);
+  };
+
+  function getCustPhotoUrl(c) {
+    if (c.photo && c.photo.length > 10) return c.photo;
+    if (c.image && c.image.length > 10) return c.image;
+    if (c.photoUrl && c.photoUrl.length > 10) return c.photoUrl;
+    if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
+      var found = STATE.customers.find(function(x) { return x.id === c.id; });
+      if (found) return found.photo || found.image || found.photoUrl || "";
+    }
+    return "";
+  }
+
   window.switchFaceCam = function() {
     useFrontCam = !useFrontCam;
     document.getElementById("mlsFaceMatchesBox").innerHTML = "";
@@ -1607,7 +1645,7 @@
       .withFaceDescriptor()
       .then(function(det) {
         if (!det) {
-          st.innerText = "⚠️ चेहरा साफ़ नहीं दिखा! रोशनी में आकर चेहरा सामने रखें...";
+          st.innerText = "⚠️ चेहरा साफ़ नहीं दिखा! रोशनी में आकर 'फिर से स्कैन' दबाएं।";
           if (sourceEl.tagName === "VIDEO") startAutoScanLoop();
           return;
         }
@@ -1633,16 +1671,25 @@
 
         var box = document.getElementById("mlsFaceMatchesBox");
         if (matches.length > 0) {
-          st.innerText = "✅ इस चेहरे से " + matches.length + " आईडी मिली हैं:";
+          st.innerText = "✅ इस चेहरे से " + matches.length + " आईडी मिली हैं (फ़ोटो पर टच कर बड़ा देखें):";
           var html = "";
           matches.forEach(function(m) {
             var c = m.cust;
             var isBlk = c.status && c.status.indexOf("BLOCKED") !== -1;
-            html += '<div class="mls-dup-card" style="border-color:' + (isBlk ? '#ef4444' : '#38bdf8') + ';">' +
-                    '<div style="font-weight:800;color:' + (isBlk ? '#f87171' : '#38bdf8') + ';font-size:15px;">' + c.id + ' - ' + c.name + '</div>' +
-                    '<div style="color:#cbd5e1;font-size:12px;margin:3px 0;">📞 ' + (c.phone || '-') + ' | 👤 एजेंट: ' + (c.agent || '-') + ' | ' + c.status + '</div>' +
-                    (isBlk ? '<div style="color:#f87171;font-size:12px;font-weight:700;">🚫 यह ग्राहक BLOCKED है!</div>' :
-                    '<button onclick="selectMatchedFaceCust(\'' + c.id + '\',\'' + c.name.replace(/'/g, "") + '\',\'' + (c.phone || "") + '\')" style="margin-top:6px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;">✅ इस ग्राहक को चुनें</button>') +
+            var pUrl = getCustPhotoUrl(c);
+            var safeTitle = (c.id + " - " + c.name).replace(/'/g, "");
+            var photoHtml = pUrl
+              ? '<img src="' + pUrl + '" onclick="openMlsFullScreenFacePhoto(\'' + pUrl.replace(/'/g, "") + '\',\'' + safeTitle + '\')" style="width:86px;height:86px;border-radius:12px;object-fit:cover;border:2.5px solid ' + (isBlk ? '#ef4444' : '#38bdf8') + ';flex-shrink:0;cursor:pointer;" title="फ़ोटो बड़ा करें">'
+              : '<div style="width:86px;height:86px;border-radius:12px;background:#0f172a;border:2px dashed #475569;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;text-align:center;flex-shrink:0;">फ़ोटो<br>नहीं</div>';
+
+            html += '<div class="mls-dup-card" style="border-color:' + (isBlk ? '#ef4444' : '#38bdf8') + ';display:flex;gap:12px;align-items:center;">' +
+                      photoHtml +
+                      '<div style="flex:1;min-width:0;">' +
+                        '<div style="font-weight:800;color:' + (isBlk ? '#f87171' : '#38bdf8') + ';font-size:15px;">' + c.id + ' - ' + c.name + '</div>' +
+                        '<div style="color:#cbd5e1;font-size:12px;margin:3px 0;">📞 ' + (c.phone || '-') + '<br>👤 एजेंट: ' + (c.agent || '-') + ' | ' + c.status + '</div>' +
+                        (isBlk ? '<div style="color:#f87171;font-size:12px;font-weight:700;">🚫 यह ग्राहक BLOCKED है!</div>' :
+                        '<button onclick="selectMatchedFaceCust(\'' + c.id + '\',\'' + c.name.replace(/'/g, "") + '\',\'' + (c.phone || "") + '\')" style="margin-top:6px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;">✅ इस ग्राहक को चुनें</button>') +
+                      '</div>' +
                     '</div>';
           });
           if (faceMode === "NEW") {
@@ -1657,6 +1704,7 @@
         }
       });
   }
+
 
   window.handleGalleryFaceUpload = function(e) {
     var file = e.target && e.target.files && e.target.files[0];
