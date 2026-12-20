@@ -1564,31 +1564,41 @@
     startFaceCamera();
   };
 
-  window.openMlsFullScreenFacePhoto = function(src, title) {
+  window.openMlsFullScreenFacePhoto = function(ev, src, title) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
     if (!src) return;
     var old = document.getElementById("mlsFullFaceZoomOverlay");
     if (old) old.remove();
     var ov = document.createElement("div");
     ov.id = "mlsFullFaceZoomOverlay";
-    ov.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;background:#000;z-index:99999999;display:flex;flex-direction:column;justify-content:center;align-items:center;";
+    ov.style.cssText = "position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;background:#000;z-index:2147483647;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border:none;";
+    ov.onclick = function(e) { if (e && e.stopPropagation) e.stopPropagation(); ov.remove(); };
     ov.innerHTML =
-      '<div style="position:fixed;top:0;left:0;right:0;padding:12px 14px;background:rgba(0,0,0,0.65);display:flex;justify-content:space-between;align-items:center;z-index:2;">' +
-        '<div style="color:#fff;font-weight:800;font-size:15px;">' + (title || "ग्राहक फ़ोटो") + '</div>' +
-        '<button onclick="document.getElementById(\'mlsFullFaceZoomOverlay\').remove()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:800;font-size:14px;">✖ बंद करें</button>' +
-      '</div>' +
-      '<img src="' + src + '" style="width:100vw;height:100vh;object-fit:contain;display:block;" onclick="document.getElementById(\'mlsFullFaceZoomOverlay\').remove()">';
+      '<button onclick="event.stopPropagation();document.getElementById(\'mlsFullFaceZoomOverlay\').remove()" style="position:fixed;top:14px;right:14px;background:rgba(239,68,68,0.92);color:#fff;border:none;border-radius:99px;padding:8px 15px;font-weight:800;font-size:14px;z-index:2;">✖ बंद करें</button>' +
+      '<img src="' + src + '" style="width:100vw;height:100vh;object-fit:cover;display:block;border:none;outline:none;margin:0;padding:0;" onclick="event.stopPropagation();document.getElementById(\'mlsFullFaceZoomOverlay\').remove()">';
     document.body.appendChild(ov);
   };
 
-  function getCustPhotoUrl(c) {
-    if (c.photo && c.photo.length > 10) return c.photo;
-    if (c.image && c.image.length > 10) return c.image;
-    if (c.photoUrl && c.photoUrl.length > 10) return c.photoUrl;
-    if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
-      var found = STATE.customers.find(function(x) { return x.id === c.id; });
-      if (found) return found.photo || found.image || found.photoUrl || "";
+  function fixDrivePhotoLink(raw) {
+    if (!raw) return "";
+    var s = String(raw).trim();
+    if (!s || s.length < 8) return "";
+    if (typeof toDirectPhotoUrl === "function") return toDirectPhotoUrl(s);
+    if (typeof fixDriveUrl === "function") return fixDriveUrl(s);
+    var m = s.match(/[-\w]{25,}/);
+    if (m && (s.indexOf("https://google.com") !== -1 || s.indexOf("https://google.com") !== -1 || s.indexOf("http") === -1)) {
+      return "https://google.com" + m[0] + "&sz=w1000";
     }
-    return "";
+    return s;
+  }
+
+  function getCustPhotoUrl(c) {
+    var raw = c.photo || c.image || c.photoUrl || "";
+    if ((!raw || raw.length < 8) && typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
+      var found = STATE.customers.find(function(x) { return x.id === c.id; });
+      if (found) raw = found.photo || found.image || found.photoUrl || "";
+    }
+    return fixDrivePhotoLink(raw);
   }
 
   window.switchFaceCam = function() {
@@ -1679,8 +1689,8 @@
             var pUrl = getCustPhotoUrl(c);
             var safeTitle = (c.id + " - " + c.name).replace(/'/g, "");
             var photoHtml = pUrl
-              ? '<img src="' + pUrl + '" onclick="openMlsFullScreenFacePhoto(\'' + pUrl.replace(/'/g, "") + '\',\'' + safeTitle + '\')" style="width:86px;height:86px;border-radius:12px;object-fit:cover;border:2.5px solid ' + (isBlk ? '#ef4444' : '#38bdf8') + ';flex-shrink:0;cursor:pointer;" title="फ़ोटो बड़ा करें">'
-              : '<div style="width:86px;height:86px;border-radius:12px;background:#0f172a;border:2px dashed #475569;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;text-align:center;flex-shrink:0;">फ़ोटो<br>नहीं</div>';
+              ? '<img src="' + pUrl + '" onerror="this.style.display=\'none\'" onclick="openMlsFullScreenFacePhoto(event,\'' + pUrl.replace(/'/g, "") + '\',\'' + safeTitle + '\')" style="width:92px;height:92px;border-radius:12px;object-fit:cover;border:2px solid ' + (isBlk ? '#ef4444' : '#38bdf8') + ';flex-shrink:0;cursor:pointer;">'
+              : '<div style="width:92px;height:92px;border-radius:12px;background:#0f172a;border:1px dashed #475569;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;text-align:center;flex-shrink:0;">फ़ोटो<br>नहीं</div>';
 
             html += '<div class="mls-dup-card" style="border-color:' + (isBlk ? '#ef4444' : '#38bdf8') + ';display:flex;gap:12px;align-items:center;">' +
                       photoHtml +
