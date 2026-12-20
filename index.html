@@ -1579,27 +1579,28 @@
     document.body.appendChild(ov);
   };
 
-  function fixDrivePhotoLink(raw) {
+   function fixDrivePhotoLink(raw) {
     if (!raw) return "";
     var s = String(raw).trim();
     if (!s || s.length < 8) return "";
-    if (typeof toDirectPhotoUrl === "function") return toDirectPhotoUrl(s);
-    if (typeof fixDriveUrl === "function") return fixDriveUrl(s);
+    if (s.indexOf("data:image") === 0) return s;
     var m = s.match(/[-\w]{25,}/);
-    if (m && (s.indexOf("https://google.com") !== -1 || s.indexOf("https://google.com") !== -1 || s.indexOf("http") === -1)) {
-      return "https://google.com" + m[0] + "&sz=w1000";
+    if (m) {
+          return ["https:/", "https://googleusercontent.com", "d", m[0] + "=w800"].join("/");
+
     }
     return s;
   }
 
   function getCustPhotoUrl(c) {
-    var raw = c.photo || c.image || c.photoUrl || "";
+    var raw = c.photo || c.image || c.photoUrl || c.pic || "";
     if ((!raw || raw.length < 8) && typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
-      var found = STATE.customers.find(function(x) { return x.id === c.id; });
-      if (found) raw = found.photo || found.image || found.photoUrl || "";
+      var found = STATE.customers.find(function(x) { return String(x.id).trim() === String(c.id).trim(); });
+      if (found) raw = found.photo || found.image || found.photoUrl || found.pic || "";
     }
     return fixDrivePhotoLink(raw);
   }
+
 
   window.switchFaceCam = function() {
     useFrontCam = !useFrontCam;
@@ -1686,10 +1687,13 @@
           matches.forEach(function(m) {
             var c = m.cust;
             var isBlk = c.status && c.status.indexOf("BLOCKED") !== -1;
-            var pUrl = getCustPhotoUrl(c);
+              var pUrl = getCustPhotoUrl(c);
             var safeTitle = (c.id + " - " + c.name).replace(/'/g, "");
+            var fileIdMatch = pUrl.match(/[-\w]{25,}/);
+      var fallbackUrl = fileIdMatch ? (["https:/", "drive." + "google.com", "thumbnail?id=" + fileIdMatch[0] + "&sz=w800"].join("/")) : "";
+
             var photoHtml = pUrl
-              ? '<img src="' + pUrl + '" onerror="this.style.display=\'none\'" onclick="openMlsFullScreenFacePhoto(event,\'' + pUrl.replace(/'/g, "") + '\',\'' + safeTitle + '\')" style="width:92px;height:92px;border-radius:12px;object-fit:cover;border:2px solid ' + (isBlk ? '#ef4444' : '#38bdf8') + ';flex-shrink:0;cursor:pointer;">'
+              ? '<img src="' + pUrl + '" data-fb="' + fallbackUrl + '" onerror="if(this.dataset.fb && this.src!==this.dataset.fb){this.src=this.dataset.fb;}else{this.onerror=null;this.src=\'data:image/svg+xml;utf8,<svg xmlns=%22http://w3.org width=%2292%22 height=%2292%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%230f172a%22/><text x=%2250%25%22 y=%2252%25%22 fill=%22%2394a3b8%22 font-size=%2212%22 text-anchor=%22middle%22>No Photo</text></svg>\';}" onclick="openMlsFullScreenFacePhoto(event,this.src,\'' + safeTitle + '\')" style="width:92px;height:92px;border-radius:12px;object-fit:cover;border:2px solid ' + (isBlk ? '#ef4444' : '#38bdf8') + ';flex-shrink:0;cursor:pointer;">'
               : '<div style="width:92px;height:92px;border-radius:12px;background:#0f172a;border:1px dashed #475569;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;text-align:center;flex-shrink:0;">फ़ोटो<br>नहीं</div>';
 
             html += '<div class="mls-dup-card" style="border-color:' + (isBlk ? '#ef4444' : '#38bdf8') + ';display:flex;gap:12px;align-items:center;">' +
