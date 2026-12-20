@@ -4009,6 +4009,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 <!-- === END SIDE MENU DRAWER ADD-ON === -->
+<!-- === STRONG PROFILE PHOTO SHIELD (BLOCK MEDIUM ZOOM 100%) === -->
+<style>
+  #photoZoomModal, #mlsSafePhotoZoom {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+</style>
+<script>
+  (function() {
+    document.addEventListener("click", function(e) {
+      var targetImg = e.target && e.target.closest ? e.target.closest("#detPhotoImg") : null;
+      if (targetImg) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        if (targetImg.src && typeof openMlsFullScreenFacePhoto === "function") {
+          openMlsFullScreenFacePhoto(null, targetImg.src, "");
+        }
+      }
+    }, true);
+  })();
+</script>
 
 
 </body>
