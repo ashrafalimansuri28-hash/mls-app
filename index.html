@@ -1378,10 +1378,23 @@
     position: relative; width: 100%; max-width: 340px; height: 280px; margin: 0 auto;
     border-radius: 16px; overflow: hidden; border: 3px solid #38bdf8; background: #000;
   }
-  #mlsFaceVideo { width: 100%; height: 100%; object-fit: cover; }
-  .mls-face-oval {
-    position: absolute; inset: 22px 55px; border: 2px dashed #4ade80; border-radius: 50%; pointer-events: none;
-  }
+    #mlsFaceVideo { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
+    #mlsFaceTrackCircle {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 210px; height: 210px;
+      transform: translate(-50%, -50%);
+      border: 4px dashed #38bdf8;
+      border-radius: 50%;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.48), 0 0 22px rgba(56, 189, 248, 0.65);
+      pointer-events: none;
+      transition: all 0.14s ease-out;
+    }
+    #mlsFaceTrackCircle.locked {
+      border: 4px solid #22c55e;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55), 0 0 30px rgba(34, 197, 94, 0.95);
+    }
+
   .mls-dup-card {
     background: #1e293b; border: 1px solid #38bdf8; border-radius: 10px;
     padding: 10px; margin-top: 8px; text-align: left;
@@ -1390,17 +1403,19 @@
 
 <div id="mlsFaceModal">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-    <div id="mlsFaceModalTitle" style="color:#38bdf8;font-size:16px;font-weight:800;">🧑‍💻 AI चेहरा स्कैनर</div>
+    <div id="mlsFaceModalTitle" style="color:#38bdf8;font-size:16px;font-weight:800;">🧑‍💻 AI ऑटो चेहरा स्कैनर</div>
     <button onclick="closeMlsFaceModal()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:700;">✖ बंद करें</button>
   </div>
   <div id="mlsFaceVideoBox">
     <video id="mlsFaceVideo" playsinline autoplay muted></video>
-    <div class="mls-face-oval"></div>
+    <img id="mlsFaceGalleryPreview" style="display:none;width:100%;height:100%;object-fit:contain;background:#000;" />
+    <div id="mlsFaceTrackCircle"></div>
   </div>
   <div id="mlsFaceStatus" style="text-align:center;color:#fbbf24;font-size:13px;font-weight:700;margin:10px 0;">⏳ AI मॉडल तैयार हो रहा है...</div>
   <div style="display:flex;gap:8px;max-width:340px;width:100%;margin:0 auto;">
-    <button onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px;font-weight:700;">🔄 कैमरा बदलें</button>
-    <button id="mlsCaptureFaceBtn" onclick="captureAndProcessFace()" style="flex:2;background:#2563eb;color:#fff;border:none;border-radius:10px;padding:10px;font-size:15px;font-weight:800;">📸 चेहरा स्कैन करें</button>
+    <button onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:11px;font-weight:800;">🔄 कैमरा बदलें</button>
+    <button onclick="document.getElementById('mlsGalleryInput').click()" style="flex:1.4;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:11px;font-size:14px;font-weight:800;">📁 गैलरी से फ़ोटो चुनें</button>
+    <input id="mlsGalleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFaceUpload(event)">
   </div>
   <div id="mlsFaceMatchesBox" style="max-width:380px;width:100%;margin:12px auto;"></div>
   <div id="mlsNewCustForm" style="display:none;max-width:380px;width:100%;margin:10px auto;background:#1e293b;padding:14px;border-radius:12px;border:1px solid #22c55e;">
@@ -1415,15 +1430,15 @@
 (function() {
   var faceApiLoaded = false, allFacesCache = null, faceStream = null, useFrontCam = false;
   var faceMode = "SCAN", capturedDescriptor = null, capturedPhotoB64 = "";
+  var autoScanTimer = null, autoScanBusy = false, autoScanDone = false, stableHits = 0;
 
   function loadFaceApi(cb) {
     if (faceApiLoaded && typeof faceapi !== "undefined") { cb(); return; }
     var sc = document.createElement("script");
-     var cdnBase = "https://" + "cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12";
+    var cdnBase = "https://" + "cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12";
     sc.src = cdnBase + "/dist/face-api.js";
     sc.onload = function() {
       var modelUrl = cdnBase + "/model";
-
       Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
         faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
@@ -1442,15 +1457,108 @@
       .catch(function() { cb(new Array()); });
   }
 
+  function resetTrackCircle() {
+    var ring = document.getElementById("mlsFaceTrackCircle");
+    if (!ring) return;
+    ring.style.display = "block";
+    ring.classList.remove("locked");
+    ring.style.left = "50%";
+    ring.style.top = "50%";
+    ring.style.width = "210px";
+    ring.style.height = "210px";
+  }
+
+  function updateTrackCircle(box, mediaW, mediaH, isFront) {
+    var ring = document.getElementById("mlsFaceTrackCircle");
+    var container = document.getElementById("mlsFaceVideoBox");
+    if (!ring || !container || !mediaW || !mediaH) return;
+    var cw = container.clientWidth || 340;
+    var ch = container.clientHeight || 280;
+    var scale = Math.max(cw / mediaW, ch / mediaH);
+    var offsetX = (cw - mediaW * scale) / 2;
+    var offsetY = (ch - mediaH * scale) / 2;
+
+    var cx = (box.x + box.width / 2) * scale + offsetX;
+    if (isFront) cx = cw - cx;
+    var cy = (box.y + box.height / 2) * scale + offsetY;
+    var dia = Math.max(box.width, box.height) * scale * 1.35;
+    dia = Math.max(130, Math.min(255, dia));
+
+    ring.style.display = "block";
+    ring.style.left = cx + "px";
+    ring.style.top = cy + "px";
+    ring.style.width = dia + "px";
+    ring.style.height = dia + "px";
+    ring.classList.add("locked");
+  }
+
+  function stopAutoScanLoop() {
+    if (autoScanTimer) { clearInterval(autoScanTimer); autoScanTimer = null; }
+    autoScanBusy = false;
+  }
+
+  function startAutoScanLoop() {
+    stopAutoScanLoop();
+    autoScanDone = false;
+    stableHits = 0;
+    autoScanTimer = setInterval(function() {
+      if (autoScanDone || autoScanBusy || !faceApiLoaded) return;
+      var video = document.getElementById("mlsFaceVideo");
+      if (!video || video.style.display === "none" || video.readyState < 2) return;
+
+      autoScanBusy = true;
+      var opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 });
+      faceapi.detectSingleFace(video, opts)
+        .then(function(det) {
+          if (!det || autoScanDone) {
+            stableHits = 0;
+            resetTrackCircle();
+            autoScanBusy = false;
+            return;
+          }
+          updateTrackCircle(det.box, video.videoWidth, video.videoHeight, useFrontCam);
+          stableHits++;
+          var st = document.getElementById("mlsFaceStatus");
+          if (st) st.innerText = "🎯 चेहरा मिल गया! ऑटो-स्कैन हो रहा है... (" + stableHits + "/2)";
+
+          if (stableHits >= 2) {
+            autoScanDone = true;
+            stopAutoScanLoop();
+            processDetectedSource(video, video.videoWidth, video.videoHeight);
+          } else {
+            autoScanBusy = false;
+          }
+        })
+        .catch(function() { autoScanBusy = false; });
+    }, 380);
+  }
+
   function startFaceCamera() {
     if (faceStream) { faceStream.getTracks().forEach(function(t) { t.stop(); }); }
     var video = document.getElementById("mlsFaceVideo");
+    var prev = document.getElementById("mlsFaceGalleryPreview");
+    if (prev) prev.style.display = "none";
+    if (video) {
+      video.style.display = "block";
+      video.style.transform = useFrontCam ? "scaleX(-1)" : "none";
+    }
+    resetTrackCircle();
     navigator.mediaDevices.getUserMedia({ video: { facingMode: useFrontCam ? "user" : "environment" }, audio: false })
-      .then(function(stream) { faceStream = stream; video.srcObject = stream; video.play(); })
-      .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति (Allow) दें।"; });
+      .then(function(stream) {
+        faceStream = stream;
+        video.srcObject = stream;
+        video.play();
+        if (faceApiLoaded) startAutoScanLoop();
+      })
+      .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति दें या नीचे 'गैलरी से फ़ोटो चुनें' दबाएं।"; });
   }
 
-  window.switchFaceCam = function() { useFrontCam = !useFrontCam; startFaceCamera(); };
+  window.switchFaceCam = function() {
+    useFrontCam = !useFrontCam;
+    document.getElementById("mlsFaceMatchesBox").innerHTML = "";
+    document.getElementById("mlsNewCustForm").style.display = "none";
+    startFaceCamera();
+  };
 
   window.openMlsFaceModal = function(mode) {
     faceMode = mode || "SCAN"; capturedDescriptor = null; capturedPhotoB64 = "";
@@ -1459,18 +1567,19 @@
     fm.style.display = "flex";
     document.getElementById("mlsFaceMatchesBox").innerHTML = "";
     document.getElementById("mlsNewCustForm").style.display = "none";
-    document.getElementById("mlsFaceModalTitle").innerText = (faceMode === "NEW") ? "➕ नया ग्राहक (फ़ोटो + AI चेहरा)" : "🧑‍💻 AI चेहरा स्कैनर";
-    document.getElementById("mlsCaptureFaceBtn").innerText = (faceMode === "NEW") ? "📸 फ़ोटो लें और चेहरा जांचें" : "📸 चेहरा स्कैन करें";
+    document.getElementById("mlsFaceModalTitle").innerText = (faceMode === "NEW") ? "➕ नया ग्राहक (ऑटो AI चेहरा)" : "🧑‍💻 AI ऑटो चेहरा स्कैनर";
     document.getElementById("mlsFaceStatus").innerText = "⏳ AI मॉडल और ग्राहक डेटा लोड हो रहा है...";
     startFaceCamera();
     loadFaceApi(function() {
       fetchAllFaces(function(list) {
-        document.getElementById("mlsFaceStatus").innerText = "✅ तैयार! चेहरे को गोले के बीच रखकर बटन दबाएं (" + list.length + " रिकॉर्ड लोड)";
+        document.getElementById("mlsFaceStatus").innerText = "✅ तैयार! चेहरे को कैमरे के सामने लाएं, ऑटो-स्कैन चालू है (" + list.length + " रिकॉर्ड)";
+        startAutoScanLoop();
       });
     });
   };
 
   window.closeMlsFaceModal = function() {
+    stopAutoScanLoop();
     var fm = document.getElementById("mlsFaceModal");
     if (fm) {
       fm.classList.add("hidden");
@@ -1489,22 +1598,27 @@
     return Math.sqrt(s);
   }
 
-  window.captureAndProcessFace = function() {
-    if (!faceApiLoaded) return;
-    var video = document.getElementById("mlsFaceVideo");
+  function processDetectedSource(sourceEl, srcW, srcH) {
     var st = document.getElementById("mlsFaceStatus");
-    st.innerText = "🔍 चेहरा स्कैन हो रहा है, कृपया स्थिर रहें...";
+    st.innerText = "🔍 चेहरा मैच किया जा रहा है, कृपया रुकें...";
 
-    faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+    faceapi.detectSingleFace(sourceEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 }))
       .withFaceLandmarks()
       .withFaceDescriptor()
       .then(function(det) {
-        if (!det) { st.innerText = "⚠️ चेहरा साफ़ नहीं दिखा! रोशनी में आकर दोबारा दबाएं।"; return; }
+        if (!det) {
+          st.innerText = "⚠️ चेहरा साफ़ नहीं दिखा! रोशनी में आकर चेहरा सामने रखें...";
+          if (sourceEl.tagName === "VIDEO") startAutoScanLoop();
+          return;
+        }
+        if (sourceEl.tagName === "VIDEO") {
+          updateTrackCircle(det.detection.box, srcW, srcH, useFrontCam);
+        }
         capturedDescriptor = Array.from(det.descriptor);
         var cvs = document.createElement("canvas");
         cvs.width = 360; cvs.height = 360;
-        cvs.getContext("2d").drawImage(video, 0, 0, 360, 360);
-        capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.75);
+        cvs.getContext("2d").drawImage(sourceEl, 0, 0, 360, 360);
+        capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.78);
 
         var matches = new Array();
         (allFacesCache || new Array()).forEach(function(c) {
@@ -1519,7 +1633,7 @@
 
         var box = document.getElementById("mlsFaceMatchesBox");
         if (matches.length > 0) {
-          st.innerText = "⚠️ इस चेहरे से " + matches.length + " आईडी मिली हैं:";
+          st.innerText = "✅ इस चेहरे से " + matches.length + " आईडी मिली हैं:";
           var html = "";
           matches.forEach(function(m) {
             var c = m.cust;
@@ -1542,6 +1656,39 @@
           document.getElementById("mlsNewCustForm").style.display = "block";
         }
       });
+  }
+
+  window.handleGalleryFaceUpload = function(e) {
+    var file = e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    stopAutoScanLoop();
+    if (faceStream) {
+      try { faceStream.getTracks().forEach(function(t) { t.stop(); }); } catch (err) {}
+      faceStream = null;
+    }
+    var video = document.getElementById("mlsFaceVideo");
+    var prev = document.getElementById("mlsFaceGalleryPreview");
+    var ring = document.getElementById("mlsFaceTrackCircle");
+    if (video) video.style.display = "none";
+    if (ring) ring.style.display = "none";
+    document.getElementById("mlsFaceMatchesBox").innerHTML = "";
+    document.getElementById("mlsNewCustForm").style.display = "none";
+    document.getElementById("mlsFaceStatus").innerText = "⏳ गैलरी फ़ोटो से चेहरा स्कैन हो रहा है...";
+
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      prev.onload = function() {
+        prev.style.display = "block";
+        loadFaceApi(function() {
+          fetchAllFaces(function() {
+            processDetectedSource(prev, prev.naturalWidth, prev.naturalHeight);
+          });
+        });
+      };
+      prev.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   window.selectMatchedFaceCust = function(id, name, phone) {
@@ -1590,6 +1737,7 @@
         alert("❌ नेटवर्क त्रुटि, दोबारा प्रयास करें।");
       });
   };
+
 
   function injectFaceButtons() {
     var issueScreen = document.getElementById("issueFormScreen");
