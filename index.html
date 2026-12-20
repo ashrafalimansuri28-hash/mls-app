@@ -45,34 +45,29 @@
       return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
     }
 
-    function closeOneStep() {
-      // 1. सभी तरह के फ़ोटो ज़ूम ओवरले बंद करें (टच करने के बाद भी 100% साफ़)
+      function closeOneStep() {
+      // 1. फुल-स्क्रीन फ़ोटो ज़ूम बंद करें (बिना style.display चिपकाए ताकि अगली बार भी सही चले)
       var fz = document.getElementById("mlsFullFaceZoomOverlay");
       if (fz) { fz.remove(); return true; }
       var sz = document.getElementById("mlsSafePhotoZoom");
       if (sz && isOpen("mlsSafePhotoZoom")) { sz.style.display = "none"; return true; }
       if (isOpen("photoZoomModal")) {
         var pz = document.getElementById("photoZoomModal");
-        pz.classList.add("hidden"); pz.style.display = "none";
+        pz.classList.add("hidden");
+        pz.style.display = "";
         return true;
       }
 
-      // 2. कोई भी खुला हुआ QR स्कैनर ('बैटरी स्कैन करें' / fullQrOverlay) तुरंत बंद करें
-      if (isOpen("fullQrOverlay")) {
-        if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
-        else document.getElementById("fullQrOverlay").classList.add("hidden");
+      // 2. QR कैमरा (सर्च बार वाला या कोई भी QR स्कैनर) 1 टच में तुरंत बंद करें
+      var qr = document.getElementById("fullQrOverlay");
+      if (qr && !qr.classList.contains("hidden")) {
+        qr.classList.add("hidden");
+        if (typeof stopDirectQrCamera === "function") {
+          try { stopDirectQrCamera(); } catch (err) {}
+        }
         return true;
       }
-      var allOverlays = document.querySelectorAll("div[id*='Qr'], div[id*='qr'], div[id*='Scan'], div[id*='scan']");
-      for (var q = 0; q < allOverlays.length; q++) {
-        var qEl = allOverlays[q];
-        if (qEl.id !== "mlsFaceModal" && isOpen(qEl.id) && (qEl.innerText || "").indexOf("बंद करें") !== -1) {
-          var closeBtn = Array.from(qEl.querySelectorAll("button")).find(function(b){ return (b.innerText || "").indexOf("बंद करें") !== -1; });
-          if (closeBtn) { closeBtn.click(); return true; }
-          qEl.style.display = "none";
-          return true;
-        }
-      }
+
 
       // 3. साइड मेनू ड्रॉअर (☰ मेनू) बंद करें
       var sd = document.getElementById("mlsSideDrawer");
