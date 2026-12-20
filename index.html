@@ -2754,14 +2754,11 @@ setInterval(function() {
     });
   };
 
-  // === 4. पुराना popstate टकराव रोकें + पक्का Step-by-Step Back नेविगेशन ===
+  // === 4. पक्का Step-by-Step Back नेविगेशन + Yes/No Exit ===
   window.history.replaceState({ mlsBase: 0 }, "");
-  window.history.pushState({ mlsGuard: 1 }, "");
-  window.history.pushState({ mlsGuard: 2 }, "");
-
-  document.addEventListener("click", function() {
-    window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-  }, true);
+  window.history.pushState({ mlsBase: 1 }, "");
+  window.history.pushState({ mlsBase: 2 }, "");
+  window.history.pushState({ mlsBase: 3 }, "");
 
   function isElOpen(id) {
     var el = document.getElementById(id);
@@ -2770,79 +2767,111 @@ setInterval(function() {
     return st.display !== "none" && st.visibility !== "hidden";
   }
 
-  window.addEventListener("popstate", function(e) {
-    e.stopImmediatePropagation();
-    e.preventDefault();
+  function keepBackBuffer() {
+    setTimeout(function() {
+      try { window.history.pushState({ mlsGuard: true, ts: Date.now() }, ""); } catch (err) {}
+    }, 50);
+  }
 
+  window.addEventListener("popstate", function(e) {
+    if (e) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }
+
+    var exitBox = document.getElementById("mlsExitBox");
+    if (exitBox && isElOpen("mlsExitBox")) {
+      exitBox.style.display = "none";
+      keepBackBuffer();
+      return;
+    }
+
+    var fullZoom = document.getElementById("mlsFullFaceZoomOverlay");
+    if (fullZoom) { fullZoom.remove(); keepBackBuffer(); return; }
     if (isElOpen("photoZoomModal")) {
       var z = document.getElementById("photoZoomModal");
       z.classList.add("hidden"); z.style.display = "none";
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      keepBackBuffer(); return;
+    }
+
+    var drawer = document.getElementById("mlsSideDrawer");
+    if (drawer && drawer.style.left === "0px") {
+      if (typeof closeMlsSideDrawer === "function") closeMlsSideDrawer();
+      keepBackBuffer(); return;
+    }
+
+    if (isElOpen("mlsEnPickerOverlay")) {
+      document.getElementById("mlsEnPickerOverlay").style.display = "none";
+      keepBackBuffer(); return;
     }
     if (isElOpen("mlsPrettyDupAlert")) {
       document.getElementById("mlsPrettyDupAlert").classList.add("hidden");
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      keepBackBuffer(); return;
     }
     if (isElOpen("mlsBigAlert")) {
       document.getElementById("mlsBigAlert").style.display = "none";
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      keepBackBuffer(); return;
     }
     if (isElOpen("profileQrModal")) {
       document.getElementById("profileQrModal").classList.add("hidden");
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      keepBackBuffer(); return;
     }
-             if (isElOpen("mlsFaceModal")) {
-        var fm = document.getElementById("mlsFaceModal");
-        var closeBtn = fm.querySelector("button[id*='Close'], button[id*='close'], .close-btn");
-        if (closeBtn) closeBtn.click();
-        fm.classList.add("hidden");
-        fm.style.display = "none";
-        var v = fm.querySelector("video");
-        if (v && v.srcObject) { v.srcObject.getTracks().forEach(function(t) { t.stop(); }); v.srcObject = null; }
-        window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-        return;
-      }
 
+    if (isElOpen("mlsFaceModal")) {
+      if (typeof closeMlsFaceModal === "function") closeMlsFaceModal();
+      keepBackBuffer(); return;
+    }
 
     if (isElOpen("fullQrOverlay")) {
       if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
       else document.getElementById("fullQrOverlay").classList.add("hidden");
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      keepBackBuffer(); return;
     }
-        if (isElOpen("detailScreen")) {
+
+    if (isElOpen("detailScreen")) {
       var ds = document.getElementById("detailScreen");
       ds.classList.add("hidden");
       ds.style.display = "none";
       ds.style.position = "";
       ds.style.zIndex = "";
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      if (!isElOpen("mlsBlockSearchModal") && typeof closeSubScreens === "function") {
+        closeSubScreens();
+      }
+      keepBackBuffer(); return;
+    }
+
+    if (isElOpen("issueFormScreen")) {
+      if (typeof closeSubScreens === "function") closeSubScreens();
+      else document.getElementById("issueFormScreen").classList.add("hidden");
+      keepBackBuffer(); return;
     }
 
     if (isElOpen("mlsBlockSearchModal")) {
-      closeMlsBlockSearch();
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+      if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
+      keepBackBuffer(); return;
     }
-    if (isElOpen("issueFormScreen")) {
-      document.getElementById("issueFormScreen").classList.add("hidden");
-      if (typeof switchMainTab === "function") switchMainTab(window.ACTIVE_TAB || "DAILY");
-      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
-      return;
+    if (isElOpen("mlsAdminModal")) {
+      document.getElementById("mlsAdminModal").style.display = "none";
+      keepBackBuffer(); return;
     }
-      var exitBox = document.getElementById("mlsExitBox");
-      if (exitBox) {
-        exitBox.style.display = "flex";
-      }
+    if (isElOpen("mlsOldPendingModal")) {
+      document.getElementById("mlsOldPendingModal").style.display = "none";
+      keepBackBuffer(); return;
+    }
 
-    window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
+    if (typeof ACTIVE_TAB !== "undefined" && ACTIVE_TAB !== "DAILY" && typeof switchMainTab === "function") {
+      switchMainTab("DAILY");
+      keepBackBuffer(); return;
+    }
+
+    if (exitBox) {
+      exitBox.style.setProperty("display", "flex", "important");
+      exitBox.style.setProperty("z-index", "2147483647", "important");
+    }
+    keepBackBuffer();
   }, true);
 })();
+
 </script>
 <!-- === ADD-ON 19: '👑 एडमिन' बैज को 'Block / Unblock' जैसा बड़ा व आकर्षक बनाना === -->
 <style>
@@ -3838,125 +3867,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
 
-<!-- === PERFECT LAYER-BY-LAYER BACK + YES/NO EXIT GUARD === -->
-<style>
-  #mlsAppOwnBackBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
-</style>
-<script>
-(function(){
-  // ऐप खुलते ही 3 सुरक्षित हिस्ट्री बफर बनाएं ताकि झटके में ऐप कभी बंद न हो
-  try {
-    window.history.replaceState({ mlsBase: 0 }, '');
-    window.history.pushState({ mlsBase: 1 }, '');
-    window.history.pushState({ mlsBase: 2 }, '');
-  } catch(e) {}
-
-  function isVisibleBox(el) {
-    if (!el || el.classList.contains('hidden')) return false;
-    var st = window.getComputedStyle(el);
-    return st.display !== 'none' && st.visibility !== 'hidden';
-  }
-
-  function stepBackOneLayer() {
-    // 1. फुल-स्क्रीन फ़ोटो ज़ूम बंद करें
-    var fz = document.getElementById('mlsFullFaceZoomOverlay') || document.getElementById('mlsSafePhotoZoom');
-    if (fz && isVisibleBox(fz)) { fz.remove(); return true; }
-    var pz = document.getElementById('photoZoomModal');
-    if (isVisibleBox(pz)) { pz.classList.add('hidden'); pz.style.display = 'none'; return true; }
-
-    // 2. साइड मेनू ड्रॉअर बंद करें
-    var sd = document.getElementById('mlsSideDrawer');
-    if (sd && sd.style.left === '0px') {
-      if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
-      return true;
-    }
-
-    // 3. इंग्लिश डेट पिकर या कन्फर्म मॉडल बंद करें
-    var ep = document.getElementById('mlsEnPickerOverlay');
-    if (isVisibleBox(ep)) { ep.style.display = 'none'; return true; }
-
-    // 4. AI चेहरा स्कैनर बंद करें
-    var fm = document.getElementById('mlsFaceModal');
-    if (isVisibleBox(fm)) {
-      if (typeof closeMlsFaceModal === 'function') closeMlsFaceModal();
-      return true;
-    }
-
-    // 5. QR कैमरा बंद करें
-    var qr = document.getElementById('fullQrOverlay');
-    if (isVisibleBox(qr)) {
-      if (typeof stopDirectQrCamera === 'function') stopDirectQrCamera();
-      return true;
-    }
-
-    // 6. ग्राहक प्रोफाइल या इश्यू फॉर्म बंद करें (अगर Block लिस्ट के ऊपर खुला है तो Block लिस्ट पर वापस आएं)
-    var det = document.getElementById('detailScreen');
-    if (isVisibleBox(det)) {
-      det.classList.add('hidden');
-      det.style.display = 'none';
-      var bmCheck = document.getElementById('mlsBlockSearchModal');
-      if (!isVisibleBox(bmCheck) && typeof closeSubScreens === 'function') closeSubScreens();
-      return true;
-    }
-    var iss = document.getElementById('issueFormScreen');
-    if (isVisibleBox(iss)) {
-      if (typeof closeSubScreens === 'function') closeSubScreens();
-      return true;
-    }
-
-    // 7. Block/Unblock, Admin Users, या Old Pending पॉपअप बंद करें
-    var bm = document.getElementById('mlsBlockSearchModal');
-    if (isVisibleBox(bm)) {
-      if (typeof closeMlsBlockSearch === 'function') closeMlsBlockSearch();
-      return true;
-    }
-    var am = document.getElementById('mlsAdminModal');
-    if (isVisibleBox(am)) { am.style.display = 'none'; return true; }
-    var op = document.getElementById('mlsOldPendingModal');
-    if (isVisibleBox(op)) { op.style.display = 'none'; return true; }
-
-    // 8. अगर किसी दूसरे टैब (Report/History) पर हैं तो पहले Daily Entry होम टैब पर आएं
-    if (typeof ACTIVE_TAB !== 'undefined' && ACTIVE_TAB !== 'DAILY' && typeof switchMainTab === 'function') {
-      switchMainTab('DAILY');
-      return true;
-    }
-
-    return false;
-  }
-
-  // हर क्लिक पर एक हिस्ट्री लेयर जोड़ें ताकि हर स्क्रीन से एक-एक कदम पीछे आया जा सके
-  document.addEventListener('click', function(){
-    try { window.history.pushState({ mlsStep: Date.now() }, ''); } catch(e) {}
-  }, true);
-
-  // बैक बटन दबाने पर: पहले एक-एक लेयर बंद करें, और सबसे आखिरी होम स्क्रीन पर Yes/No पूछें
-  window.addEventListener('popstate', function(e){
-    if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
-    if (e && e.preventDefault) e.preventDefault();
-
-    var eb = document.getElementById('mlsExitBox');
-    // अगर Yes/No बॉक्स पहले से खुला है और फिर बैक दबाया, तो उसे बंद कर दें
-    if (isVisibleBox(eb)) {
-      eb.style.display = 'none';
-      try { window.history.pushState({ mlsStay: Date.now() }, ''); } catch(err) {}
-      return;
-    }
-
-    // अगर कोई अंदर की स्क्रीन खुली है तो सिर्फ़ उसे बंद करें
-    if (stepBackOneLayer()) {
-      try { window.history.pushState({ mlsLayer: Date.now() }, ''); } catch(err) {}
-      return;
-    }
-
-    // सबसे आखिरी मुख्य स्क्रीन पर पहुँचने पर साफ़ Yes/No पूछें
-    if (eb) {
-      eb.style.setProperty('display', 'flex', 'important');
-      eb.style.setProperty('z-index', '2147483647', 'important');
-    }
-    try { window.history.pushState({ mlsExitAsk: Date.now() }, ''); } catch(err) {}
-  }, true);
+  setTimeout(organizeCleanLayout, 250);
+  setInterval(organizeCleanLayout, 1500);
 })();
 </script>
+<!-- === END SIDE MENU DRAWER ADD-ON === -->
+
 
 </body>
 </html>
