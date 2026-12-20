@@ -3584,10 +3584,31 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <!-- === END PULL-TO-REFRESH ADD-ON === -->
 <!-- === ADD-ON: SIDE MENU DRAWER + CLEAN HEADER + REORDERED DASHBOARD === -->
 <style>
-  .topbar button:not(#mlsHamburgerBtn):not(#mlsTopRefreshBtn) {
+  .topbar button:not(#mlsHamburgerBtn):not(#mlsTopRefreshBtn),
+  #mlsTopAdminUsersBtn {
     display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 </style>
+<script>
+  (function(){
+    function hideOutsideDrawerBtns() {
+      var btns = document.querySelectorAll('button, a, div');
+      for (var i = 0; i < btns.length; i++) {
+        var el = btns[i];
+        if (el.closest('#mlsSideDrawer') || el.closest('#mlsAdminModal') || el.closest('#mlsBlockSearchModal')) continue;
+        if (el.children.length > 2) continue;
+        var t = (el.textContent || '').trim();
+        if (t === '👑 Admin Users' || t === 'Admin Users' || t === '🚫 Block / Unblock' || t === 'Block / Unblock') {
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
+    hideOutsideDrawerBtns();
+    setInterval(hideOutsideDrawerBtns, 250);
+  })();
+</script>
 
 <div id="mlsDrawerBackdrop" onclick="closeMlsSideDrawer()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:999990;backdrop-filter:blur(2px);"></div>
 <div id="mlsSideDrawer" style="position:fixed;top:0;left:-290px;width:275px;max-width:82vw;height:100vh;background:#0f172a;border-right:1.5px solid #334155;z-index:999995;transition:left 0.25s ease;display:flex;flex-direction:column;padding:16px;box-shadow:8px 0 30px rgba(0,0,0,0.8);">
