@@ -38,44 +38,62 @@
       }, { passive: true });
     });
 
-    function isOpen(id) {
+       function isOpen(id) {
       var el = document.getElementById(id);
       if (!el || el.classList.contains("hidden")) return false;
       var st = window.getComputedStyle(el);
-      return st.display !== "none" && st.visibility !== "hidden";
+      return st.display !== "none" && st.visibility !== "hidden" && st.opacity !== "0";
     }
 
     function closeOneStep() {
+      // 1. सभी तरह के फ़ोटो ज़ूम ओवरले बंद करें (टच करने के बाद भी 100% साफ़)
       var fz = document.getElementById("mlsFullFaceZoomOverlay");
       if (fz) { fz.remove(); return true; }
+      var sz = document.getElementById("mlsSafePhotoZoom");
+      if (sz && isOpen("mlsSafePhotoZoom")) { sz.style.display = "none"; return true; }
       if (isOpen("photoZoomModal")) {
         var pz = document.getElementById("photoZoomModal");
         pz.classList.add("hidden"); pz.style.display = "none";
         return true;
       }
 
+      // 2. कोई भी खुला हुआ QR स्कैनर ('बैटरी स्कैन करें' / fullQrOverlay) तुरंत बंद करें
+      if (isOpen("fullQrOverlay")) {
+        if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
+        else document.getElementById("fullQrOverlay").classList.add("hidden");
+        return true;
+      }
+      var allOverlays = document.querySelectorAll("div[id*='Qr'], div[id*='qr'], div[id*='Scan'], div[id*='scan']");
+      for (var q = 0; q < allOverlays.length; q++) {
+        var qEl = allOverlays[q];
+        if (qEl.id !== "mlsFaceModal" && isOpen(qEl.id) && (qEl.innerText || "").indexOf("बंद करें") !== -1) {
+          var closeBtn = Array.from(qEl.querySelectorAll("button")).find(function(b){ return (b.innerText || "").indexOf("बंद करें") !== -1; });
+          if (closeBtn) { closeBtn.click(); return true; }
+          qEl.style.display = "none";
+          return true;
+        }
+      }
+
+      // 3. साइड मेनू ड्रॉअर (☰ मेनू) बंद करें
       var sd = document.getElementById("mlsSideDrawer");
       if (sd && sd.style.left === "0px") {
         if (typeof closeMlsSideDrawer === "function") closeMlsSideDrawer();
         return true;
       }
 
+      // 4. इंग्लिश डेट पिकर या अलर्ट बंद करें
       if (isOpen("mlsEnPickerOverlay")) { document.getElementById("mlsEnPickerOverlay").style.display = "none"; return true; }
       if (isOpen("mlsPrettyDupAlert")) { document.getElementById("mlsPrettyDupAlert").classList.add("hidden"); return true; }
       if (isOpen("mlsBigAlert")) { document.getElementById("mlsBigAlert").style.display = "none"; return true; }
       if (isOpen("profileQrModal")) { document.getElementById("profileQrModal").classList.add("hidden"); return true; }
 
+      // 5. AI चेहरा स्कैनर बंद करें
       if (isOpen("mlsFaceModal")) {
         if (typeof closeMlsFaceModal === "function") closeMlsFaceModal();
         return true;
       }
 
-      if (isOpen("fullQrOverlay")) {
-        if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
-        else document.getElementById("fullQrOverlay").classList.add("hidden");
-        return true;
-      }
-
+      // 6. ग्राहक प्रोफाइल बंद करें
       if (isOpen("detailScreen")) {
         var ds = document.getElementById("detailScreen");
         ds.classList.add("hidden");
@@ -86,12 +104,14 @@
         return true;
       }
 
+      // 7. नया बैटरी इश्यू फॉर्म बंद करें
       if (isOpen("issueFormScreen")) {
         if (typeof closeSubScreens === "function") closeSubScreens();
         else document.getElementById("issueFormScreen").classList.add("hidden");
         return true;
       }
 
+      // 8. Block/Unblock लिस्ट, Admin Users या Old Pending बंद करें
       if (isOpen("mlsBlockSearchModal")) {
         if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
         return true;
@@ -99,12 +119,15 @@
       if (isOpen("mlsAdminModal")) { document.getElementById("mlsAdminModal").style.display = "none"; return true; }
       if (isOpen("mlsOldPendingModal")) { document.getElementById("mlsOldPendingModal").style.display = "none"; return true; }
 
+      // 9. किसी दूसरे टैब (Report/History) पर हैं तो पहले मुख्य Home (Daily Entry) टैब पर आएं
       if (typeof ACTIVE_TAB !== "undefined" && ACTIVE_TAB !== "DAILY" && typeof switchMainTab === "function") {
         switchMainTab("DAILY");
         return true;
       }
 
       return false;
+    }
+
     }
 
     window.addEventListener("popstate", function(e) {
