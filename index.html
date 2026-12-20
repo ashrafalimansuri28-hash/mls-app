@@ -2839,15 +2839,17 @@ setInterval(function() {
 
   mlsUpiCopy.onclick=()=>{navigator.clipboard.writeText(UPI_ID);mlsCopyTag.textContent='✔ कॉपी हो गया!';mlsCopyTag.style.color='#4ade80';};
 
-  var lock=(m, u)=>{
-    mlsLicBox.style.display='flex';
-    mlsStep1.style.display='none';
-    mlsStep2.style.display='none';
-    mlsRechargeBox.style.display='block';
-    btnChk.style.display='block';
-    btnSw.style.display='inline-block';
-    lMsg.style.color='#fca5a5';
-    lMsg.textContent=m;
+       var lock=(m, u)=>{
+        mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:16px !important;overflow-y:auto !important;opacity:1 !important;visibility:visible !important;';
+        mlsStep1.style.setProperty('display','none','important');
+        mlsStep2.style.setProperty('display','none','important');
+        mlsRechargeBox.style.setProperty('display','block','important');
+        btnChk.style.setProperty('display','block','important');
+        btnSw.style.setProperty('display','inline-block','important');
+        lMsg.style.setProperty('display','block','important');
+        lMsg.style.color='#fca5a5';
+        lMsg.textContent=m || '⛔ आपका अकाउंट एडमिन द्वारा LOCK है। कृपया एडमिन से संपर्क करें या रिचार्ज करें।';
+
     var s=u||JSON.parse(localStorage.getItem(K)||'{}');
     var waTxt=encodeURIComponent('नमस्ते मुशर्रफ़ लाइटिंग सॉल्यूशन,\nमुझे ऐप रिचार्ज/चालू करवाना है:\nनाम: '+(s.name||'')+'\nमोबाइल: '+(s.mobile||'')+'\nईमेल: '+(s.email||''));
   mlsWaPayBtn.href = 'https://wa.me' + String.fromCharCode(47) + ADMIN_WA + '?text=' + waTxt;
