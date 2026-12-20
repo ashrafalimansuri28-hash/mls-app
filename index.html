@@ -2761,7 +2761,8 @@ setInterval(function() {
 </script>
 
 <!-- === ADD-ON 17 (UPGRADED): OTP LOGIN + UPI/WHATSAPP RECHARGE LOCK + YES/NO EXIT === -->
-<div id="mlsLicBox" style="position:fixed;inset:0;background:#0b1120;z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;font-family:sans-serif;color:#fff;overflow-y:auto;">
+<div id="mlsLicBox" style="position:fixed;inset:0;background:#0b1120;z-index:999999;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
+
   <div style="width:100%;max-width:390px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.75);">
     <h3 style="margin:0 0 4px;color:#38bdf8;font-size:20px;">⚡ मुशर्रफ़ लाइटिंग सॉल्यूशन</h3>
     <p id="mlsLicSub" style="font-size:13px;color:#94a3b8;margin:0 0 14px;">ऐप चालू करने के लिए नाम, ईमेल और मोबाइल डालें</p>
@@ -3320,19 +3321,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   }
 
   // डिस्प्ले के बीच में या कहीं से भी ऊपर से नीचे स्वाइप करने पर रिफ्रेश
-  var startY = 0, startX = 0, startScroll = 0, tracking = false;
+   var startY = 0, startX = 0, tracking = false;
 
   document.addEventListener('touchstart', function(e){
     if (e.touches && e.touches.length === 1) {
-      // किसी खुले हुए पॉपअप/मॉडल या लॉक स्क्रीन के अंदर स्क्रॉल करते समय न टकराए
       var inModal = e.target && e.target.closest && e.target.closest('#mlsLicBox, #mlsExitModal, #mlsFaceModal, #mlsIssueModal, #mlsAdminModal, #mlsOldPendingModal, #mlsBlockSearchModal, #mlsSafePhotoZoom, #mlsSideDrawer');
-
-    var oldPendOpen = document.getElementById('mlsOldPendingModal');
-      if (inModal || (oldPendOpen && oldPendOpen.style.display === 'block')) { tracking = false; return; }
-
+      var oldPendOpen = document.getElementById('mlsOldPendingModal');
+      var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+      if (inModal || (oldPendOpen && oldPendOpen.style.display === 'block') || curScroll > 2) {
+        tracking = false;
+        return;
+      }
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
-      startScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
       tracking = true;
     } else {
       tracking = false;
@@ -3341,16 +3342,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   document.addEventListener('touchmove', function(e){
     if (!tracking || !e.touches) return;
+    var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    if (curScroll > 2) { tracking = false; if (toast) toast.style.top = '-75px'; return; }
     var diffY = e.touches[0].clientY - startY;
     var diffX = Math.abs(e.touches[0].clientX - startX);
-    var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-
-    // अगर डिस्प्ले के बीच से या ऊपर से साफ नीचे की तरफ उंगली खींची गई है (और पेज ऊपर अटका है)
-    if (diffY > 65 && diffY > diffX * 1.5 && curScroll <= startScroll) {
+    if (diffY > 90 && diffY > diffX * 1.8) {
       if (toast) {
-        toast.innerText = diffY > 110 ? '✅ Release to Refresh (Loading...)' : '⬇️ Pull Down to Refresh...';
+        toast.innerText = diffY > 175 ? '✅ Release to Refresh...' : '⬇️ Pull Down to Refresh...';
         toast.style.top = '22px';
       }
+    } else if (toast) {
+      toast.style.top = '-75px';
     }
   }, { passive: true });
 
@@ -3360,13 +3362,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : startY;
     var diffY = endY - startY;
     var curScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-
-    if (diffY > 110 && curScroll <= startScroll) {
+    if (diffY > 175 && curScroll <= 2) {
       window.mlsDoForceRefresh();
     } else if (toast) {
       toast.style.top = '-75px';
     }
   }, { passive: true });
+
 })();
 </script>
 <!-- === END PULL-TO-REFRESH ADD-ON === -->
