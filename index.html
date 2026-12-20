@@ -3582,9 +3582,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 <!-- === END PULL-TO-REFRESH ADD-ON === -->
-
-
 <!-- === ADD-ON: SIDE MENU DRAWER + CLEAN HEADER + REORDERED DASHBOARD === -->
+<style>
+  .topbar button:not(#mlsHamburgerBtn):not(#mlsTopRefreshBtn) {
+    display: none !important;
+  }
+</style>
+
 <div id="mlsDrawerBackdrop" onclick="closeMlsSideDrawer()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:999990;backdrop-filter:blur(2px);"></div>
 <div id="mlsSideDrawer" style="position:fixed;top:0;left:-290px;width:275px;max-width:82vw;height:100vh;background:#0f172a;border-right:1.5px solid #334155;z-index:999995;transition:left 0.25s ease;display:flex;flex-direction:column;padding:16px;box-shadow:8px 0 30px rgba(0,0,0,0.8);">
   <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #1e293b;margin-bottom:14px;">
@@ -3596,15 +3600,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   </div>
 
   <div id="mlsDrawerMenuList" style="display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
-    <button type="button" id="mlsMenuAdminBtn" onclick="openDrawerAdminUsers()" style="display:none;width:100%;text-align:left;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:1px solid #2dd4bf;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;align-items:center;gap:10px;">
+    <button type="button" id="mlsMenuAdminBtn" onclick="openDrawerAdminUsers()" style="display:flex;width:100%;text-align:left;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:1px solid #2dd4bf;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;align-items:center;gap:10px;">
       <span>👑</span><span>Admin Users (लाइसेंस कंट्रोल)</span>
     </button>
 
-    <button type="button" id="mlsMenuBlockBtn" onclick="openDrawerBlockSearch()" style="width:100%;text-align:left;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;border:1px solid #f87171;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:10px;">
+    <button type="button" id="mlsMenuBlockBtn" onclick="openDrawerBlockSearch()" style="display:flex;width:100%;text-align:left;background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;border:1px solid #f87171;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;align-items:center;gap:10px;">
       <span>🚫</span><span>Block / Unblock ग्राहक</span>
     </button>
 
-    <button type="button" onclick="closeMlsSideDrawer();if(window.mlsDoForceRefresh)window.mlsDoForceRefresh();" style="width:100%;text-align:left;background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:10px;">
+    <button type="button" onclick="closeMlsSideDrawer();if(window.mlsDoForceRefresh)window.mlsDoForceRefresh();" style="display:flex;width:100%;text-align:left;background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;align-items:center;gap:10px;">
       <span>🔄</span><span>ऐप रिफ्रेश / अपडेट करें</span>
     </button>
   </div>
@@ -3631,26 +3635,30 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   window.openDrawerAdminUsers = function() {
     closeMlsSideDrawer();
-    var origAdm = document.getElementById('mlsTopAdminUsersBtn') || Array.from(document.querySelectorAll('button')).find(function(el){
+    var m = document.getElementById('mlsAdminModal');
+    if (m) {
+      m.style.display = 'flex';
+      var ref = document.getElementById('mlsAdmRefresh');
+      if (ref) ref.click();
+      return;
+    }
+    var origAdm = Array.from(document.querySelectorAll('button')).find(function(el){
       return el.id !== 'mlsMenuAdminBtn' && el.textContent && el.textContent.indexOf('Admin Users') !== -1;
     });
-    if (origAdm) { origAdm.click(); return; }
-    var m = document.getElementById('mlsAdminModal');
-    if (m) m.style.display = 'flex';
+    if (origAdm) origAdm.click();
   };
 
   window.openDrawerBlockSearch = function() {
     closeMlsSideDrawer();
+    var bm = document.getElementById('mlsBlockSearchModal');
+    if (bm) { bm.style.display = 'flex'; return; }
     var origBlk = Array.from(document.querySelectorAll('button')).find(function(el){
       return el.id !== 'mlsMenuBlockBtn' && el.textContent && el.textContent.indexOf('Block / Unblock') !== -1;
     });
-    if (origBlk) { origBlk.click(); return; }
-    var bm = document.getElementById('mlsBlockSearchModal');
-    if (bm) bm.style.display = 'flex';
+    if (origBlk) origBlk.click();
   };
 
   function organizeCleanLayout() {
-    // 1. टॉप हेडर में बाईं तरफ ☰ मेनू बटन लगाएं
     var topbar = document.querySelector('.topbar');
     if (topbar && !document.getElementById('mlsHamburgerBtn')) {
       var hBtn = document.createElement('button');
@@ -3662,28 +3670,23 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-    // 2. मुख्य स्क्रीन के ऊपर से पुराने Admin Users और Block/Unblock बटन छुपाकर मेनू में सिंक करें
+    // केवल एडमिन ईमेल को ही Admin Users विकल्प दिखाएं
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
-    document.querySelectorAll('button').forEach(function(btn) {
-      if (btn.id === 'mlsMenuAdminBtn' || btn.id === 'mlsMenuBlockBtn' || btn.id === 'mlsHamburgerBtn') return;
-      var txt = (btn.textContent || '').trim();
-      if (txt.indexOf('Admin Users') !== -1) {
-        if (menuAdm) menuAdm.style.display = (btn.style.display === 'none') ? 'none' : 'flex';
-        btn.style.setProperty('display', 'none', 'important');
-      }
-      if (txt.indexOf('Block / Unblock') !== -1) {
-        btn.style.setProperty('display', 'none', 'important');
-      }
-    });
+    if (menuAdm) {
+      try {
+        var lic = JSON.parse(localStorage.getItem('mls_license_v1') || '{}');
+        var em = String(lic.email || '').trim().toLowerCase();
+        menuAdm.style.display = (em === 'ashrafalimansuri28@gmail.com' || !em) ? 'flex' : 'none';
+      } catch(e) {}
+    }
 
-    // 3. सर्च बॉक्स (#dailySearch) सबसे ऊपर और तीनों टोटल डब्बे ठीक उसके नीचे रखें
+    // सर्च बॉक्स (#dailySearch) सबसे ऊपर और तीनों टोटल डब्बे ठीक उसके नीचे रखें
     var tabDaily = document.getElementById('tabDaily');
     var searchInp = document.getElementById('dailySearch');
     if (tabDaily && searchInp) {
       var searchRow = searchInp.parentElement;
       if (searchRow && searchRow.id === 'tabDaily') searchRow = searchInp;
 
-      // तीनों टोटल डब्बों वाला कंटेनर ढूंढें (जिसमें 'कुल इश्यू' या 'कुल बाकी' लिखा है)
       var totalBox = null;
       var candidates = document.querySelectorAll('.wrap > div, #tabDaily > div');
       for (var i = 0; i < candidates.length; i++) {
@@ -3709,8 +3712,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
 
-  setTimeout(organizeCleanLayout, 300);
-  setInterval(organizeCleanLayout, 1000);
+  setTimeout(organizeCleanLayout, 250);
+  setInterval(organizeCleanLayout, 1500);
 })();
 </script>
 <!-- === END SIDE MENU DRAWER ADD-ON === -->
