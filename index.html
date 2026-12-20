@@ -613,9 +613,13 @@
       bBtn.className = blocked ? "btn btn-green" : "btn btn-red";
     }
 
-    function zoomDetPhoto() {
+     function zoomDetPhoto() {
       var img = document.getElementById("detPhotoImg");
       if (!img || !img.src) return;
+      var old1 = document.getElementById("photoZoomModal");
+      if (old1) { old1.classList.add("hidden"); old1.style.display = "none"; }
+      var old2 = document.getElementById("mlsSafePhotoZoom");
+      if (old2) { old2.style.display = "none"; }
       if (typeof openMlsFullScreenFacePhoto === "function") {
         openMlsFullScreenFacePhoto(null, img.src, "");
       }
