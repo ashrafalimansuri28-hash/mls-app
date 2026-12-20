@@ -3838,93 +3838,125 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
 
-  setTimeout(organizeCleanLayout, 250);
-  setInterval(organizeCleanLayout, 1500);
-})();
-</script>
-<!-- === END SIDE MENU DRAWER ADD-ON === -->
-<!-- === SMART STEP-BY-STEP BACK MANAGER (MEDIAN COMPATIBLE) === -->
+<!-- === PERFECT LAYER-BY-LAYER BACK + YES/NO EXIT GUARD === -->
 <style>
-  #mlsExitModal, #mlsAppOwnBackBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+  #mlsAppOwnBackBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 </style>
 <script>
 (function(){
-  var ex = document.getElementById('mlsExitModal');
-  if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
+  // ऐप खुलते ही 3 सुरक्षित हिस्ट्री बफर बनाएं ताकि झटके में ऐप कभी बंद न हो
+  try {
+    window.history.replaceState({ mlsBase: 0 }, '');
+    window.history.pushState({ mlsBase: 1 }, '');
+    window.history.pushState({ mlsBase: 2 }, '');
+  } catch(e) {}
 
-  function closeTopmostOpenScreen() {
+  function isVisibleBox(el) {
+    if (!el || el.classList.contains('hidden')) return false;
+    var st = window.getComputedStyle(el);
+    return st.display !== 'none' && st.visibility !== 'hidden';
+  }
+
+  function stepBackOneLayer() {
     // 1. फुल-स्क्रीन फ़ोटो ज़ूम बंद करें
     var fz = document.getElementById('mlsFullFaceZoomOverlay') || document.getElementById('mlsSafePhotoZoom');
-    if (fz && fz.style.display !== 'none') { fz.remove(); return true; }
+    if (fz && isVisibleBox(fz)) { fz.remove(); return true; }
     var pz = document.getElementById('photoZoomModal');
-    if (pz && !pz.classList.contains('hidden')) { pz.classList.add('hidden'); return true; }
+    if (isVisibleBox(pz)) { pz.classList.add('hidden'); pz.style.display = 'none'; return true; }
 
     // 2. साइड मेनू ड्रॉअर बंद करें
     var sd = document.getElementById('mlsSideDrawer');
-    if (sd && sd.style.left === '0px') { if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer(); return true; }
+    if (sd && sd.style.left === '0px') {
+      if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+      return true;
+    }
 
-    // 3. AI फेस स्कैनर बंद करें
+    // 3. इंग्लिश डेट पिकर या कन्फर्म मॉडल बंद करें
+    var ep = document.getElementById('mlsEnPickerOverlay');
+    if (isVisibleBox(ep)) { ep.style.display = 'none'; return true; }
+
+    // 4. AI चेहरा स्कैनर बंद करें
     var fm = document.getElementById('mlsFaceModal');
-    if (fm && !fm.classList.contains('hidden') && fm.style.display !== 'none') {
+    if (isVisibleBox(fm)) {
       if (typeof closeMlsFaceModal === 'function') closeMlsFaceModal();
       return true;
     }
 
-    // 4. QR कैमरा बंद करें
+    // 5. QR कैमरा बंद करें
     var qr = document.getElementById('fullQrOverlay');
-    if (qr && !qr.classList.contains('hidden')) {
+    if (isVisibleBox(qr)) {
       if (typeof stopDirectQrCamera === 'function') stopDirectQrCamera();
       return true;
     }
 
-    // 5. ग्राहक प्रोफाइल या इश्यू फॉर्म बंद करें
+    // 6. ग्राहक प्रोफाइल या इश्यू फॉर्म बंद करें (अगर Block लिस्ट के ऊपर खुला है तो Block लिस्ट पर वापस आएं)
     var det = document.getElementById('detailScreen');
-    if (det && !det.classList.contains('hidden')) {
-      if (typeof closeSubScreens === 'function') closeSubScreens();
+    if (isVisibleBox(det)) {
+      det.classList.add('hidden');
+      det.style.display = 'none';
+      var bmCheck = document.getElementById('mlsBlockSearchModal');
+      if (!isVisibleBox(bmCheck) && typeof closeSubScreens === 'function') closeSubScreens();
       return true;
     }
     var iss = document.getElementById('issueFormScreen');
-    if (iss && !iss.classList.contains('hidden')) {
+    if (isVisibleBox(iss)) {
       if (typeof closeSubScreens === 'function') closeSubScreens();
       return true;
     }
 
-    // 6. Block/Unblock या Admin Users या Old Pending पॉपअप बंद करें
+    // 7. Block/Unblock, Admin Users, या Old Pending पॉपअप बंद करें
     var bm = document.getElementById('mlsBlockSearchModal');
-    if (bm && !bm.classList.contains('hidden') && bm.style.display !== 'none') {
+    if (isVisibleBox(bm)) {
       if (typeof closeMlsBlockSearch === 'function') closeMlsBlockSearch();
       return true;
     }
     var am = document.getElementById('mlsAdminModal');
-    if (am && am.style.display === 'flex') { am.style.display = 'none'; return true; }
+    if (isVisibleBox(am)) { am.style.display = 'none'; return true; }
     var op = document.getElementById('mlsOldPendingModal');
-    if (op && op.style.display === 'block') { op.style.display = 'none'; return true; }
+    if (isVisibleBox(op)) { op.style.display = 'none'; return true; }
+
+    // 8. अगर किसी दूसरे टैब (Report/History) पर हैं तो पहले Daily Entry होम टैब पर आएं
+    if (typeof ACTIVE_TAB !== 'undefined' && ACTIVE_TAB !== 'DAILY' && typeof switchMainTab === 'function') {
+      switchMainTab('DAILY');
+      return true;
+    }
 
     return false;
   }
 
-  // हर पॉपअप खुलने पर एक हिस्ट्री स्टेप जोड़ें ताकि बैक दबाने पर वह बंद हो सके
-  document.addEventListener('click', function(e){
-    if (e.target && e.target.closest('button, .tx-card, .mls-blk-info')) {
-      setTimeout(function(){
-        var anyOpen = document.querySelector('#detailScreen:not(.hidden), #issueFormScreen:not(.hidden), #mlsBlockSearchModal:not(.hidden), #mlsFaceModal:not(.hidden)');
-        if (anyOpen && (!window.history.state || !window.history.state.mlsStep)) {
-          window.history.pushState({ mlsStep: true, t: Date.now() }, '');
-        }
-      }, 150);
-    }
+  // हर क्लिक पर एक हिस्ट्री लेयर जोड़ें ताकि हर स्क्रीन से एक-एक कदम पीछे आया जा सके
+  document.addEventListener('click', function(){
+    try { window.history.pushState({ mlsStep: Date.now() }, ''); } catch(e) {}
   }, true);
 
+  // बैक बटन दबाने पर: पहले एक-एक लेयर बंद करें, और सबसे आखिरी होम स्क्रीन पर Yes/No पूछें
   window.addEventListener('popstate', function(e){
-    var ex2 = document.getElementById('mlsExitModal');
-    if (ex2 && ex2.parentNode) ex2.parentNode.removeChild(ex2);
-    if (closeTopmostOpenScreen()) {
-      // एक स्टेप पीछे आ गए, ऐप बंद नहीं होगा
+    if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if (e && e.preventDefault) e.preventDefault();
+
+    var eb = document.getElementById('mlsExitBox');
+    // अगर Yes/No बॉक्स पहले से खुला है और फिर बैक दबाया, तो उसे बंद कर दें
+    if (isVisibleBox(eb)) {
+      eb.style.display = 'none';
+      try { window.history.pushState({ mlsStay: Date.now() }, ''); } catch(err) {}
+      return;
     }
+
+    // अगर कोई अंदर की स्क्रीन खुली है तो सिर्फ़ उसे बंद करें
+    if (stepBackOneLayer()) {
+      try { window.history.pushState({ mlsLayer: Date.now() }, ''); } catch(err) {}
+      return;
+    }
+
+    // सबसे आखिरी मुख्य स्क्रीन पर पहुँचने पर साफ़ Yes/No पूछें
+    if (eb) {
+      eb.style.setProperty('display', 'flex', 'important');
+      eb.style.setProperty('z-index', '2147483647', 'important');
+    }
+    try { window.history.pushState({ mlsExitAsk: Date.now() }, ''); } catch(err) {}
   }, true);
 })();
 </script>
-
 
 </body>
 </html>
