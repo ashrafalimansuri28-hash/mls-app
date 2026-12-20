@@ -3926,12 +3926,11 @@ setInterval(function() {
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:12px;position:sticky;top:0;background:#090d16;z-index:5;">
     <div>
       <div style="color:#fbbf24;font-size:18px;font-weight:900;">⚠️ पुरानी बाकी बैटरी (Old Pending)</div>
-      <div id="mlsOldPendSub" style="color:#94a3b8;font-size:12px;font-weight:700;">पिछली तारीखों के बाकी ग्राहकों का हिसाब</div>
+      <div id="mlsOldPendSub" style="color:#94a3b8;font-size:12px;font-weight:700;">किसी भी ग्राहक पर टैप करें उसकी प्रोफ़ाइल और रिटर्न खोलने के लिए</div>
     </div>
     <button type="button" onclick="closeMlsOldPending()" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:900;cursor:pointer;">✖ बंद करें</button>
   </div>
 
-  <!-- समरी कार्ड -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
     <div style="background:#1e293b;border:1.5px solid #f59e0b;border-radius:12px;padding:10px;text-align:center;">
       <div style="color:#fcd34d;font-size:11px;font-weight:800;">बाकी ग्राहक</div>
@@ -3943,29 +3942,46 @@ setInterval(function() {
     </div>
   </div>
 
-  <!-- सर्च बॉक्स -->
   <input id="mlsOldPendSearch" type="text" oninput="renderMlsOldPendingList()" placeholder="🔍 नाम, ID, मोबाइल, मार्केट या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#1e293b;color:#fff;border:1.5px solid #334155;border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:12px;outline:none;">
 
-  <!-- लिस्ट कंटेनर -->
   <div id="mlsOldPendListBox" style="display:flex;flex-direction:column;gap:10px;padding-bottom:40px;"></div>
 </div>
 
 <script>
 (function(){
-  function getTodayDDMMYYYY() {
+  function getTodayVariants() {
     var d = new Date();
     var dd = String(d.getDate()).padStart(2, '0');
     var mm = String(d.getMonth() + 1).padStart(2, '0');
-    var yyyy = d.getFullYear();
-    return dd + '-' + mm + '-' + yyyy;
+    var yyyy = String(d.getFullYear());
+    return [dd + '-' + mm + '-' + yyyy, dd + '/' + mm + '/' + yyyy, yyyy + '-' + mm + '-' + dd];
+  }
+
+  function findCustomerInfo(cid, cname, cphone) {
+    var out = { id: cid || '', name: cname || '', phone: cphone || '' };
+    if (typeof STATE === 'undefined' || !Array.isArray(STATE.customers)) return out;
+    var upId = out.id.toUpperCase();
+    var upName = out.name.toUpperCase();
+    for (var i = 0; i < STATE.customers.length; i++) {
+      var c = STATE.customers[i];
+      var sid = String(c.id || c.Customer_ID || '').trim();
+      var sname = String(c.name || c.Customer_Name || '').trim();
+      var sphone = String(c.phone || c.Phone_Number || '').trim();
+      if ((upId && sid.toUpperCase() === upId) || (upName && sname.toUpperCase() === upName)) {
+        if (!out.id) out.id = sid;
+        if (!out.name) out.name = sname;
+        if (!out.phone) out.phone = sphone;
+        break;
+      }
+    }
+    return out;
   }
 
   function extractPendingItems() {
     var results = [];
     if (typeof STATE === 'undefined') return results;
-    var todayStr = getTodayDDMMYYYY();
+    var todayList = getTodayVariants();
 
-    // Market_History और पुरानी Daily_Transactions दोनों जांचें
     var histRows = Array.isArray(STATE.marketHistoryList) ? STATE.marketHistoryList : [];
     var dailyRows = Array.isArray(STATE.dailyList) ? STATE.dailyList : [];
     var combined = histRows.concat(dailyRows);
@@ -3974,12 +3990,14 @@ setInterval(function() {
       var r = combined[i];
       if (!r) continue;
 
-      var ts = String(r.timestamp || r.Timestamp || r.date || r.Date || '').trim();
-      var isFromHistory = (i < histRows.length);
-      // यदि Daily_Transactions की आज की एंट्री है तो उसे 'पुरानी बाकी' में न गिनें
-      if (!isFromHistory && (!ts || ts.indexOf(todayStr) === 0)) continue;
+      var ts = String(r.timestamp || r.Timestamp || r.date || r.Date || r.time || '').trim();
+      var isToday = false;
+      for (var t = 0; t < todayList.length; t++) {
+        if (ts.indexOf(todayList[t]) !== -1) { isToday = true; break; }
+      }
+      if (isToday) continue;
 
-      var issRaw = String(r.issued || r.Battery_ID || r.batteryId || '').trim();
+      var issRaw = String(r.issued || r.Battery_ID || r.batteryId || r.batteries || '').trim();
       var retRaw = String(r.returned || r.Return_Battery || r.returnBattery || '').trim();
       if (retRaw.indexOf('बाकी') !== -1) retRaw = '';
 
@@ -3993,22 +4011,56 @@ setInterval(function() {
         }
       }
 
-      var totPend = Number(r.totalBattery || r.Total_Battery || r.pendingCount || 0);
+      var totPend = Number(r.totalBattery || r.Total_Battery || r.pendingCount || r.pending || 0);
       if (pendBats.length > 0 || totPend > 0) {
+        // हर संभावित फ़ील्ड से नाम और ID निकालें
+        var rawId = String(r.id || r.custId || r.customerId || r.Original_Customer_ID || r.Customer_ID || '').trim();
+        var rawName = String(r.name || r.custName || r.customerName || r.Customer_Name || r.customer || r.title || '').trim();
+        var rawPhone = String(r.phone || r.custPhone || r.mobile || r.Phone_Number || '').trim();
+
+        // यदि rawName में "GR00013 - Rajes sah" जैसा लिखा है तो अलग करें
+        if (rawName.indexOf(' - ') !== -1 && !rawId) {
+          var sp = rawName.split(' - ');
+          rawId = sp[0].trim();
+          rawName = sp.slice(1).join(' - ').trim();
+        }
+        if (!rawId) {
+          var mId = JSON.stringify(r).match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
+          if (mId) rawId = mId[1].toUpperCase();
+        }
+
+        var info = findCustomerInfo(rawId, rawName, rawPhone);
+
         results.push({
-          id: String(r.id || r.Original_Customer_ID || r.Customer_ID || '-').trim(),
-          name: String(r.name || r.Customer_Name || 'अज्ञात ग्राहक').trim(),
-          phone: String(r.phone || r.Phone_Number || '').trim(),
+          id: info.id || rawId || 'OLD',
+          name: info.name || rawName || 'ग्राहक (' + (info.id || rawId || 'ID अज्ञात') + ')',
+          phone: info.phone || rawPhone || '',
           market: String(r.market || r.Market_Name || '-').trim(),
           staff: String(r.staff || r.Staff_Name || r.agent || '-').trim(),
           date: ts || '-',
           pendBats: pendBats,
-          count: pendBats.length > 0 ? pendBats.length : totPend
+          count: pendBats.length > 0 ? pendBats.length : totPend,
+          rawRow: r
         });
       }
     }
     return results;
   }
+
+  window.openOldPendCustDetail = function(cid, cname, cphone) {
+    closeMlsOldPending();
+    // मुख्य सर्च बॉक्स में ग्राहक का नाम या ID डालकर उसकी प्रोफ़ाइल/कार्ड सामने लाएं
+    var mainSearch = document.querySelector('input[placeholder*="खोजें"], input[placeholder*="बैटरी"]');
+    if (mainSearch) {
+      mainSearch.value = (cid && cid !== 'OLD') ? cid : cname;
+      mainSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (typeof openCustomerDetail === 'function' && cid && cid !== 'OLD') {
+      try { openCustomerDetail(cid, cname, cphone); } catch (e) {}
+    } else if (typeof showCustProfile === 'function' && cid && cid !== 'OLD') {
+      try { showCustProfile(cid); } catch (e) {}
+    }
+  };
 
   window.openMlsOldPending = function() {
     var modal = document.getElementById('mlsOldPendingModal');
@@ -4061,65 +4113,15 @@ setInterval(function() {
       }
       var cleanPhone = item.phone.replace(/\D/g, '');
       var waMsg = encodeURIComponent('नमस्ते ' + item.name + ' (' + item.id + '), Musharraf Lighting Solution से आपकी ' + item.count + ' बैटरी (' + item.pendBats.join(', ') + ') दिनांक ' + item.date + ' से बाकी है। कृपया जल्द जमा करवाएं।');
+      var safeId = item.id.replace(/'/g, '');
+      var safeName = item.name.replace(/'/g, '');
+      var safePhone = item.phone.replace(/'/g, '');
 
-      html += '<div style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;">' +
+      html += '<div onclick="openOldPendCustDetail(\'' + safeId + '\',\'' + safeName + '\',\'' + safePhone + '\')" style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
           '<div>' +
             '<div style="color:#38bdf8;font-size:15px;font-weight:900;">' + item.id + ' - ' + item.name + '</div>' +
             '<div style="color:#cbd5e1;font-size:12px;margin-top:2px;">📅 ' + item.date + ' | 📍 ' + item.market + '</div>' +
-            '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">📞 ' + (item.phone || '-') + ' | 👷 ' + item.staff + '</div>' +
-          '</div>' +
-          '<div style="background:#ef4444;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;">बाकी: ' + item.count + '</div>' +
-        '</div>' +
-        (chipsHtml ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' + chipsHtml + '</div>' : '') +
-        (cleanPhone.length >= 10 ? '<div style="display:flex;gap:8px;margin-top:10px;">' +
-          '<a href="tel:' + cleanPhone + '" style="flex:1;text-align:center;background:#0284c7;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">📞 कॉल करें</a>' +
-          '<a href="https://wa.me' + cleanPhone.slice(-10) + '?text=' + waMsg + '" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">💬 WhatsApp रिमाइंडर</a>' +
-        '</div>' : '') +
-      '</div>';
-    }
-    listBox.innerHTML = html;
-  };
-
-  // ☰ लेफ्ट मेनू में '⚠️ पुरानी बाकी बैटरी' बटन जोड़ें और लाइव काउंट अपडेट करें
-  setInterval(function(){
-    var drawer = document.getElementById('mlsSideDrawer');
-    if (!drawer) return;
-    var items = extractPendingItems();
-    var totalBats = 0;
-    for (var i = 0; i < items.length; i++) totalBats += items[i].count;
-
-    var btn = document.getElementById('mlsMenuOldPendBtn');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'mlsMenuOldPendBtn';
-      btn.type = 'button';
-      btn.className = 'mls-drawer-item';
-      btn.style.cssText = 'border-color:#f59e0b;color:#fcd34d;';
-      btn.onclick = function() {
-        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
-        openMlsOldPending();
-      };
-      // मेनू में सबसे ऊपर (हेडर के ठीक नीचे) लगाएं
-      var firstItem = drawer.querySelector('.mls-drawer-item');
-      if (firstItem) {
-        drawer.insertBefore(btn, firstItem);
-      } else {
-        drawer.appendChild(btn);
-      }
-    }
-    btn.innerHTML = '⚠️ पुरानी बाकी बैटरी <span style="margin-left:auto;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;font-size:12px;">' + totalBats + '</span>';
-  }, 1000);
-
-  window.addEventListener('popstate', function() {
-    var modal = document.getElementById('mlsOldPendingModal');
-    if (modal && modal.style.display === 'block') {
-      modal.style.display = 'none';
-    }
-  });
-})();
-</script>
-<!-- === END OLD PENDING BATTERIES ADD-ON === -->
 
 </body>
 </html>
