@@ -4122,6 +4122,57 @@ setInterval(function() {
           '<div>' +
             '<div style="color:#38bdf8;font-size:15px;font-weight:900;">' + item.id + ' - ' + item.name + '</div>' +
             '<div style="color:#cbd5e1;font-size:12px;margin-top:2px;">📅 ' + item.date + ' | 📍 ' + item.market + '</div>' +
+            '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">📞 ' + (item.phone || '-') + ' | 👷 ' + item.staff + '</div>' +
+          '</div>' +
+          '<div style="background:#ef4444;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;">बाकी: ' + item.count + '</div>' +
+        '</div>' +
+        (chipsHtml ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' + chipsHtml + '</div>' : '') +
+        (cleanPhone.length >= 10 ? '<div style="display:flex;gap:8px;margin-top:10px;">' +
+          '<a href="tel:' + cleanPhone + '" onclick="event.stopPropagation()" style="flex:1;text-align:center;background:#0284c7;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">📞 कॉल करें</a>' +
+          '<a href="https://wa.me' + '/91' + cleanPhone.slice(-10) + '?text=' + waMsg + '" onclick="event.stopPropagation()" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">💬 WhatsApp रिमाइंडर</a>' +
+        '</div>' : '') +
+      '</div>';
+    }
+    listBox.innerHTML = html;
+  };
+
+  setInterval(function(){
+    var drawer = document.getElementById('mlsSideDrawer');
+    if (!drawer) return;
+    var items = extractPendingItems();
+    var totalBats = 0;
+    for (var i = 0; i < items.length; i++) totalBats += items[i].count;
+
+    var btn = document.getElementById('mlsMenuOldPendBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'mlsMenuOldPendBtn';
+      btn.type = 'button';
+      btn.className = 'mls-drawer-item';
+      btn.style.cssText = 'border-color:#f59e0b;color:#fcd34d;';
+      btn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        openMlsOldPending();
+      };
+      var firstItem = drawer.querySelector('.mls-drawer-item');
+      if (firstItem) {
+        drawer.insertBefore(btn, firstItem);
+      } else {
+        drawer.appendChild(btn);
+      }
+    }
+    btn.innerHTML = '⚠️ पुरानी बाकी बैटरी <span style="margin-left:auto;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;font-size:12px;">' + totalBats + '</span>';
+  }, 1000);
+
+  window.addEventListener('popstate', function() {
+    var modal = document.getElementById('mlsOldPendingModal');
+    if (modal && modal.style.display === 'block') {
+      modal.style.display = 'none';
+    }
+  });
+})();
+</script>
+<!-- === END OLD PENDING BATTERIES ADD-ON === -->
 
 </body>
 </html>
