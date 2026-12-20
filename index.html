@@ -2895,9 +2895,15 @@ setInterval(function() {
           s.expiryMs=r.expiryMs;
           localStorage.setItem(K,JSON.stringify(s));
           open(r);
-        } else if(r && r.status==='NOT_FOUND'){
+             } else if(r && r.status==='NOT_FOUND'){
           localStorage.removeItem(K);
-          lock('आपका अकाउंट हटा दिया गया है।');
+          mlsLicBox.style.display='flex';
+          mlsStep1.style.display='block';
+          mlsStep2.style.display='none';
+          mlsRechargeBox.style.display='none';
+          lMsg.style.color='#fca5a5';
+          lMsg.textContent='⚠️ आपका अकाउंट हटा दिया गया है। कृपया नया रजिस्ट्रेशन करें।';
+
         } else {
           s.expiryMs=0;
           localStorage.setItem(K,JSON.stringify(s));
