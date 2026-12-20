@@ -3504,13 +3504,13 @@ setInterval(function() {
 })();
 </script>
 <!-- === END LEFT SLIDE MENU ADD-ON === -->
-<!-- === ADD-ON: AUTO SMART FACE SCAN + AUTO-RETRY + GALLERY UPLOAD === -->
+<!-- === ADD-ON: DYNAMIC FACE TRACKING OVAL + HIGH-ACCURACY GALLERY SCAN === -->
 <script>
 (function(){
   var autoScanLocked = false;
   var stableFrames = 0;
 
-  // 1. नीला मैनुअल बटन छुपाएं, '📁 गैलरी से फ़ोटो चुनें' और '🔄 री-स्कैन' बटन जोड़ें
+  // 1. कैमरे के ऊपर चेहरे के साथ चलने वाला लाइव ट्रैकिंग कैनवास और बटन जोड़ें
   function upgradeFaceScannerUI() {
     var modal = document.getElementById("mlsFaceModal");
     if (!modal) return;
@@ -3518,6 +3518,19 @@ setInterval(function() {
     var capBtn = document.getElementById("mlsCaptureFaceBtn");
     if (capBtn) {
       capBtn.style.setProperty("display", "none", "important");
+    }
+
+    // स्थिर गोल घेरे की जगह चेहरे के पीछे चलने वाला लाइव ट्रैकिंग कैनवास लगाएं
+    var vidBox = document.getElementById("mlsFaceVideoBox");
+    var staticOval = modal.querySelector(".mls-face-oval");
+    if (staticOval) {
+      staticOval.style.display = "none";
+    }
+    if (vidBox && !document.getElementById("mlsTrackCanvas")) {
+      var trCvs = document.createElement("canvas");
+      trCvs.id = "mlsTrackCanvas";
+      trCvs.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;";
+      vidBox.appendChild(trCvs);
     }
 
     var switchBtn = modal.querySelector('button[onclick*="switchFaceCam"]');
@@ -3555,9 +3568,59 @@ setInterval(function() {
     }
   }
 
+  function clearTrackCanvas() {
+    var trCvs = document.getElementById("mlsTrackCanvas");
+    if (trCvs) {
+      var ctx = trCvs.getContext("2d");
+      ctx.clearRect(0, 0, trCvs.width, trCvs.height);
+    }
+  }
+
+  // चेहरे के ठीक ऊपर लाइव ट्रैकिंग घेरा (Oval) बनाना
+  function drawDynamicFaceTracker(vid, box, colorHex) {
+    var trCvs = document.getElementById("mlsTrackCanvas");
+    if (!trCvs || !vid) return;
+    var rect = vid.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    trCvs.width = rect.width;
+    trCvs.height = rect.height;
+
+    var ctx = trCvs.getContext("2d");
+    ctx.clearRect(0, 0, trCvs.width, trCvs.height);
+    if (!box) return;
+
+    var vw = vid.videoWidth || rect.width;
+    var vh = vid.videoHeight || rect.height;
+    var scale = Math.max(rect.width / vw, rect.height / vh);
+    var offsetX = (rect.width - vw * scale) / 2;
+    var offsetY = (rect.height - vh * scale) / 2;
+
+    var x = box.x * scale + offsetX;
+    var y = box.y * scale + offsetY;
+    var w = box.width * scale;
+    var h = box.height * scale;
+
+    var cx = x + w / 2;
+    var cy = y + h / 2;
+    var rx = w * 0.58;
+    var ry = h * 0.72;
+
+    ctx.save();
+    ctx.strokeStyle = colorHex || "#4ade80";
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = colorHex || "#4ade80";
+    ctx.shadowBlur = 12;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   window.resetAutoFaceScanner = function() {
     autoScanLocked = false;
     stableFrames = 0;
+    clearTrackCanvas();
     var gp = document.getElementById("mlsGalPreviewImg");
     if (gp) gp.style.display = "none";
     var mb = document.getElementById("mlsFaceMatchesBox");
@@ -3565,10 +3628,10 @@ setInterval(function() {
     var nf = document.getElementById("mlsNewCustForm");
     if (nf) nf.style.display = "none";
     var st = document.getElementById("mlsFaceStatus");
-    if (st) st.innerText = "🔍 चेहरा गोले के अंदर लाएं, अपने आप स्कैन होगा...";
+    if (st) st.innerText = "🔍 कैमरे के सामने चेहरा लाएं, घेरा अपने आप चेहरे को पकड़ेगा...";
   };
 
-  // 2. गैलरी से चुनी गई फ़ोटो को स्कैन करने का इंजन
+  // 2. गैलरी फ़ोटो को हाई-एक्यूरेसी (inputSize: 416) से स्कैन करना
   function processSelectedGalleryFile(input) {
     if (!input || !input.files || !input.files[0]) return;
     var st = document.getElementById("mlsFaceStatus");
@@ -3577,7 +3640,8 @@ setInterval(function() {
       return;
     }
     autoScanLocked = true;
-    if (st) st.innerText = "🔍 गैलरी फ़ोटो से चेहरा जांचा जा रहा है...";
+    clearTrackCanvas();
+    if (st) st.innerText = "🔍 गैलरी फ़ोटो से चेहरा बारीकी से जांचा जा रहा है...";
 
     var reader = new FileReader();
     reader.onload = function(e) {
@@ -3588,7 +3652,7 @@ setInterval(function() {
         if (!prevPreview && vid && vid.parentNode) {
           prevPreview = document.createElement("img");
           prevPreview.id = "mlsGalPreviewImg";
-          prevPreview.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;border-radius:14px;";
+          prevPreview.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2;border-radius:14px;";
           vid.parentNode.appendChild(prevPreview);
         }
         if (prevPreview) {
@@ -3596,25 +3660,30 @@ setInterval(function() {
           prevPreview.style.display = "block";
         }
 
-        faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+        faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }))
           .withFaceLandmarks()
           .withFaceDescriptor()
           .then(function(det) {
             if (!det) {
-              if (st) st.innerText = "⚠️ फ़ोटो में चेहरा साफ़ नहीं दिखा! दूसरी फ़ोटो चुनें या कैमरा सामने रखें।";
+              if (st) st.innerText = "⚠️ फ़ोटो में चेहरा साफ़ नहीं दिखा! दूसरी साफ़ फ़ोटो चुनें।";
               setTimeout(resetAutoFaceScanner, 2200);
               return;
             }
             if (typeof window.captureAndProcessFace === "function") {
+              var origDetect = faceapi.detectSingleFace;
               var origGetEl = document.getElementById.bind(document);
               document.getElementById = function(id) {
                 if (id === "mlsFaceVideo") return img;
                 return origGetEl(id);
               };
+              faceapi.detectSingleFace = function(el) {
+                return origDetect.call(faceapi, el, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }));
+              };
               window.captureAndProcessFace();
               setTimeout(function() {
                 document.getElementById = origGetEl;
-              }, 1200);
+                faceapi.detectSingleFace = origDetect;
+              }, 1500);
             }
           })
           .catch(function() {
@@ -3628,61 +3697,61 @@ setInterval(function() {
     input.value = "";
   }
 
-  // 3. लाइव कैमरे से अपने आप (Auto-Scan) और फेल होने पर ऑटो-रीस्टार्ट लूप
+  // 3. लाइव कैमरे से चेहरे के साथ-साथ घेरा घुमाना और ऑटो-स्कैन करना
   function runAutoFaceLoop() {
     var modal = document.getElementById("mlsFaceModal");
     if (!modal || modal.style.display === "none" || modal.classList.contains("hidden")) {
       autoScanLocked = false;
       stableFrames = 0;
+      clearTrackCanvas();
       var gp = document.getElementById("mlsGalPreviewImg");
       if (gp) gp.style.display = "none";
       return;
     }
 
     var st = document.getElementById("mlsFaceStatus");
-    // यदि पुराने फंक्शन ने 'दोबारा दबाएं' या 'साफ़ नहीं दिखा' लिखा है तो 1.2 सेकंड में ऑटो-रीस्टार्ट करें
     if (autoScanLocked && st && (st.innerText.indexOf("दोबारा दबाएं") !== -1 || st.innerText.indexOf("साफ़ नहीं दिखा") !== -1)) {
       st.innerText = "⚠️ चेहरा हिल गया — स्थिर रखें, दोबारा स्कैन शुरू हो रहा है...";
+      clearTrackCanvas();
       setTimeout(function() {
         autoScanLocked = false;
         stableFrames = 0;
-      }, 1200);
+      }, 1100);
       return;
     }
 
     if (autoScanLocked) return;
     var vid = document.getElementById("mlsFaceVideo");
-    var oval = modal.querySelector(".mls-face-oval");
 
     if (!vid || vid.readyState < 2 || typeof faceapi === "undefined" || !faceapi.nets || !faceapi.nets.tinyFaceDetector || !faceapi.nets.tinyFaceDetector.params) {
       return;
     }
 
-    faceapi.detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.65 }))
+    faceapi.detectSingleFace(vid, new faceapi.TinyFaceDetectorOptions({ inputSize: 256, scoreThreshold: 0.55 }))
       .then(function(det) {
         if (autoScanLocked) return;
         if (!det) {
           stableFrames = 0;
-          if (oval) oval.style.borderColor = "#f87171";
+          clearTrackCanvas();
           if (st && st.innerText.indexOf("लोड") === -1) {
-            st.innerText = "⚠️ चेहरा गोले के अंदर लाएं और सीधा देखें...";
+            st.innerText = "⚠️ कैमरे के सामने चेहरा लाएं...";
           }
           return;
         }
 
         var box = det.box;
         var ratio = box.width / (vid.videoWidth || 320);
-        if (ratio < 0.24) {
+        if (ratio < 0.20) {
           stableFrames = 0;
-          if (oval) oval.style.borderColor = "#fbbf24";
+          drawDynamicFaceTracker(vid, box, "#fbbf24");
           if (st) st.innerText = "🔍 चेहरा थोड़ा करीब लाएं...";
           return;
         }
 
         stableFrames++;
-        if (oval) oval.style.borderColor = "#4ade80";
+        drawDynamicFaceTracker(vid, box, "#4ade80");
         if (stableFrames < 2) {
-          if (st) st.innerText = "⏳ चेहरा मिल गया! बस 1 सेकंड स्थिर रहें...";
+          if (st) st.innerText = "🎯 चेहरा लॉक हो गया! 1 सेकंड स्थिर रहें...";
         } else {
           autoScanLocked = true;
           if (st) st.innerText = "✅ चेहरा साफ़ है! अपने आप स्कैन हो रहा है...";
@@ -3704,10 +3773,11 @@ setInterval(function() {
   }
 
   setInterval(upgradeFaceScannerUI, 600);
-  setInterval(runAutoFaceLoop, 650);
+  setInterval(runAutoFaceLoop, 450);
 })();
 </script>
-<!-- === END AUTO SMART FACE SCAN + GALLERY ADD-ON === -->
+<!-- === END DYNAMIC FACE TRACKING ADD-ON === -->
+
 <!-- === ADD-ON: LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
 <div id="mlsSafePhotoZoom" style="display:none;position:fixed;inset:0;z-index:9999999;background:#000;flex-direction:column;align-items:center;justify-content:center;padding:0;">
   <button type="button" onclick="closeMlsSafeZoom()" style="position:fixed;top:16px;right:16px;z-index:10000000;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:900;box-shadow:0 4px 15px rgba(0,0,0,0.7);cursor:pointer;">✖ बंद करें</button>
