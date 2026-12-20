@@ -3311,8 +3311,10 @@ setInterval(function() {
   document.addEventListener('touchstart', function(e){
     if (e.touches && e.touches.length === 1) {
       // किसी खुले हुए पॉपअप/मॉडल के अंदर स्क्रॉल करते समय न टकराए
-      var inModal = e.target && e.target.closest && e.target.closest('#mlsFaceModal, #mlsIssueModal, #mlsAdminModal');
-      if (inModal) { tracking = false; return; }
+          var inModal = e.target && e.target.closest && e.target.closest('#mlsFaceModal, #mlsIssueModal, #mlsAdminModal, #mlsOldPendingModal, #mlsBlockSearchModal, #mlsSafePhotoZoom, #mlsSideDrawer');
+      var oldPendOpen = document.getElementById('mlsOldPendingModal');
+      if (inModal || (oldPendOpen && oldPendOpen.style.display === 'block')) { tracking = false; return; }
+
       startY = e.touches[0].clientY;
       startX = e.touches[0].clientX;
       startScroll = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
