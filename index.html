@@ -2888,8 +2888,8 @@ setInterval(function() {
     mlsStep1.style.display='none'; mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
     try{
       var r=await post('CHECK_LICENSE_STATUS',s);
-        if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);lock('आपका अकाउंट हटा दिया गया है।');}else{lock(r.message||'आपका रिचार्ज समाप्त है या प्लान सक्रिय नहीं है। कृपया रिचार्ज करवाएं!');}
-    }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs)){open(s);}else{lock('कृपया अपना ईमेल, OTP और रिचार्ज सत्यापित करें!');}}
+      if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);lock('आपका अकाउंट हटा दिया गया है।');}else{s.expiryMs=0;localStorage.setItem(K,JSON.stringify(s));lock(r.message||'⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!');}
+    }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs)){open(s);}else{lock('⛔ कृपया अपना ईमेल, OTP और रिचार्ज सत्यापित करें!');}}
 
   }
 
