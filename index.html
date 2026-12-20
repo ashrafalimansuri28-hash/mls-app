@@ -614,10 +614,11 @@
     }
 
     function zoomDetPhoto() {
-      var src = document.getElementById('detPhotoImg').src;
-      if (!src) return;
-      document.getElementById('zoomedPhotoEl').src = src;
-      document.getElementById('photoZoomModal').classList.remove('hidden');
+      var img = document.getElementById("detPhotoImg");
+      if (!img || !img.src) return;
+      if (typeof openMlsFullScreenFacePhoto === "function") {
+        openMlsFullScreenFacePhoto(null, img.src, "");
+      }
     }
 
     function closeSubScreens() { ACTIVE_ENTRY = null; switchMainTab(ACTIVE_TAB); }
