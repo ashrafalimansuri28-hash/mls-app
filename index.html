@@ -124,7 +124,8 @@
       var oldBoxActive = false;
       for (var i = 0; i < divs.length; i++) {
         var el = divs[i];
-        if (el.id !== 'mlsFullSplash' && sp && !sp.contains(el) && el.innerText && el.innerText.indexOf('मुशर्रफ़ लाइटिंग सॉल्यूशन') !== -1 && el.innerText.indexOf('8898203778') !== -1) {
+            if (el.id !== 'mlsFullSplash' && el.id !== 'mlsLicBox' && !el.closest('#mlsLicBox') && sp && !sp.contains(el) && el.innerText && el.innerText.indexOf('मुशर्रफ़ लाइटिंग सॉल्यूशन') !== -1 && el.innerText.indexOf('8898203778') !== -1) {
+
           el.style.display = 'none';
         }
       }
@@ -133,7 +134,9 @@
         oldBoxActive = true;
       }
 
-      var dataLoaded = (typeof STATE !== 'undefined' && Array.isArray(STATE.dailyList) && !oldBoxActive);
+        var licLocked = (document.getElementById('mlsRechargeBox') && document.getElementById('mlsRechargeBox').style.display === 'block');
+    var dataLoaded = licLocked || (typeof STATE !== 'undefined' && Array.isArray(STATE.dailyList) && !oldBoxActive);
+
       if (minDone && dataLoaded) {
         clearInterval(checkTimer);
         if (bar) bar.style.width = '100%';
