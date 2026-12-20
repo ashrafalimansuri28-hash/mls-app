@@ -4,6 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>मुशर्रफ़ लाइटिंग सॉल्यूशन</title>
+  <script>
+  // === MASTER BACK SYSTEM KILLER (100% STOP ALL OLD BACK/HISTORY CODE) ===
+  (function() {
+    var noop = function() {};
+    try {
+      window.history.pushState = noop;
+      window.history.replaceState = noop;
+      window.history.back = noop;
+      window.history.go = noop;
+    } catch (e) {}
+    window.addEventListener("popstate", function(e) {
+      if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+      if (e && e.preventDefault) e.preventDefault();
+    }, true);
+  })();
+</script>
+
   <link rel="manifest" href="manifest.json">
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
