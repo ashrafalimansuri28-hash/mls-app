@@ -3585,9 +3585,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <!-- === ADD-ON: SIDE MENU DRAWER + CLEAN HEADER + REORDERED DASHBOARD === -->
 <style>
   .topbar button:not(#mlsHamburgerBtn):not(#mlsTopRefreshBtn),
-  #mlsTopAdminUsersBtn {
+  #mlsTopAdminUsersBtn,
+  #mlsTopBlockBtn {
     display: none !important;
     visibility: hidden !important;
+    opacity: 0 !important;
     pointer-events: none !important;
   }
 </style>
@@ -3600,13 +3602,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         if (el.closest('#mlsSideDrawer') || el.closest('#mlsAdminModal') || el.closest('#mlsBlockSearchModal')) continue;
         if (el.children.length > 2) continue;
         var t = (el.textContent || '').trim();
-        if (t === '👑 Admin Users' || t === 'Admin Users' || t === '🚫 Block / Unblock' || t === 'Block / Unblock') {
+        if (t.indexOf('Admin Users') !== -1 || t.indexOf('Block / Unblock') !== -1) {
           el.style.setProperty('display', 'none', 'important');
+          el.style.setProperty('visibility', 'hidden', 'important');
         }
       }
     }
     hideOutsideDrawerBtns();
-    setInterval(hideOutsideDrawerBtns, 250);
+    var obs = new MutationObserver(hideOutsideDrawerBtns);
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   })();
 </script>
 
