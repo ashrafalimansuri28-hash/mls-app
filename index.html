@@ -2883,15 +2883,36 @@ setInterval(function() {
   btnChk.onclick=()=>{lMsg.style.color='#86efac';lMsg.textContent='🔄 स्टेटस चेक हो रहा है...';checkSaved();};
   btnSw.onclick=()=>{localStorage.removeItem(K);location.reload();};
 
-  async function checkSaved(){
-    var s=JSON.parse(localStorage.getItem(K)||'null'); if(!s)return;
-    mlsStep1.style.display='none'; mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
-    try{
-      var r=await post('CHECK_LICENSE_STATUS',s);
-      if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);lock('आपका अकाउंट हटा दिया गया है।');}else{s.expiryMs=0;localStorage.setItem(K,JSON.stringify(s));lock(r.message||'⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!');}
-    }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs)){open(s);}else{lock('⛔ कृपया अपना ईमेल, OTP और रिचार्ज सत्यापित करें!');}}
+     async function checkSaved(){
+      var s=JSON.parse(localStorage.getItem(K)||'null'); if(!s)return;
+      lock('⏳ आपके रिचार्ज और लाइसेंस की जाँच हो रही है...', s);
+      try{
+        var r=await post('CHECK_LICENSE_STATUS',s);
+        if(r && r.success){
+          s.expiryMs=r.expiryMs;
+          localStorage.setItem(K,JSON.stringify(s));
+          open(r);
+        } else if(r && r.status==='NOT_FOUND'){
+          localStorage.removeItem(K);
+          mlsLicBox.style.display='flex';
+          mlsStep1.style.display='block';
+          mlsStep2.style.display='none';
+          mlsRechargeBox.style.display='none';
+          lMsg.textContent='आपका अकाउंट हटा दिया गया है। कृपया नया रजिस्ट्रेशन करें।';
+        } else {
+          s.expiryMs=0;
+          localStorage.setItem(K,JSON.stringify(s));
+          lock((r && r.message) ? r.message : '⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!', s);
+        }
+      }catch(e){
+        if(s.expiryMs && Date.now()<Number(s.expiryMs)){
+          open(s);
+        } else {
+          lock('⛔ इंटरनेट या सर्वर जाँच विफल! कृपया रिचार्ज और नेटवर्क जाँचें।', s);
+        }
+      }
+    }
 
-  }
 
   setInterval(()=>{if(expMs&&Date.now()>expMs)lock('आपका रिचार्ज समय समाप्त हो गया है! कृपया नया रिचार्ज करवाएं।');},30000);
   window.addEventListener('load',()=>setTimeout(checkSaved,300));
