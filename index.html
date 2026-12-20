@@ -4291,7 +4291,7 @@ setInterval(function() {
 })();
 </script>
 <!-- === END OLD PENDING + CARD PHOTOS + ALL APPSHEET MENU TABS === -->
-<!-- === ADD-ON: HARD LICENSE LOCK GUARD + ADMIN USERS AUTO-LOAD === -->
+<!-- === ADD-ON: HARD LICENSE LOCK GUARD (MLS_LIC_V1) + LIVE LOCK + ADMIN AUTO-LOAD === -->
 <style>
   #mlsLicBox {
     z-index: 99999999 !important;
@@ -4315,32 +4315,73 @@ setInterval(function() {
     });
   }
 
-  // 2. जब तक रिचार्ज/लाइसेंस लॉक स्क्रीन (mlsLicBox) खुली है, तब तक मेनू और डैशबोर्ड पूरी तरह लॉक रखें
+  // 2. हर 12 सेकंड में सर्वर से लाइव चेक करें कि क्या Google Sheet में यूज़र LOCKED या EXPIRED तो नहीं कर दिया गया!
+  setInterval(function() {
+    try {
+      var s = JSON.parse(localStorage.getItem('MLS_LIC_V1') || 'null');
+      var dev = localStorage.getItem('MLS_DEV_ID') || '';
+      if (!s || !s.email) return;
+      var mail = String(s.email).trim().toLowerCase();
+      if (mail === 'ashrafalimansuri28@gmail.com') return;
+
+      var u = (typeof API_URL !== 'undefined' && API_URL) ? API_URL : (window.API_URL || '');
+      if (!u) return;
+
+      fetch(u, {
+        method: 'POST',
+        body: JSON.stringify({ type: 'CHECK_LICENSE_STATUS', payload: { email: s.email, mobile: s.mobile, name: s.name, deviceId: dev } })
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (!res || !res.success) {
+          // यदि Google Sheet में LOCKED / EXPIRED है, तो तुरंत स्क्रीन लॉक करें और लोकल एक्सपायरी हटा दें
+          s.expiryMs = 0;
+          localStorage.setItem('MLS_LIC_V1', JSON.stringify(s));
+          var lic = document.getElementById('mlsLicBox');
+          var rBox = document.getElementById('mlsRechargeBox');
+          var s1 = document.getElementById('mlsStep1');
+          var s2 = document.getElementById('mlsStep2');
+          var msg = document.getElementById('lMsg');
+          if (lic) lic.style.display = 'flex';
+          if (s1) s1.style.display = 'none';
+          if (s2) s2.style.display = 'none';
+          if (rBox) rBox.style.display = 'block';
+          if (msg) {
+            msg.style.color = '#fca5a5';
+            msg.textContent = (res && res.message) ? res.message : '⛔ आपका अकाउंट लॉक है या रिचार्ज समाप्त हो गया है!';
+          }
+        }
+      })
+      .catch(function(){});
+    } catch (e) {}
+  }, 12000);
+
+  // 3. जब तक लॉक स्क्रीन खुली है तब तक मेनू व सारा डेटा छिपाएं, और गैर-एडमिन यूज़र से Admin बटन हमेशा छिपाएं
   setInterval(function() {
     var lic = document.getElementById('mlsLicBox');
     var menuBtn = document.getElementById('mlsLeftMenuBtn');
     var isLocked = lic && lic.style.display !== 'none' && getComputedStyle(lic).display !== 'none';
+
     if (menuBtn) {
-      menuBtn.style.display = isLocked ? 'none' : 'flex';
+      menuBtn.style.setProperty('display', isLocked ? 'none' : 'flex', 'important');
     }
-    // गैर-एडमिन यूज़र के मेनू से Admin Users और Block/Unblock बटन छुपाएं
+
     try {
-      var saved = JSON.parse(localStorage.getItem('MLS_LICENSE_DATA') || localStorage.getItem('mls_lic_user') || '{}');
+      var saved = JSON.parse(localStorage.getItem('MLS_LIC_V1') || '{}');
       var mail = String(saved.email || '').trim().toLowerCase();
-      if (mail && mail !== 'ashrafalimansuri28@gmail.com') {
-        var dBtns = document.querySelectorAll('#mlsSideDrawer button');
-        for (var i = 0; i < dBtns.length; i++) {
-          var t = dBtns[i].innerText || '';
-          if (t.indexOf('Admin Users') !== -1 || t.indexOf('Block / Unblock') !== -1) {
-            dBtns[i].style.display = 'none';
-          }
+      var isAdmin = (mail === 'ashrafalimansuri28@gmail.com');
+      var dBtns = document.querySelectorAll('#mlsSideDrawer button');
+      for (var i = 0; i < dBtns.length; i++) {
+        var t = dBtns[i].innerText || '';
+        if (t.indexOf('Admin Users') !== -1 || t.indexOf('Block / Unblock') !== -1) {
+          dBtns[i].style.setProperty('display', isAdmin ? 'flex' : 'none', 'important');
         }
       }
     } catch (e) {}
-  }, 500);
+  }, 400);
 })();
 </script>
-<!-- === END HARD LICENSE LOCK GUARD + ADMIN USERS AUTO-LOAD === -->
+<!-- === END HARD LICENSE LOCK GUARD === -->
 
 
 </body>
