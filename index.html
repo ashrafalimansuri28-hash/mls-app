@@ -2775,11 +2775,10 @@ setInterval(function() {
 
   ["touchstart", "click"].forEach(function(evtName) {
     document.addEventListener(evtName, function() {
-      if (!window.location.hash || window.location.hash.indexOf("#mls_") !== 0) {
-        keepBackBuffer();
-      }
+      keepBackBuffer();
     }, { passive: true });
   });
+
 
   window.addEventListener("popstate", function(e) {
     if (e) {
