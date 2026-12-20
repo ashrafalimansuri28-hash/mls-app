@@ -3921,7 +3921,7 @@ setInterval(function() {
 })();
 </script>
 <!-- === END LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
-<!-- === ADD-ON: OLD PENDING BATTERIES (⚠️ पुरानी बाकी बैटरी) === -->
+<!-- === ADD-ON: OLD PENDING BATTERIES (⚠️ पुरानी बाकी बैटरी + PHOTO + PROFILE) === -->
 <div id="mlsOldPendingModal" style="display:none;position:fixed;inset:0;z-index:999992;background:#090d16;overflow-y:auto;padding:14px;box-sizing:border-box;">
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:12px;position:sticky;top:0;background:#090d16;z-index:5;">
     <div>
@@ -3957,8 +3957,20 @@ setInterval(function() {
     return [dd + '-' + mm + '-' + yyyy, dd + '/' + mm + '/' + yyyy, yyyy + '-' + mm + '-' + dd];
   }
 
+  function formatSafePhotoUrl(rawUrl) {
+    var p = String(rawUrl || '').trim();
+    if (!p) return '';
+    if (p.indexOf('_Images/') !== -1 && p.indexOf('http') !== 0) return '';
+    var m = p.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || p.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+    if (m) {
+      var host = ['drive', 'google', 'com'].join('.');
+      return 'https://' + host + '/thumbnail?id=' + m[1] + '&sz=w400';
+    }
+    return p;
+  }
+
   function findCustomerInfo(cid, cname, cphone) {
-    var out = { id: cid || '', name: cname || '', phone: cphone || '' };
+    var out = { id: cid || '', name: cname || '', phone: cphone || '', photo: '' };
     if (typeof STATE === 'undefined' || !Array.isArray(STATE.customers)) return out;
     var upId = out.id.toUpperCase();
     var upName = out.name.toUpperCase();
@@ -3967,10 +3979,12 @@ setInterval(function() {
       var sid = String(c.id || c.Customer_ID || '').trim();
       var sname = String(c.name || c.Customer_Name || '').trim();
       var sphone = String(c.phone || c.Phone_Number || '').trim();
+      var sphoto = String(c.photo || c.Photo_URL || '').trim();
       if ((upId && sid.toUpperCase() === upId) || (upName && sname.toUpperCase() === upName)) {
         if (!out.id) out.id = sid;
         if (!out.name) out.name = sname;
         if (!out.phone) out.phone = sphone;
+        if (sphoto) out.photo = formatSafePhotoUrl(sphoto);
         break;
       }
     }
@@ -3984,81 +3998,74 @@ setInterval(function() {
 
     var histRows = Array.isArray(STATE.marketHistoryList) ? STATE.marketHistoryList : [];
     var dailyRows = Array.isArray(STATE.dailyList) ? STATE.dailyList : [];
-    var combined = histRows.concat(dailyRows);
 
-    for (var i = 0; i < combined.length; i++) {
-      var r = combined[i];
-      if (!r) continue;
+    function processList(arr, listType) {
+      for (var i = 0; i < arr.length; i++) {
+        var r = arr[i];
+        if (!r) continue;
 
-      var ts = String(r.timestamp || r.Timestamp || r.date || r.Date || r.time || '').trim();
-      var isToday = false;
-      for (var t = 0; t < todayList.length; t++) {
-        if (ts.indexOf(todayList[t]) !== -1) { isToday = true; break; }
-      }
-      if (isToday) continue;
-
-      var issRaw = String(r.issued || r.Battery_ID || r.batteryId || r.batteries || '').trim();
-      var retRaw = String(r.returned || r.Return_Battery || r.returnBattery || '').trim();
-      if (retRaw.indexOf('बाकी') !== -1) retRaw = '';
-
-      var issArr = issRaw ? issRaw.split(',').map(function(s){ return s.trim(); }).filter(function(s){ return s && s !== '-'; }) : [];
-      var retArr = retRaw ? retRaw.split(',').map(function(s){ return s.trim().toUpperCase(); }).filter(function(s){ return s && s !== '-'; }) : [];
-
-      var pendBats = [];
-      for (var b = 0; b < issArr.length; b++) {
-        if (retArr.indexOf(issArr[b].toUpperCase()) === -1) {
-          pendBats.push(issArr[b]);
+        var ts = String(r.timestamp || r.Timestamp || r.date || r.Date || r.time || '').trim();
+        var isToday = false;
+        for (var t = 0; t < todayList.length; t++) {
+          if (ts.indexOf(todayList[t]) !== -1) { isToday = true; break; }
         }
-      }
+        if (isToday) continue;
 
-      var totPend = Number(r.totalBattery || r.Total_Battery || r.pendingCount || r.pending || 0);
-      if (pendBats.length > 0 || totPend > 0) {
-        // हर संभावित फ़ील्ड से नाम और ID निकालें
-        var rawId = String(r.id || r.custId || r.customerId || r.Original_Customer_ID || r.Customer_ID || '').trim();
-        var rawName = String(r.name || r.custName || r.customerName || r.Customer_Name || r.customer || r.title || '').trim();
-        var rawPhone = String(r.phone || r.custPhone || r.mobile || r.Phone_Number || '').trim();
+        var issRaw = String(r.issued || r.Battery_ID || r.batteryId || r.batteries || '').trim();
+        var retRaw = String(r.returned || r.Return_Battery || r.returnBattery || '').trim();
+        if (retRaw.indexOf('बाकी') !== -1) retRaw = '';
 
-        // यदि rawName में "GR00013 - Rajes sah" जैसा लिखा है तो अलग करें
-        if (rawName.indexOf(' - ') !== -1 && !rawId) {
-          var sp = rawName.split(' - ');
-          rawId = sp[0].trim();
-          rawName = sp.slice(1).join(' - ').trim();
-        }
-        if (!rawId) {
-          var mId = JSON.stringify(r).match(/\b(GR\d+|CUST\d+|[A-Z]{2,}\d+)\b/i);
-          if (mId) rawId = mId[1].toUpperCase();
+        var issArr = issRaw ? issRaw.split(',').map(function(s){ return s.trim(); }).filter(function(s){ return s && s !== '-'; }) : [];
+        var retArr = retRaw ? retRaw.split(',').map(function(s){ return s.trim().toUpperCase(); }).filter(function(s){ return s && s !== '-'; }) : [];
+
+        var pendBats = [];
+        for (var b = 0; b < issArr.length; b++) {
+          if (retArr.indexOf(issArr[b].toUpperCase()) === -1) {
+            pendBats.push(issArr[b]);
+          }
         }
 
-        var info = findCustomerInfo(rawId, rawName, rawPhone);
+        var totPend = Number(r.totalBattery || r.Total_Battery || r.pendingCount || r.pending || 0);
+        if (pendBats.length > 0 || totPend > 0) {
+          var rawId = String(r.id || r.custId || r.customerId || r.Original_Customer_ID || r.Customer_ID || '').trim();
+          var rawName = String(r.name || r.custName || r.customerName || r.Customer_Name || r.customer || r.title || '').trim();
+          var rawPhone = String(r.phone || r.custPhone || r.mobile || r.Phone_Number || '').trim();
+          var rawPhoto = formatSafePhotoUrl(r.photo || r.Customer_Photo || '');
 
-        results.push({
-          id: info.id || rawId || 'OLD',
-          name: info.name || rawName || 'ग्राहक (' + (info.id || rawId || 'ID अज्ञात') + ')',
-          phone: info.phone || rawPhone || '',
-          market: String(r.market || r.Market_Name || '-').trim(),
-          staff: String(r.staff || r.Staff_Name || r.agent || '-').trim(),
-          date: ts || '-',
-          pendBats: pendBats,
-          count: pendBats.length > 0 ? pendBats.length : totPend,
-          rawRow: r
-        });
+          if (rawName.indexOf(' - ') !== -1 && !rawId) {
+            var sp = rawName.split(' - ');
+            rawId = sp[0].trim();
+            rawName = sp.slice(1).join(' - ').trim();
+          }
+
+          var info = findCustomerInfo(rawId, rawName, rawPhone);
+
+          results.push({
+            id: info.id || rawId || 'OLD',
+            name: info.name || rawName || 'ग्राहक',
+            phone: info.phone || rawPhone || '',
+            photo: info.photo || rawPhoto || '',
+            market: String(r.market || r.Market_Name || '-').trim(),
+            staff: String(r.staff || r.Staff_Name || r.agent || '-').trim(),
+            date: ts || '-',
+            pendBats: pendBats,
+            count: pendBats.length > 0 ? pendBats.length : totPend,
+            listType: listType,
+            listIdx: i
+          });
+        }
       }
     }
+
+    processList(histRows, 'HISTORY');
+    processList(dailyRows, 'DAILY');
     return results;
   }
 
-  window.openOldPendCustDetail = function(cid, cname, cphone) {
+  window.openOldPendCustDetail = function(listType, listIdx) {
     closeMlsOldPending();
-    // मुख्य सर्च बॉक्स में ग्राहक का नाम या ID डालकर उसकी प्रोफ़ाइल/कार्ड सामने लाएं
-    var mainSearch = document.querySelector('input[placeholder*="खोजें"], input[placeholder*="बैटरी"]');
-    if (mainSearch) {
-      mainSearch.value = (cid && cid !== 'OLD') ? cid : cname;
-      mainSearch.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    if (typeof openCustomerDetail === 'function' && cid && cid !== 'OLD') {
-      try { openCustomerDetail(cid, cname, cphone); } catch (e) {}
-    } else if (typeof showCustProfile === 'function' && cid && cid !== 'OLD') {
-      try { showCustProfile(cid); } catch (e) {}
+    if (typeof openDetailByIndex === 'function') {
+      openDetailByIndex(listType, listIdx);
     }
   };
 
@@ -4113,24 +4120,27 @@ setInterval(function() {
       }
       var cleanPhone = item.phone.replace(/\D/g, '');
       var waMsg = encodeURIComponent('नमस्ते ' + item.name + ' (' + item.id + '), Musharraf Lighting Solution से आपकी ' + item.count + ' बैटरी (' + item.pendBats.join(', ') + ') दिनांक ' + item.date + ' से बाकी है। कृपया जल्द जमा करवाएं।');
-      var safeId = item.id.replace(/'/g, '');
-      var safeName = item.name.replace(/'/g, '');
-      var safePhone = item.phone.replace(/'/g, '');
+      var firstLetter = (item.name || 'G').charAt(0).toUpperCase();
 
-      html += '<div onclick="openOldPendCustDetail(\'' + safeId + '\',\'' + safeName + '\',\'' + safePhone + '\')" style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-          '<div>' +
+      var avatarHtml = item.photo
+        ? '<img src="' + item.photo + '" onclick="event.stopPropagation();if(typeof openMlsSafeZoom===\'function\')openMlsSafeZoom(this.src.replace(\'sz=w400\',\'sz=w1000\'))" onerror="this.style.display=\'none\'" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;background:#0f172a;">'
+        : '<div style="width:54px;height:54px;border-radius:12px;border:1.5px solid #475569;flex-shrink:0;background:#0f172a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;">' + firstLetter + '</div>';
+
+      html += '<div onclick="openOldPendCustDetail(\'' + item.listType + '\',' + item.listIdx + ')" style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;display:flex;gap:12px;align-items:flex-start;">' +
+        avatarHtml +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
             '<div style="color:#38bdf8;font-size:15px;font-weight:900;">' + item.id + ' - ' + item.name + '</div>' +
-            '<div style="color:#cbd5e1;font-size:12px;margin-top:2px;">📅 ' + item.date + ' | 📍 ' + item.market + '</div>' +
-            '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">📞 ' + (item.phone || '-') + ' | 👷 ' + item.staff + '</div>' +
+            '<div style="background:#ef4444;color:#fff;border-radius:10px;padding:4px 9px;font-size:12px;font-weight:900;white-space:nowrap;">बाकी: ' + item.count + '</div>' +
           '</div>' +
-          '<div style="background:#ef4444;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;">बाकी: ' + item.count + '</div>' +
+          '<div style="color:#cbd5e1;font-size:12px;margin-top:3px;">📅 ' + item.date + ' | 📍 ' + item.market + '</div>' +
+          '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">📞 ' + (item.phone || '-') + ' | 👷 ' + item.staff + '</div>' +
+          (chipsHtml ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">' + chipsHtml + '</div>' : '') +
+          (cleanPhone.length >= 10 ? '<div onclick="event.stopPropagation()" style="display:flex;gap:8px;margin-top:10px;">' +
+            '<a href="tel:' + cleanPhone + '" style="flex:1;text-align:center;background:#0284c7;color:#fff;text-decoration:none;border-radius:9px;padding:7px;font-size:12px;font-weight:800;">📞 कॉल करें</a>' +
+            '<a href="https://wa.me' + '/91' + cleanPhone.slice(-10) + '?text=' + waMsg + '" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:7px;font-size:12px;font-weight:800;">💬 WhatsApp</a>' +
+          '</div>' : '') +
         '</div>' +
-        (chipsHtml ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' + chipsHtml + '</div>' : '') +
-        (cleanPhone.length >= 10 ? '<div style="display:flex;gap:8px;margin-top:10px;">' +
-          '<a href="tel:' + cleanPhone + '" onclick="event.stopPropagation()" style="flex:1;text-align:center;background:#0284c7;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">📞 कॉल करें</a>' +
-          '<a href="https://wa.me' + '/91' + cleanPhone.slice(-10) + '?text=' + waMsg + '" onclick="event.stopPropagation()" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">💬 WhatsApp रिमाइंडर</a>' +
-        '</div>' : '') +
       '</div>';
     }
     listBox.innerHTML = html;
@@ -4173,6 +4183,7 @@ setInterval(function() {
 })();
 </script>
 <!-- === END OLD PENDING BATTERIES ADD-ON === -->
+
 
 </body>
 </html>
