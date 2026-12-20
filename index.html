@@ -3921,6 +3921,205 @@ setInterval(function() {
 })();
 </script>
 <!-- === END LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
+<!-- === ADD-ON: OLD PENDING BATTERIES (⚠️ पुरानी बाकी बैटरी) === -->
+<div id="mlsOldPendingModal" style="display:none;position:fixed;inset:0;z-index:999992;background:#090d16;overflow-y:auto;padding:14px;box-sizing:border-box;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:12px;position:sticky;top:0;background:#090d16;z-index:5;">
+    <div>
+      <div style="color:#fbbf24;font-size:18px;font-weight:900;">⚠️ पुरानी बाकी बैटरी (Old Pending)</div>
+      <div id="mlsOldPendSub" style="color:#94a3b8;font-size:12px;font-weight:700;">पिछली तारीखों के बाकी ग्राहकों का हिसाब</div>
+    </div>
+    <button type="button" onclick="closeMlsOldPending()" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:900;cursor:pointer;">✖ बंद करें</button>
+  </div>
+
+  <!-- समरी कार्ड -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+    <div style="background:#1e293b;border:1.5px solid #f59e0b;border-radius:12px;padding:10px;text-align:center;">
+      <div style="color:#fcd34d;font-size:11px;font-weight:800;">बाकी ग्राहक</div>
+      <div id="mlsOldPendCustCnt" style="color:#fff;font-size:22px;font-weight:900;">0</div>
+    </div>
+    <div style="background:#1e293b;border:1.5px solid #ef4444;border-radius:12px;padding:10px;text-align:center;">
+      <div style="color:#fca5a5;font-size:11px;font-weight:800;">कुल पुरानी बाकी बैटरी</div>
+      <div id="mlsOldPendBatCnt" style="color:#fff;font-size:22px;font-weight:900;">0</div>
+    </div>
+  </div>
+
+  <!-- सर्च बॉक्स -->
+  <input id="mlsOldPendSearch" type="text" oninput="renderMlsOldPendingList()" placeholder="🔍 नाम, ID, मोबाइल, मार्केट या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#1e293b;color:#fff;border:1.5px solid #334155;border-radius:12px;padding:11px 14px;font-size:14px;margin-bottom:12px;outline:none;">
+
+  <!-- लिस्ट कंटेनर -->
+  <div id="mlsOldPendListBox" style="display:flex;flex-direction:column;gap:10px;padding-bottom:40px;"></div>
+</div>
+
+<script>
+(function(){
+  function getTodayDDMMYYYY() {
+    var d = new Date();
+    var dd = String(d.getDate()).padStart(2, '0');
+    var mm = String(d.getMonth() + 1).padStart(2, '0');
+    var yyyy = d.getFullYear();
+    return dd + '-' + mm + '-' + yyyy;
+  }
+
+  function extractPendingItems() {
+    var results = [];
+    if (typeof STATE === 'undefined') return results;
+    var todayStr = getTodayDDMMYYYY();
+
+    // Market_History और पुरानी Daily_Transactions दोनों जांचें
+    var histRows = Array.isArray(STATE.marketHistoryList) ? STATE.marketHistoryList : [];
+    var dailyRows = Array.isArray(STATE.dailyList) ? STATE.dailyList : [];
+    var combined = histRows.concat(dailyRows);
+
+    for (var i = 0; i < combined.length; i++) {
+      var r = combined[i];
+      if (!r) continue;
+
+      var ts = String(r.timestamp || r.Timestamp || r.date || r.Date || '').trim();
+      var isFromHistory = (i < histRows.length);
+      // यदि Daily_Transactions की आज की एंट्री है तो उसे 'पुरानी बाकी' में न गिनें
+      if (!isFromHistory && (!ts || ts.indexOf(todayStr) === 0)) continue;
+
+      var issRaw = String(r.issued || r.Battery_ID || r.batteryId || '').trim();
+      var retRaw = String(r.returned || r.Return_Battery || r.returnBattery || '').trim();
+      if (retRaw.indexOf('बाकी') !== -1) retRaw = '';
+
+      var issArr = issRaw ? issRaw.split(',').map(function(s){ return s.trim(); }).filter(function(s){ return s && s !== '-'; }) : [];
+      var retArr = retRaw ? retRaw.split(',').map(function(s){ return s.trim().toUpperCase(); }).filter(function(s){ return s && s !== '-'; }) : [];
+
+      var pendBats = [];
+      for (var b = 0; b < issArr.length; b++) {
+        if (retArr.indexOf(issArr[b].toUpperCase()) === -1) {
+          pendBats.push(issArr[b]);
+        }
+      }
+
+      var totPend = Number(r.totalBattery || r.Total_Battery || r.pendingCount || 0);
+      if (pendBats.length > 0 || totPend > 0) {
+        results.push({
+          id: String(r.id || r.Original_Customer_ID || r.Customer_ID || '-').trim(),
+          name: String(r.name || r.Customer_Name || 'अज्ञात ग्राहक').trim(),
+          phone: String(r.phone || r.Phone_Number || '').trim(),
+          market: String(r.market || r.Market_Name || '-').trim(),
+          staff: String(r.staff || r.Staff_Name || r.agent || '-').trim(),
+          date: ts || '-',
+          pendBats: pendBats,
+          count: pendBats.length > 0 ? pendBats.length : totPend
+        });
+      }
+    }
+    return results;
+  }
+
+  window.openMlsOldPending = function() {
+    var modal = document.getElementById('mlsOldPendingModal');
+    if (modal) {
+      modal.style.display = 'block';
+      renderMlsOldPendingList();
+      try { history.pushState({ mlsOldPend: true }, '', ''); } catch (e) {}
+    }
+  };
+
+  window.closeMlsOldPending = function() {
+    var modal = document.getElementById('mlsOldPendingModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.renderMlsOldPendingList = function() {
+    var listBox = document.getElementById('mlsOldPendListBox');
+    var qInp = document.getElementById('mlsOldPendSearch');
+    var q = qInp ? qInp.value.trim().toLowerCase() : '';
+    var allItems = extractPendingItems();
+
+    var filtered = [];
+    var totalBats = 0;
+    for (var i = 0; i < allItems.length; i++) {
+      var it = allItems[i];
+      var hay = (it.id + ' ' + it.name + ' ' + it.phone + ' ' + it.market + ' ' + it.staff + ' ' + it.pendBats.join(' ')).toLowerCase();
+      if (!q || hay.indexOf(q) !== -1) {
+        filtered.push(it);
+        totalBats += it.count;
+      }
+    }
+
+    var cEl = document.getElementById('mlsOldPendCustCnt');
+    var bEl = document.getElementById('mlsOldPendBatCnt');
+    if (cEl) cEl.innerText = filtered.length;
+    if (bEl) bEl.innerText = totalBats;
+
+    if (!listBox) return;
+    if (filtered.length === 0) {
+      listBox.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:30px 10px;font-weight:700;">🎉 कोई पुरानी बाकी बैटरी नहीं मिली!</div>';
+      return;
+    }
+
+    var html = '';
+    for (var j = 0; j < filtered.length; j++) {
+      var item = filtered[j];
+      var chipsHtml = '';
+      for (var c = 0; c < item.pendBats.length; c++) {
+        chipsHtml += '<span style="background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;">🔋 ' + item.pendBats[c] + '</span>';
+      }
+      var cleanPhone = item.phone.replace(/\D/g, '');
+      var waMsg = encodeURIComponent('नमस्ते ' + item.name + ' (' + item.id + '), Musharraf Lighting Solution से आपकी ' + item.count + ' बैटरी (' + item.pendBats.join(', ') + ') दिनांक ' + item.date + ' से बाकी है। कृपया जल्द जमा करवाएं।');
+
+      html += '<div style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+          '<div>' +
+            '<div style="color:#38bdf8;font-size:15px;font-weight:900;">' + item.id + ' - ' + item.name + '</div>' +
+            '<div style="color:#cbd5e1;font-size:12px;margin-top:2px;">📅 ' + item.date + ' | 📍 ' + item.market + '</div>' +
+            '<div style="color:#94a3b8;font-size:11px;margin-top:2px;">📞 ' + (item.phone || '-') + ' | 👷 ' + item.staff + '</div>' +
+          '</div>' +
+          '<div style="background:#ef4444;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:900;white-space:nowrap;">बाकी: ' + item.count + '</div>' +
+        '</div>' +
+        (chipsHtml ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;">' + chipsHtml + '</div>' : '') +
+        (cleanPhone.length >= 10 ? '<div style="display:flex;gap:8px;margin-top:10px;">' +
+          '<a href="tel:' + cleanPhone + '" style="flex:1;text-align:center;background:#0284c7;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">📞 कॉल करें</a>' +
+          '<a href="https://wa.me' + cleanPhone.slice(-10) + '?text=' + waMsg + '" target="_blank" style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;border-radius:9px;padding:8px;font-size:12px;font-weight:800;">💬 WhatsApp रिमाइंडर</a>' +
+        '</div>' : '') +
+      '</div>';
+    }
+    listBox.innerHTML = html;
+  };
+
+  // ☰ लेफ्ट मेनू में '⚠️ पुरानी बाकी बैटरी' बटन जोड़ें और लाइव काउंट अपडेट करें
+  setInterval(function(){
+    var drawer = document.getElementById('mlsSideDrawer');
+    if (!drawer) return;
+    var items = extractPendingItems();
+    var totalBats = 0;
+    for (var i = 0; i < items.length; i++) totalBats += items[i].count;
+
+    var btn = document.getElementById('mlsMenuOldPendBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'mlsMenuOldPendBtn';
+      btn.type = 'button';
+      btn.className = 'mls-drawer-item';
+      btn.style.cssText = 'border-color:#f59e0b;color:#fcd34d;';
+      btn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        openMlsOldPending();
+      };
+      // मेनू में सबसे ऊपर (हेडर के ठीक नीचे) लगाएं
+      var firstItem = drawer.querySelector('.mls-drawer-item');
+      if (firstItem) {
+        drawer.insertBefore(btn, firstItem);
+      } else {
+        drawer.appendChild(btn);
+      }
+    }
+    btn.innerHTML = '⚠️ पुरानी बाकी बैटरी <span style="margin-left:auto;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;font-size:12px;">' + totalBats + '</span>';
+  }, 1000);
+
+  window.addEventListener('popstate', function() {
+    var modal = document.getElementById('mlsOldPendingModal');
+    if (modal && modal.style.display === 'block') {
+      modal.style.display = 'none';
+    }
+  });
+})();
+</script>
+<!-- === END OLD PENDING BATTERIES ADD-ON === -->
 
 </body>
 </html>
