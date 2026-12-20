@@ -3923,7 +3923,7 @@ setInterval(function() {
 })();
 </script>
 <!-- === END LARGE FACE MATCH PHOTO + SAFE PHOTO LIGHTBOX === -->
-<!-- === ADD-ON: OLD PENDING BATTERIES (⚠️ पुरानी बाकी बैटरी + PHOTO + PROFILE) === -->
+<!-- === ADD-ON: OLD PENDING + CARD PHOTOS + ALL APPSHEET MENU TABS === -->
 <div id="mlsOldPendingModal" style="display:none;position:fixed;inset:0;z-index:999992;background:#090d16;overflow-y:auto;padding:14px;box-sizing:border-box;">
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:12px;position:sticky;top:0;background:#090d16;z-index:5;">
     <div>
@@ -3951,6 +3951,8 @@ setInterval(function() {
 
 <script>
 (function(){
+  var photoUrlCache = {};
+
   function getTodayVariants() {
     var d = new Date();
     var dd = String(d.getDate()).padStart(2, '0');
@@ -3959,20 +3961,8 @@ setInterval(function() {
     return [dd + '-' + mm + '-' + yyyy, dd + '/' + mm + '/' + yyyy, yyyy + '-' + mm + '-' + dd];
   }
 
-  function formatSafePhotoUrl(rawUrl) {
-    var p = String(rawUrl || '').trim();
-    if (!p) return '';
-    if (p.indexOf('_Images/') !== -1 && p.indexOf('http') !== 0) return '';
-    var m = p.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || p.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
-    if (m) {
-      var host = ['drive', 'google', 'com'].join('.');
-      return 'https://' + host + '/thumbnail?id=' + m[1] + '&sz=w400';
-    }
-    return p;
-  }
-
   function findCustomerInfo(cid, cname, cphone) {
-    var out = { id: cid || '', name: cname || '', phone: cphone || '', photo: '' };
+    var out = { id: cid || '', name: cname || '', phone: cphone || '', photoPath: '' };
     if (typeof STATE === 'undefined' || !Array.isArray(STATE.customers)) return out;
     var upId = out.id.toUpperCase();
     var upName = out.name.toUpperCase();
@@ -3986,11 +3976,49 @@ setInterval(function() {
         if (!out.id) out.id = sid;
         if (!out.name) out.name = sname;
         if (!out.phone) out.phone = sphone;
-        if (sphoto) out.photo = formatSafePhotoUrl(sphoto);
+        if (sphoto) out.photoPath = sphoto;
         break;
       }
     }
     return out;
+  }
+
+  // असली सर्वर API (?action=photo&path=...) से कार्ड की फ़ोटो लोड करना
+  function hydrateCardPhotos() {
+    var imgs = document.querySelectorAll('img[data-photo-path]');
+    for (var i = 0; i < imgs.length; i++) {
+      var img = imgs[i];
+      if (img.getAttribute('data-loaded') === '1') continue;
+      img.setAttribute('data-loaded', '1');
+      var pPath = img.getAttribute('data-photo-path');
+      if (!pPath) continue;
+
+      if (photoUrlCache[pPath]) {
+        applyResolvedPhoto(img, photoUrlCache[pPath]);
+      } else if (typeof API_URL !== 'undefined') {
+        (function(targetImg, pathVal) {
+          fetch(API_URL + '?action=photo&path=' + encodeURIComponent(pathVal))
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+              if (d && d.url) {
+                photoUrlCache[pathVal] = d.url;
+                applyResolvedPhoto(targetImg, d.url);
+              }
+            })
+            .catch(function(){});
+        })(img, pPath);
+      }
+    }
+  }
+
+  function applyResolvedPhoto(imgEl, url) {
+    if (!imgEl || !url) return;
+    imgEl.src = url;
+    imgEl.style.display = 'block';
+    var fb = imgEl.nextElementSibling;
+    if (fb && fb.classList.contains('mls-avatar-fb')) {
+      fb.style.display = 'none';
+    }
   }
 
   function extractPendingItems() {
@@ -4032,7 +4060,7 @@ setInterval(function() {
           var rawId = String(r.id || r.custId || r.customerId || r.Original_Customer_ID || r.Customer_ID || '').trim();
           var rawName = String(r.name || r.custName || r.customerName || r.Customer_Name || r.customer || r.title || '').trim();
           var rawPhone = String(r.phone || r.custPhone || r.mobile || r.Phone_Number || '').trim();
-          var rawPhoto = formatSafePhotoUrl(r.photo || r.Customer_Photo || '');
+          var rawPhoto = String(r.photo || r.Customer_Photo || '').trim();
 
           if (rawName.indexOf(' - ') !== -1 && !rawId) {
             var sp = rawName.split(' - ');
@@ -4046,7 +4074,7 @@ setInterval(function() {
             id: info.id || rawId || 'OLD',
             name: info.name || rawName || 'ग्राहक',
             phone: info.phone || rawPhone || '',
-            photo: info.photo || rawPhoto || '',
+            photoPath: info.photoPath || rawPhoto || '',
             market: String(r.market || r.Market_Name || '-').trim(),
             staff: String(r.staff || r.Staff_Name || r.agent || '-').trim(),
             date: ts || '-',
@@ -4123,10 +4151,13 @@ setInterval(function() {
       var cleanPhone = item.phone.replace(/\D/g, '');
       var waMsg = encodeURIComponent('नमस्ते ' + item.name + ' (' + item.id + '), Musharraf Lighting Solution से आपकी ' + item.count + ' बैटरी (' + item.pendBats.join(', ') + ') दिनांक ' + item.date + ' से बाकी है। कृपया जल्द जमा करवाएं।');
       var firstLetter = (item.name || 'G').charAt(0).toUpperCase();
+      var safePhotoAttr = item.photoPath.replace(/"/g, '&quot;');
 
-      var avatarHtml = item.photo
-        ? '<img src="' + item.photo + '" onclick="event.stopPropagation();if(typeof openMlsSafeZoom===\'function\')openMlsSafeZoom(this.src.replace(\'sz=w400\',\'sz=w1000\'))" onerror="this.style.display=\'none\'" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;background:#0f172a;">'
-        : '<div style="width:54px;height:54px;border-radius:12px;border:1.5px solid #475569;flex-shrink:0;background:#0f172a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;">' + firstLetter + '</div>';
+      var avatarHtml =
+        '<div style="position:relative;width:56px;height:56px;flex-shrink:0;">' +
+          '<img data-photo-path="' + safePhotoAttr + '" onclick="event.stopPropagation();if(typeof openMlsSafeZoom===\'function\')openMlsSafeZoom(this.src)" style="display:none;width:56px;height:56px;border-radius:12px;object-fit:cover;border:2px solid #38bdf8;background:#0f172a;">' +
+          '<div class="mls-avatar-fb" style="width:56px;height:56px;border-radius:12px;border:1.5px solid #475569;background:#0f172a;color:#38bdf8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;">' + firstLetter + '</div>' +
+        '</div>';
 
       html += '<div onclick="openOldPendCustDetail(\'' + item.listType + '\',' + item.listIdx + ')" style="background:#1e293b;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;display:flex;gap:12px;align-items:flex-start;">' +
         avatarHtml +
@@ -4146,34 +4177,109 @@ setInterval(function() {
       '</div>';
     }
     listBox.innerHTML = html;
+    hydrateCardPhotos();
   };
 
   setInterval(function(){
     var drawer = document.getElementById('mlsSideDrawer');
     if (!drawer) return;
+    drawer.style.overflowY = 'auto';
+
     var items = extractPendingItems();
     var totalBats = 0;
     for (var i = 0; i < items.length; i++) totalBats += items[i].count;
 
-    var btn = document.getElementById('mlsMenuOldPendBtn');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.id = 'mlsMenuOldPendBtn';
-      btn.type = 'button';
-      btn.className = 'mls-drawer-item';
-      btn.style.cssText = 'border-color:#f59e0b;color:#fcd34d;';
-      btn.onclick = function() {
+    if (!document.getElementById('mlsMenuDailyBtn')) {
+      var dBtn = document.createElement('button');
+      dBtn.id = 'mlsMenuDailyBtn';
+      dBtn.type = 'button';
+      dBtn.className = 'mls-drawer-item';
+      dBtn.style.cssText = 'border-color:#38bdf8;color:#7dd3fc;';
+      dBtn.innerHTML = '🏠 आज की एंट्री (Daily Home)';
+      dBtn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        closeMlsOldPending();
+        if (typeof switchMainTab === 'function') switchMainTab('DAILY');
+      };
+      var first = drawer.querySelector('.mls-drawer-item');
+      drawer.insertBefore(dBtn, first || null);
+    }
+
+    var pBtn = document.getElementById('mlsMenuOldPendBtn');
+    if (!pBtn) {
+      pBtn = document.createElement('button');
+      pBtn.id = 'mlsMenuOldPendBtn';
+      pBtn.type = 'button';
+      pBtn.className = 'mls-drawer-item';
+      pBtn.style.cssText = 'border-color:#f59e0b;color:#fcd34d;';
+      pBtn.onclick = function() {
         if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
         openMlsOldPending();
       };
-      var firstItem = drawer.querySelector('.mls-drawer-item');
-      if (firstItem) {
-        drawer.insertBefore(btn, firstItem);
-      } else {
-        drawer.appendChild(btn);
-      }
+      var ref = document.getElementById('mlsMenuDailyBtn');
+      drawer.insertBefore(pBtn, ref ? ref.nextSibling : null);
     }
-    btn.innerHTML = '⚠️ पुरानी बाकी बैटरी <span style="margin-left:auto;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;font-size:12px;">' + totalBats + '</span>';
+    pBtn.innerHTML = '⚠️ पुरानी बाकी बैटरी <span style="margin-left:auto;background:#ef4444;color:#fff;padding:2px 8px;border-radius:99px;font-size:12px;">' + totalBats + '</span>';
+
+    if (!document.getElementById('mlsMenuHistBtn')) {
+      var hBtn = document.createElement('button');
+      hBtn.id = 'mlsMenuHistBtn';
+      hBtn.type = 'button';
+      hBtn.className = 'mls-drawer-item';
+      hBtn.style.cssText = 'border-color:#a855f7;color:#d8b4fe;';
+      hBtn.innerHTML = '📜 मार्केट हिस्ट्री (Market History)';
+      hBtn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        closeMlsOldPending();
+        if (typeof switchMainTab === 'function') switchMainTab('MKT_HIST');
+      };
+      drawer.insertBefore(hBtn, pBtn.nextSibling);
+    }
+
+    if (!document.getElementById('mlsMenuStaffRepBtn')) {
+      var srBtn = document.createElement('button');
+      srBtn.id = 'mlsMenuStaffRepBtn';
+      srBtn.type = 'button';
+      srBtn.className = 'mls-drawer-item';
+      srBtn.style.cssText = 'border-color:#14b8a6;color:#5eead4;';
+      srBtn.innerHTML = '📊 आज की स्टाफ रिपोर्ट';
+      srBtn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        closeMlsOldPending();
+        if (typeof switchMainTab === 'function') switchMainTab('REPORT');
+      };
+      drawer.insertBefore(srBtn, document.getElementById('mlsMenuHistBtn').nextSibling);
+    }
+
+    if (!document.getElementById('mlsMenuStaffOutBtn')) {
+      var soBtn = document.createElement('button');
+      soBtn.id = 'mlsMenuStaffOutBtn';
+      soBtn.type = 'button';
+      soBtn.className = 'mls-drawer-item';
+      soBtn.style.cssText = 'border-color:#f97316;color:#fdba74;';
+      soBtn.innerHTML = '👷 स्टाफ आउट (बाकी बैटरी)';
+      soBtn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        closeMlsOldPending();
+        if (typeof switchMainTab === 'function') switchMainTab('OUT');
+      };
+      drawer.insertBefore(soBtn, document.getElementById('mlsMenuStaffRepBtn').nextSibling);
+    }
+
+    if (!document.getElementById('mlsMenuStaffHistBtn')) {
+      var shBtn = document.createElement('button');
+      shBtn.id = 'mlsMenuStaffHistBtn';
+      shBtn.type = 'button';
+      shBtn.className = 'mls-drawer-item';
+      shBtn.style.cssText = 'border-color:#6366f1;color:#a5b4fc;';
+      shBtn.innerHTML = '📋 पूरी स्टाफ हिस्ट्री';
+      shBtn.onclick = function() {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        closeMlsOldPending();
+        if (typeof switchMainTab === 'function') switchMainTab('STAFF_HIST');
+      };
+      drawer.insertBefore(shBtn, document.getElementById('mlsMenuStaffOutBtn').nextSibling);
+    }
   }, 1000);
 
   window.addEventListener('popstate', function() {
@@ -4184,7 +4290,7 @@ setInterval(function() {
   });
 })();
 </script>
-<!-- === END OLD PENDING BATTERIES ADD-ON === -->
+<!-- === END OLD PENDING + CARD PHOTOS + ALL APPSHEET MENU TABS === -->
 
 
 </body>
