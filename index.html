@@ -3841,20 +3841,88 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 <!-- === END SIDE MENU DRAWER ADD-ON === -->
-<!-- === DISABLE ALL CUSTOM BACK HANDLERS (USE MEDIAN DEFAULT BACK ONLY) === -->
+<!-- === SMART STEP-BY-STEP BACK MANAGER (MEDIAN COMPATIBLE) === -->
 <style>
   #mlsExitModal, #mlsAppOwnBackBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
 </style>
 <script>
-  (function(){
-    var ex = document.getElementById('mlsExitModal');
-    if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
-    window.addEventListener('popstate', function(e){
-      var ex2 = document.getElementById('mlsExitModal');
-      if (ex2 && ex2.parentNode) ex2.parentNode.removeChild(ex2);
-    }, true);
-  })();
+(function(){
+  var ex = document.getElementById('mlsExitModal');
+  if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
+
+  function closeTopmostOpenScreen() {
+    // 1. फुल-स्क्रीन फ़ोटो ज़ूम बंद करें
+    var fz = document.getElementById('mlsFullFaceZoomOverlay') || document.getElementById('mlsSafePhotoZoom');
+    if (fz && fz.style.display !== 'none') { fz.remove(); return true; }
+    var pz = document.getElementById('photoZoomModal');
+    if (pz && !pz.classList.contains('hidden')) { pz.classList.add('hidden'); return true; }
+
+    // 2. साइड मेनू ड्रॉअर बंद करें
+    var sd = document.getElementById('mlsSideDrawer');
+    if (sd && sd.style.left === '0px') { if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer(); return true; }
+
+    // 3. AI फेस स्कैनर बंद करें
+    var fm = document.getElementById('mlsFaceModal');
+    if (fm && !fm.classList.contains('hidden') && fm.style.display !== 'none') {
+      if (typeof closeMlsFaceModal === 'function') closeMlsFaceModal();
+      return true;
+    }
+
+    // 4. QR कैमरा बंद करें
+    var qr = document.getElementById('fullQrOverlay');
+    if (qr && !qr.classList.contains('hidden')) {
+      if (typeof stopDirectQrCamera === 'function') stopDirectQrCamera();
+      return true;
+    }
+
+    // 5. ग्राहक प्रोफाइल या इश्यू फॉर्म बंद करें
+    var det = document.getElementById('detailScreen');
+    if (det && !det.classList.contains('hidden')) {
+      if (typeof closeSubScreens === 'function') closeSubScreens();
+      return true;
+    }
+    var iss = document.getElementById('issueFormScreen');
+    if (iss && !iss.classList.contains('hidden')) {
+      if (typeof closeSubScreens === 'function') closeSubScreens();
+      return true;
+    }
+
+    // 6. Block/Unblock या Admin Users या Old Pending पॉपअप बंद करें
+    var bm = document.getElementById('mlsBlockSearchModal');
+    if (bm && !bm.classList.contains('hidden') && bm.style.display !== 'none') {
+      if (typeof closeMlsBlockSearch === 'function') closeMlsBlockSearch();
+      return true;
+    }
+    var am = document.getElementById('mlsAdminModal');
+    if (am && am.style.display === 'flex') { am.style.display = 'none'; return true; }
+    var op = document.getElementById('mlsOldPendingModal');
+    if (op && op.style.display === 'block') { op.style.display = 'none'; return true; }
+
+    return false;
+  }
+
+  // हर पॉपअप खुलने पर एक हिस्ट्री स्टेप जोड़ें ताकि बैक दबाने पर वह बंद हो सके
+  document.addEventListener('click', function(e){
+    if (e.target && e.target.closest('button, .tx-card, .mls-blk-info')) {
+      setTimeout(function(){
+        var anyOpen = document.querySelector('#detailScreen:not(.hidden), #issueFormScreen:not(.hidden), #mlsBlockSearchModal:not(.hidden), #mlsFaceModal:not(.hidden)');
+        if (anyOpen && (!window.history.state || !window.history.state.mlsStep)) {
+          window.history.pushState({ mlsStep: true, t: Date.now() }, '');
+        }
+      }, 150);
+    }
+  }, true);
+
+  window.addEventListener('popstate', function(e){
+    var ex2 = document.getElementById('mlsExitModal');
+    if (ex2 && ex2.parentNode) ex2.parentNode.removeChild(ex2);
+    if (closeTopmostOpenScreen()) {
+      // एक स्टेप पीछे आ गए, ऐप बंद नहीं होगा
+    }
+  }, true);
+})();
 </script>
+
 
 </body>
 </html>
