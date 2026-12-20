@@ -712,7 +712,7 @@
             scanTimer = setInterval(function() {
               if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
                 detector.detect(vid).then(function(codes) {
-                 if (codes.length > 0) {
+                       if (codes.length > 0) {
               var rawVal = String(codes[0].rawValue || "").trim().toUpperCase();
               var code = rawVal.indexOf("/") !== -1 ? rawVal.split("/").pop().trim() : rawVal;
               if (!code) return;
@@ -729,54 +729,31 @@
                 window._mlsReturningCodes = window._mlsReturningCodes || {};
                 window._mlsDoneReturnCodes = window._mlsDoneReturnCodes || {};
                 var nowTs = Date.now();
-                if (window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 30000)) return;
-                if (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 8000)) return;
-
-                var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
-                var targetCustId = (detOpen && ACTIVE_ENTRY) ? String(ACTIVE_ENTRY.custId || "").trim() : "";
-
-                var allLists = (STATE.dailyList || []).concat(STATE.marketList || []);
-                var matchedItem = null;
-                for (var li = 0; li < allLists.length; li++) {
-                  var item = allLists[li];
-                  if (targetCustId && String(item.custId || "").trim() !== targetCustId) continue;
-                  var issArr = String(item.batteryId || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
-                  var retArr = String(item.returnBattery || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
-                  if (issArr.indexOf(code) !== -1 && retArr.indexOf(code) === -1) {
-                    matchedItem = item;
-                    break;
-                  }
-                }
-
-                if (!matchedItem && allLists.length > 0) {
-                  window._mlsDoneReturnCodes[code] = nowTs;
-                  document.getElementById('scanFlashMsg').innerText = "⚠️ बैटरी " + code + " पहले से जमा है या बाकी नहीं है!";
-                  return;
-                }
-
+                if (window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 60000)) return;
+                if (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 10000)) return;
                 window._mlsReturningCodes[code] = nowTs;
+
                 if (navigator.vibrate) navigator.vibrate(120);
                 playScanBeep();
-                var quickName = matchedItem ? (" (" + (matchedItem.name || matchedItem.custId) + ")") : "";
-                document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + quickName + " जमा हो रही है! अगली बैटरी सामने लाएं...";
 
+                var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
+                var targetCustId = (detOpen && typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) ? String(ACTIVE_ENTRY.custId || "").trim() : "";
+
+                document.getElementById('scanFlashMsg').innerText = "⏳ बैटरी " + code + " जमा हो रही है... अगली बैटरी सामने लाएं!";
                 postApiData({ type: "QR_RETURN_BY_CODE", custId: targetCustId, batteryCode: code }, function(res) {
                   delete window._mlsReturningCodes[code];
                   if (res && res.found) {
                     window._mlsDoneReturnCodes[code] = Date.now();
-                    var srvName = res.custName ? (" (" + res.custName + ")") : quickName;
+                    var srvName = res.custName ? (" (" + res.custName + ")") : "";
                     document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + srvName + " जमा हो गई! अगली बैटरी सामने लाएं...";
-                    onDataReady(res.updatedData);
-                    if (detOpen && ACTIVE_ENTRY && typeof openDetailScreen === "function") {
-                      var refreshedEntry = (STATE.dailyList || []).concat(STATE.marketList || []).find(function(x) { return x.rowIndex === ACTIVE_ENTRY.rowIndex || x.custId === ACTIVE_ENTRY.custId; });
-                      if (refreshedEntry) openDetailScreen(refreshedEntry);
-                    }
+                    if (typeof onDataReady === "function" && res.updatedData) onDataReady(res.updatedData);
                   } else {
                     document.getElementById('scanFlashMsg').innerText = "⚠️ बैटरी " + code + " का कोई बाकी रिकॉर्ड नहीं मिला!";
                   }
                 });
               }
             }
+
 
             }).catch(function(){}); }
 
