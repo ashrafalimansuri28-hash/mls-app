@@ -2768,10 +2768,18 @@ setInterval(function() {
   }
 
   function keepBackBuffer() {
-    setTimeout(function() {
-      try { window.history.pushState({ mlsGuard: true, ts: Date.now() }, ""); } catch (err) {}
-    }, 50);
+    try {
+      window.history.pushState({ mlsGuard: true, ts: Date.now() }, "", "#mls_" + Date.now());
+    } catch (err) {}
   }
+
+  ["touchstart", "click"].forEach(function(evtName) {
+    document.addEventListener(evtName, function() {
+      if (!window.location.hash || window.location.hash.indexOf("#mls_") !== 0) {
+        keepBackBuffer();
+      }
+    }, { passive: true });
+  });
 
   window.addEventListener("popstate", function(e) {
     if (e) {
