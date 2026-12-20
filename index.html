@@ -2577,12 +2577,46 @@ setInterval(function() {
 
     var isBlocked = cust.status.indexOf("BLOCK") !== -1;
     var bBtn = document.getElementById("detBlockBtn");
-    if (bBtn) {
+      if (bBtn) {
       bBtn.innerText = isBlocked ? "✅ ग्राहक को अनब्लॉक करें (Unblock)" : "🚫 ग्राहक को ब्लॉक करें (Block)";
       bBtn.className = isBlocked ? "btn btn-green" : "btn btn-red";
     }
+    var callEl = document.getElementById("detCallBtn");
+    if (callEl && cust.phone) {
+      callEl.removeAttribute("target");
+      callEl.href = "tel:" + cust.phone;
+      callEl.onclick = function(e) {
+        if (e) e.preventDefault();
+        window.mlsOpenExternalApp("tel:" + cust.phone);
+      };
+    }
+    var waEl = document.getElementById("detWaBtn");
+    if (waEl && cust.phone) {
+      var wPh = String(cust.phone).replace(/[^0-9]/g, "");
+      if (wPh.length === 10) wPh = "91" + wPh;
+      waEl.removeAttribute("target");
+      waEl.href = "whatsapp://send?phone=" + wPh;
+      waEl.onclick = function(e) {
+        if (e) e.preventDefault();
+        window.mlsOpenExternalApp("whatsapp://send?phone=" + wPh);
+      };
+    }
     window.history.pushState({ mlsGuard: true, ts: Date.now() }, "");
   };
+
+  window.mlsOpenExternalApp = function(uri) {
+    try {
+      var a = document.createElement("a");
+      a.href = uri;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
+    } catch (e) {
+      window.location.href = uri;
+    }
+  };
+
 
   window.renderMlsBlockSearchList = function() {
     var box = document.getElementById("mlsBlockSearchResults");
@@ -2610,43 +2644,102 @@ setInterval(function() {
     box.innerHTML = "";
     var showLimit = q ? filtered.length : Math.min(filtered.length, 150);
     for (var j = 0; j < showLimit; j++) {
-      (function(item) {
+          (function(item) {
         var isBlocked = item.status.indexOf("BLOCK") !== -1;
         var row = document.createElement("div");
         row.className = "mls-blk-item";
 
+        // 1. बाईं ओर ग्राहक की बड़ी फ़ोटो (टच करने से फुल-स्क्रीन खुले)
+        var picWrap = document.createElement("div");
+        picWrap.style.cssText = "width:62px;height:62px;border-radius:12px;background:#0f172a;border:2px solid " + (isBlocked ? "#ef4444" : "#38bdf8") + ";overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#38bdf8;font-weight:900;font-size:20px;cursor:pointer;";
+        picWrap.innerText = (item.name || "G").charAt(0).toUpperCase();
+
+        if (item.photo && typeof API_URL !== "undefined") {
+          var loadThumb = function() {
+            fetch(API_URL + "?action=photo&path=" + encodeURIComponent(item.photo))
+              .then(function(r) { return r.json(); })
+              .then(function(d) {
+                if (d && d.url) {
+                  var im = document.createElement("img");
+                  im.src = d.url;
+                  im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+                  im.onclick = function(ev) {
+                    if (ev && ev.stopPropagation) ev.stopPropagation();
+                    if (typeof openMlsFullScreenFacePhoto === "function") {
+                      openMlsFullScreenFacePhoto(ev, d.url, item.id + " - " + item.name);
+                    }
+                  };
+                  picWrap.innerHTML = "";
+                  picWrap.appendChild(im);
+                }
+              }).catch(function(){});
+          };
+          setTimeout(loadThumb, j * 45);
+        }
+
+        // 2. बीच में नाम, ID, स्टेटस और असली Call / WhatsApp बटन
         var info = document.createElement("div");
         info.className = "mls-blk-info";
         info.onclick = function() { openMasterCustomerFullProfile(item.id); };
 
         var t1 = document.createElement("div");
         t1.style.cssText = "font-weight:800;color:#f8fafc;font-size:15px;";
-        t1.innerText = item.name + "  👁 प्रोफ़ाइल";
+        t1.innerText = item.name + " 👁️";
 
         var t2 = document.createElement("div");
-        t2.style.cssText = "font-size:12px;color:#94a3b8;";
+        t2.style.cssText = "font-size:12px;color:#94a3b8;margin-top:2px;";
         t2.innerText = "ID: " + item.id + (item.phone ? " • 📞 " + item.phone : "");
 
         var t3 = document.createElement("div");
-        t3.style.cssText = "font-size:12px;margin-top:3px;font-weight:800;color:" + (isBlocked ? "#f87171;" : "#4ade80;");
+        t3.style.cssText = "font-size:11px;margin-top:2px;font-weight:800;color:" + (isBlocked ? "#f87171;" : "#4ade80;");
         t3.innerText = isBlocked ? "🚫 BLOCKED" : "✅ ACTIVE";
 
         info.appendChild(t1);
         info.appendChild(t2);
         info.appendChild(t3);
 
+        if (item.phone) {
+          var cleanPh = String(item.phone).replace(/[^0-9]/g, "");
+          if (cleanPh.length === 10) cleanPh = "91" + cleanPh;
+          var actRow = document.createElement("div");
+          actRow.style.cssText = "display:flex;gap:6px;margin-top:6px;";
+
+          var cBtn = document.createElement("button");
+          cBtn.type = "button";
+          cBtn.innerText = "📞 कॉल";
+          cBtn.style.cssText = "background:#0284c7;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+          cBtn.onclick = function(ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            window.mlsOpenExternalApp("tel:" + item.phone);
+          };
+
+          var wBtn = document.createElement("button");
+          wBtn.type = "button";
+          wBtn.innerText = "💬 WhatsApp";
+          wBtn.style.cssText = "background:#16a34a;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;";
+          wBtn.onclick = function(ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            window.mlsOpenExternalApp("whatsapp://send?phone=" + cleanPh);
+          };
+
+          actRow.appendChild(cBtn);
+          actRow.appendChild(wBtn);
+          info.appendChild(actRow);
+        }
+
+        // 3. दाईं ओर Block/Unblock बटन
         var btn = document.createElement("button");
         btn.type = "button";
         btn.innerText = isBlocked ? "✅ Unblock" : "🚫 Block";
-        btn.style.cssText = "border:none;padding:9px 12px;border-radius:10px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;background:" + (isBlocked ? "#16a34a;" : "#dc2626;");
+        btn.style.cssText = "border:none;padding:9px 11px;border-radius:10px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;font-size:12px;background:" + (isBlocked ? "#16a34a" : "#dc2626") + ";";
         btn.onclick = function() { executeDirectCustomerBlock(item.id, btn); };
 
+        row.appendChild(picWrap);
         row.appendChild(info);
         row.appendChild(btn);
         box.appendChild(row);
       })(filtered[j]);
-    }
-  };
+
 
   window.executeDirectCustomerBlock = function(custId, btnEl) {
     if (!custId) return;
