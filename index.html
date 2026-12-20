@@ -2888,9 +2888,9 @@ setInterval(function() {
     mlsStep1.style.display='none'; mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
     try{
       var r=await post('CHECK_LICENSE_STATUS',s);
-     if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);location.reload();}else lock(r.message, s);
+        if(r.success){s.expiryMs=r.expiryMs;localStorage.setItem(K,JSON.stringify(s));open(r);}else if(r.status==='NOT_FOUND'){localStorage.removeItem(K);lock('आपका अकाउंट हटा दिया गया है।');}else{lock(r.message||'आपका रिचार्ज समाप्त है या प्लान सक्रिय नहीं है। कृपया रिचार्ज करवाएं!');}
+    }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs)){open(s);}else{lock('कृपया अपना ईमेल, OTP और रिचार्ज सत्यापित करें!');}}
 
-    }catch(e){if(s.expiryMs&&Date.now()<Number(s.expiryMs))open(s);}
   }
 
   setInterval(()=>{if(expMs&&Date.now()>expMs)lock('आपका रिचार्ज समय समाप्त हो गया है! कृपया नया रिचार्ज करवाएं।');},30000);
@@ -4291,6 +4291,56 @@ setInterval(function() {
 })();
 </script>
 <!-- === END OLD PENDING + CARD PHOTOS + ALL APPSHEET MENU TABS === -->
+<!-- === ADD-ON: HARD LICENSE LOCK GUARD + ADMIN USERS AUTO-LOAD === -->
+<style>
+  #mlsLicBox {
+    z-index: 99999999 !important;
+  }
+</style>
+<script>
+(function(){
+  // 1. Admin Users खोलते ही तुरंत यूज़र्स लिस्ट लोड करें
+  function triggerAdminLoad() {
+    var rf = document.getElementById('mlsAdmRefresh');
+    if (rf) rf.click();
+  }
+
+  var drawer = document.getElementById('mlsSideDrawer');
+  if (drawer) {
+    drawer.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (btn && (btn.innerText || '').indexOf('Admin Users') !== -1) {
+        setTimeout(triggerAdminLoad, 150);
+      }
+    });
+  }
+
+  // 2. जब तक रिचार्ज/लाइसेंस लॉक स्क्रीन (mlsLicBox) खुली है, तब तक मेनू और डैशबोर्ड पूरी तरह लॉक रखें
+  setInterval(function() {
+    var lic = document.getElementById('mlsLicBox');
+    var menuBtn = document.getElementById('mlsLeftMenuBtn');
+    var isLocked = lic && lic.style.display !== 'none' && getComputedStyle(lic).display !== 'none';
+    if (menuBtn) {
+      menuBtn.style.display = isLocked ? 'none' : 'flex';
+    }
+    // गैर-एडमिन यूज़र के मेनू से Admin Users और Block/Unblock बटन छुपाएं
+    try {
+      var saved = JSON.parse(localStorage.getItem('MLS_LICENSE_DATA') || localStorage.getItem('mls_lic_user') || '{}');
+      var mail = String(saved.email || '').trim().toLowerCase();
+      if (mail && mail !== 'ashrafalimansuri28@gmail.com') {
+        var dBtns = document.querySelectorAll('#mlsSideDrawer button');
+        for (var i = 0; i < dBtns.length; i++) {
+          var t = dBtns[i].innerText || '';
+          if (t.indexOf('Admin Users') !== -1 || t.indexOf('Block / Unblock') !== -1) {
+            dBtns[i].style.display = 'none';
+          }
+        }
+      }
+    } catch (e) {}
+  }, 500);
+})();
+</script>
+<!-- === END HARD LICENSE LOCK GUARD + ADMIN USERS AUTO-LOAD === -->
 
 
 </body>
