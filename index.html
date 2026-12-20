@@ -3673,15 +3673,21 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (origAdm) origAdm.click();
   };
 
-  window.openDrawerBlockSearch = function() {
+   window.openDrawerBlockSearch = function() {
     closeMlsSideDrawer();
     var bm = document.getElementById('mlsBlockSearchModal');
-    if (bm) { bm.style.display = 'flex'; return; }
+    if (bm) {
+      bm.classList.remove('hidden');
+      bm.style.setProperty('display', 'flex', 'important');
+      if (typeof renderMlsBlockSearchList === 'function') renderMlsBlockSearchList();
+      return;
+    }
     var origBlk = Array.from(document.querySelectorAll('button')).find(function(el){
       return el.id !== 'mlsMenuBlockBtn' && el.textContent && el.textContent.indexOf('Block / Unblock') !== -1;
     });
     if (origBlk) origBlk.click();
   };
+
 
   function organizeCleanLayout() {
     var topbar = document.querySelector('.topbar');
