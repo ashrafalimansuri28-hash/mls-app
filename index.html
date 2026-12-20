@@ -3294,32 +3294,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <script>
 (function(){
   var toast = document.getElementById('mlsPullToast');
-
   window.mlsDoForceRefresh = function() {
     if (toast) {
-      toast.innerText = '🔄 Refreshing... Loading Latest Update...';
+      toast.innerText = '🔄 Refreshing...';
       toast.style.top = '22px';
     }
-    var reloadFresh = function() {
-      var base = window.location.href.split('?')[0].split('#')[0];
-      window.location.replace(base + '?v=' + Date.now());
-    };
-    if ('caches' in window) {
-      caches.keys().then(function(names){
-        return Promise.all(names.map(function(n){ return caches.delete(n); }));
-      }).then(function(){
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.getRegistrations().then(function(regs){
-            regs.forEach(function(r){ r.unregister(); });
-            reloadFresh();
-          });
-        } else {
-          reloadFresh();
-        }
-      }).catch(reloadFresh);
-    } else {
-      reloadFresh();
-    }
+    setTimeout(function() {
+      window.location.reload();
+    }, 150);
   };
 
   // ऊपर दाईं तरफ छोटा '🔄 अपडेट' बटन भी रखें
@@ -3339,9 +3321,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   document.addEventListener('touchstart', function(e){
     if (e.touches && e.touches.length === 1) {
-      // किसी खुले हुए पॉपअप/मॉडल के अंदर स्क्रॉल करते समय न टकराए
-          var inModal = e.target && e.target.closest && e.target.closest('#mlsFaceModal, #mlsIssueModal, #mlsAdminModal, #mlsOldPendingModal, #mlsBlockSearchModal, #mlsSafePhotoZoom, #mlsSideDrawer');
-      var oldPendOpen = document.getElementById('mlsOldPendingModal');
+      // किसी खुले हुए पॉपअप/मॉडल या लॉक स्क्रीन के अंदर स्क्रॉल करते समय न टकराए
+      var inModal = e.target && e.target.closest && e.target.closest('#mlsLicBox, #mlsExitModal, #mlsFaceModal, #mlsIssueModal, #mlsAdminModal, #mlsOldPendingModal, #mlsBlockSearchModal, #mlsSafePhotoZoom, #mlsSideDrawer');
+
+    var oldPendOpen = document.getElementById('mlsOldPendingModal');
       if (inModal || (oldPendOpen && oldPendOpen.style.display === 'block')) { tracking = false; return; }
 
       startY = e.touches[0].clientY;
