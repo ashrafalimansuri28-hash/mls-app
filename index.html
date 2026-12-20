@@ -3841,6 +3841,20 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 <!-- === END SIDE MENU DRAWER ADD-ON === -->
+<!-- === DISABLE ALL CUSTOM BACK HANDLERS (USE MEDIAN DEFAULT BACK ONLY) === -->
+<style>
+  #mlsExitModal, #mlsAppOwnBackBtn { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+</style>
+<script>
+  (function(){
+    var ex = document.getElementById('mlsExitModal');
+    if (ex && ex.parentNode) ex.parentNode.removeChild(ex);
+    window.addEventListener('popstate', function(e){
+      var ex2 = document.getElementById('mlsExitModal');
+      if (ex2 && ex2.parentNode) ex2.parentNode.removeChild(ex2);
+    }, true);
+  })();
+</script>
 
 </body>
 </html>
