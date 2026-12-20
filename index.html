@@ -3660,63 +3660,26 @@ setInterval(function() {
           prevPreview.style.display = "block";
         }
 
-            faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 }))
-          .withFaceLandmarks()
-          .withFaceDescriptor()
-          .then(function(det) {
-            if (!det) {
-              if (st) st.innerText = "⚠️ फ़ोटो में चेहरा साफ़ नहीं दिखा! दूसरी साफ़ फ़ोटो चुनें।";
-              setTimeout(resetAutoFaceScanner, 2200);
-              return;
-            }
-            var galDesc = Array.from(det.descriptor);
-            var cvs = document.createElement("canvas");
-            cvs.width = 360; cvs.height = 360;
-            cvs.getContext("2d").drawImage(img, 0, 0, 360, 360);
-            window.capturedDescriptor = galDesc;
-            window.capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.78);
+                // गैलरी की बड़ी फ़ोटो को पहले 360x360 साफ़ कैनवास पर सेट करें (बिल्कुल लाइव कैमरे जैसा)
+        var normCvs = document.createElement("canvas");
+        normCvs.width = 360;
+        normCvs.height = 360;
+        var minSide = Math.min(img.width, img.height);
+        var sx = (img.width - minSide) / 2;
+        var sy = (img.height - minSide) / 2;
+        normCvs.getContext("2d").drawImage(img, sx, sy, minSide, minSide, 0, 0, 360, 360);
 
-            var matches = [];
-            var list = (typeof allFacesCache !== "undefined" && Array.isArray(allFacesCache)) ? allFacesCache : [];
-            for (var k = 0; k < list.length; k++) {
-              var c = list[k];
-              if (!c || !c.face) continue;
-              var parts = String(c.face).split(",").map(Number);
-              if (parts.length === 128 && typeof calcDistance === "function") {
-                var dist = calcDistance(galDesc, parts);
-                if (dist < 0.57) matches.push({ cust: c, dist: dist });
-              }
-            }
-            matches.sort(function(a, b) { return a.dist - b.dist; });
-
-            var box = document.getElementById("mlsFaceMatchesBox");
-            if (matches.length > 0 && box) {
-              if (st) st.innerText = "✅ गैलरी फ़ोटो से " + matches.length + " पुराना रिकॉर्ड मिला!";
-              var html = "";
-              for (var mIdx = 0; mIdx < matches.length; mIdx++) {
-                var m = matches[mIdx];
-                var mc = m.cust;
-                var pct = Math.max(65, Math.round((1.15 - m.dist) * 85));
-                var isBlk = mc.status && mc.status.indexOf("BLOCKED") !== -1;
-                html += '<div class="mls-dup-card" style="border-color:' + (isBlk ? '#ef4444' : '#38bdf8') + ';">' +
-                  '<div style="font-weight:800;color:' + (isBlk ? '#f87171' : '#38bdf8') + ';font-size:15px;">' + mc.id + ' - ' + mc.name + ' <span style="color:#4ade80;font-size:12px;">(' + pct + '% मिलान)</span></div>' +
-                  '<div style="color:#cbd5e1;font-size:12px;margin:3px 0;">📞 ' + (mc.phone || '-') + ' | 👷 एजेंट: ' + (mc.agent || '-') + '</div>' +
-                  (isBlk ? '<div style="color:#f87171;font-size:12px;font-weight:700;">🚫 यह ग्राहक BLOCKED है!</div>' : '') +
-                  '<button onclick="selectMatchedFaceCust(\'' + mc.id + '\',\'' + String(mc.name || "").replace(/'/g, "") + '\',\'' + (mc.phone || "") + '\')">✅ यही ग्राहक चुनें (' + mc.id + ')</button>' +
-                '</div>';
-              }
-              box.innerHTML = html;
-            } else {
-              if (st) st.innerText = "✅ नया चेहरा! नीचे नाम और मोबाइल नंबर भरकर सेव करें:";
-              if (box) box.innerHTML = "";
-              var nf = document.getElementById("mlsNewCustForm");
-              if (nf) nf.style.display = "block";
-            }
-          })
-          .catch(function() {
-            if (st) st.innerText = "⚠️ फ़ोटो स्कैन में त्रुटि, दोबारा प्रयास हो रहा है...";
-            setTimeout(resetAutoFaceScanner, 1800);
-          });
+        if (typeof window.captureAndProcessFace === "function") {
+          var origGetEl = document.getElementById.bind(document);
+          document.getElementById = function(id) {
+            if (id === "mlsFaceVideo") return normCvs;
+            return origGetEl(id);
+          };
+          window.captureAndProcessFace();
+          setTimeout(function() {
+            document.getElementById = origGetEl;
+          }, 1500);
+        }
 
       };
       img.src = e.target.result;
