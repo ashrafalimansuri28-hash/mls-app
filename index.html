@@ -4575,18 +4575,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         };
       });
 
-      body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
+         body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
         topArea.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
           var rIdx = Number(topArea.getAttribute("data-idx"));
           var entry = (STATE.marketHistoryList || [])[rIdx];
-          var menuCloseBtn = Array.from(document.querySelectorAll("button, span, div")).find(function(x){
-            var txt = (x.innerText || "").trim();
-            return (txt === "✕" || txt === "×" || txt === "X") && x.offsetParent !== null && x.getBoundingClientRect().top < 80;
-          });
-          if (menuCloseBtn) menuCloseBtn.click();
-          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
+          if (typeof closeMlsSideDrawer === "function") closeMlsSideDrawer();
+          var drw = document.getElementById("mlsSideDrawer");
+          var bkd = document.getElementById("mlsDrawerBackdrop");
+          if (drw) drw.style.left = "-290px";
+          if (bkd) bkd.style.display = "none";
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
           setTimeout(function() {
             closeOldOv();
