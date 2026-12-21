@@ -4501,6 +4501,51 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     renderCards("");
+    document.getElementById("mlsOldPendSearch").oninput = function() { renderCards(this.value); };
+    document.querySelectorAll(".mls-old-chip").forEach(function(ch) {
+      ch.onclick = function() {
+        activeMkt = ch.getAttribute("data-mkt") || "";
+        document.querySelectorAll(".mls-old-chip").forEach(function(x){
+          x.style.background = "#1e293b"; x.style.color = "#e2e8f0"; x.style.border = "1px solid #334155";
+        });
+        ch.style.background = "#f59e0b"; ch.style.color = "#000"; ch.style.border = "none";
+        renderCards(document.getElementById("mlsOldPendSearch").value);
+      };
+    });
+  };
+
+  setInterval(function() {
+    var list = getOldMarketPendingList();
+    var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
+    if (!document.getElementById("mlsMenuOldPendingBtn")) {
+      var refItem = Array.from(document.querySelectorAll("button, div, a")).find(function(el) {
+        if (el.children.length > 3 || el.offsetParent === null) return false;
+        var t = (el.innerText || "").trim();
+        return t.indexOf("Block / Unblock") !== -1 || t.indexOf("Admin Users") !== -1 || t.indexOf("Missed Calls") !== -1;
+      });
+      if (refItem && refItem.parentNode) {
+        var btn = document.createElement("button");
+        btn.id = "mlsMenuOldPendingBtn";
+        btn.type = "button";
+        btn.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:6px 0;background:rgba(245,158,11,0.15);border:1.5px solid #f59e0b;border-radius:12px;color:#fbbf24;font-weight:900;font-size:14px;text-align:left;cursor:pointer;";
+        btn.innerHTML = '<span>⚠️ पुरानी बाकी बैटरी</span><span id="mlsOldPendMenuBadge" style="background:#ef4444;color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;">' + totalBats + '</span>';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          var menuCloseBtn = Array.from(document.querySelectorAll("button, span, div")).find(function(x){
+            var txt = (x.innerText || "").trim();
+            return (txt === "✕" || txt === "×" || txt === "X") && x.offsetParent !== null && x.getBoundingClientRect().top < 80;
+          });
+          if (menuCloseBtn) menuCloseBtn.click();
+          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
+          window.openMlsOldPendingScreen();
+        };
+        refItem.parentNode.insertBefore(btn, refItem);
+      }
+    }
+    var badge = document.getElementById("mlsOldPendMenuBadge");
+    if (badge) badge.innerText = totalBats;
+  }, 600);
+})();
 
 </script>
 
