@@ -4552,7 +4552,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   </div>
 
   <div id="mlsDrawerMenuList" style="display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
-    <button type="button" id="mlsMenuAdminBtn" onclick="openDrawerAdminUsers()" style="display:flex;width:100%;text-align:left;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:1px solid #2dd4bf;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;align-items:center;gap:10px;">
+    <button type="button" id="mlsMenuAdminBtn" onclick="openDrawerAdminUsers()" style="display:none;width:100%;text-align:left;background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
+
       <span>👑</span><span>Admin Users (लाइसेंस कंट्रोल)</span>
     </button>
 
@@ -4628,21 +4629,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-   // केवल एडमिन ईमेल को ही Admin Users विकल्प दिखाएं
+    // केवल सुपर एडमिन (ashrafalimansuri28@gmail.com) को ही Admin Users विकल्प दिखाएं
   function enforceMlsAdminOnlyMenu() {
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
     if (!menuAdm) return;
-    var isSuperAdmin = !!(window.STATE && STATE.profile && STATE.profile.isSuperAdmin);
-    if (!isSuperAdmin) {
-      var foundEmail = '';
-      if (typeof getMlsLoggedEmail === 'function') foundEmail = String(getMlsLoggedEmail() || '');
-      if (!foundEmail && window.STATE && STATE.profile && STATE.profile.loggedEmail) {
-        foundEmail = String(STATE.profile.loggedEmail || '');
-      }
-      if (!foundEmail) {
-        ['mls_license_v1', 'mls_lic_session', 'mls_session', 'mls_user'].forEach(function(k) {
-          try {
-            var raw = localStorage.getItem(k) || '';
+    var isSuperAdmin = !!(window.STATE && STATE.profile && STATE.profile.isSuperAdmin === true && String(STATE.profile.loggedEmail || '').toLowerCase() === 'ashrafalimansuri28@gmail.com');
+    menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
+  }
+  enforceMlsAdminOnlyMenu();
+  setInterval(enforceMlsAdminOnlyMenu, 1000);
+
             if (raw.toLowerCase().indexOf('ashrafalimansuri28@gmail.com') !== -1) {
               foundEmail = 'ashrafalimansuri28@gmail.com';
             }
