@@ -369,7 +369,7 @@
 
       <label class="fld-lbl">1. ग्राहक चुनें (नाम, नंबर या ID लिखें) *</label>
       <div style="position:relative;">
-            <input type="text" id="custPickerInput" autocomplete="off" placeholder="ग्राहक का नाम या GR00001 लिखें..." onclick="renderMlsPhotoCustDropdown('');" onfocus="renderMlsPhotoCustDropdown('');" oninput="renderMlsPhotoCustDropdown(this.value);" onchange="onSelectCustomerForIssue();" style="margin-bottom:6px;" />
+                  <input type="text" id="custPickerInput" autocomplete="off" placeholder="ग्राहक का नाम या GR00001 लिखें..." onclick="toggleMlsCustDropdown()" oninput="renderMlsPhotoCustDropdown(this.value)" style="margin-bottom:0;" />
 
         <div id="mlsPhotoCustDropdown" class="hidden" style="position:relative;max-height:290px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:12px;margin-bottom:10px;z-index:999;box-shadow:0 10px 25px rgba(0,0,0,0.75);"></div>
       </div>
@@ -552,6 +552,7 @@
     }
 
     function renderDailyList() {
+
       var q = document.getElementById('dailySearch').value.toLowerCase().trim();
       var list = STATE.dailyList || new Array();
       var html = "";
@@ -880,6 +881,16 @@
     document.getElementById('detailScreen').classList.add('hidden');
     document.getElementById('fabButtons').classList.add('hidden');
     document.getElementById('issueFormScreen').classList.remove('hidden');
+  }
+  function toggleMlsCustDropdown() {
+    var dd = document.getElementById('mlsPhotoCustDropdown');
+    if (!dd) return;
+    if (!dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    if (document.getElementById('mlsDayDropdown')) document.getElementById('mlsDayDropdown').classList.add('hidden');
+    if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
+    if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
+    var inp = document.getElementById('custPickerInput');
+    renderMlsPhotoCustDropdown(inp ? inp.value : "");
   }
 
 function renderMlsPhotoCustDropdown(query) {
