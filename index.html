@@ -583,11 +583,22 @@
           .then(function(d) { if (d && d.url) { imgEl.src = d.url; imgEl.classList.remove('hidden'); fbEl.classList.add('hidden'); } }).catch(function(){});
       }
 
-      var chipHtml = "";
-      (item.pending || new Array()).forEach(function(code) {
-        chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + item.sheet + '\',' + item.rowIdx + ',\'' + code + '\')">वापस जमा करें</button></span>';
-      });
-      document.getElementById('detReturnChips').innerHTML = chipHtml;
+        var chipHtml = "";
+  var allIssuedBats = String(item.issued || "").split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+  var allReturnedBats = String(item.returned || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+  var retTimeStr = String(item.returnTime || "").trim();
+  allIssuedBats.forEach(function(code) {
+    var upCode = code.toUpperCase();
+    var isRet = allReturnedBats.indexOf(upCode) !== -1;
+    if (isRet) {
+      var timeMatch = retTimeStr.match(new RegExp(upCode + "\\s*[:\\-→>]+\\s*([^,\\n]+)", "i"));
+      var timeLabel = timeMatch ? timeMatch[1].trim() : "जमा हो गई";
+      chipHtml += '<span class="chip" style="background:rgba(16,185,129,0.16);border:1.5px solid #10b981;color:#6ee7b7;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:999px;"><span>🔋 <b>' + code + '</b></span><span style="background:#10b981;color:#052e16;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;">✅ ' + timeLabel + '</span></span>';
+    } else {
+      chipHtml += '<span class="chip">🔋 ' + code + ' <button onclick="quickReturnBat(\'' + item.sheet + '\',' + item.rowIdx + ',\'' + code + '\')">वापस जमा करें</button></span>';
+    }
+  });
+  document.getElementById('detReturnChips').innerHTML = chipHtml;
 
       var rows = [
         ["Transaction_ID", item.txId || "-"],
