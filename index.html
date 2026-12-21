@@ -4340,6 +4340,161 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   })();
 </script>
+<script>
+(function() {
+  function getOldMarketPendingList() {
+    var hist = (typeof STATE !== "undefined" && Array.isArray(STATE.marketHistoryList)) ? STATE.marketHistoryList : [];
+    var custs = (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) ? STATE.customers : [];
+    var res = [];
+    hist.forEach(function(r, i) {
+      var retSet = String(r.returned || "").split(",").map(function(x){ return x.trim().toUpperCase(); }).filter(Boolean);
+      var issuedArr = String(r.issued || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+      var pendArr = issuedArr.filter(function(b){ return retSet.indexOf(b.toUpperCase()) === -1; });
+      if (pendArr.length > 0) {
+        var cObj = custs.find(function(c){ return String(c.id || "").trim().toUpperCase() === String(r.custId || "").trim().toUpperCase(); }) || {};
+        res.push({
+          raw: r,
+          idx: i,
+          custId: r.custId || cObj.id || "",
+          custName: r.custName || cObj.name || r.custId || "ग्राहक",
+          custPhone: r.custPhone || cObj.phone || "",
+          photo: r.photo || cObj.photo || "",
+          market: r.market || "",
+          date: r.date || "",
+          pendArr: pendArr,
+          pendCount: pendArr.length
+        });
+      }
+    });
+    return res;
+  }
+
+  window.openMlsOldPendingScreen = function() {
+    var oldOv = document.getElementById("mlsOldPendingOverlay");
+    if (oldOv) oldOv.remove();
+    var list = getOldMarketPendingList();
+    var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
+
+    var ov = document.createElement("div");
+    ov.id = "mlsOldPendingOverlay";
+    ov.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:999990;background:#090d16;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;";
+
+    var headerHtml = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#0f172a;border-bottom:1.5px solid #1e293b;">' +
+      '<div style="display:flex;align-items:center;gap:10px;">' +
+        '<button type="button" id="mlsOldPendBackBtn" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:10px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer;">← वापस</button>' +
+        '<div><div style="font-size:16px;font-weight:900;color:#fbbf24;">⚠️ पुरानी बाकी बैटरी</div><div style="font-size:11px;color:#94a3b8;">Market History • ' + list.length + ' ग्राहक • ' + totalBats + ' बैटरी बाकी</div></div>' +
+      '</div>' +
+      '<span style="background:#ef4444;color:#fff;font-weight:900;font-size:13px;padding:4px 10px;border-radius:999px;">🪫 ' + totalBats + '</span>' +
+    '</div>' +
+    '<div style="padding:8px 12px;background:#0b1120;border-bottom:1px solid #1e293b;">' +
+      '<input type="text" id="mlsOldPendSearch" placeholder="🔍 नाम, GR ID, बाज़ार या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#1e293b;color:#fff;border:1.5px solid #334155;font-size:14px;font-weight:700;outline:none;" />' +
+    '</div>' +
+    '<div id="mlsOldPendListBody" style="flex:1;overflow-y:auto;padding:10px 10px 40px 10px;display:flex;flex-direction:column;gap:10px;"></div>';
+
+    ov.innerHTML = headerHtml;
+    document.body.appendChild(ov);
+
+    var closeOldOv = function() {
+      var el = document.getElementById("mlsOldPendingOverlay");
+      if (el) el.remove();
+    };
+    document.getElementById("mlsOldPendBackBtn").onclick = closeOldOv;
+
+    function renderCards(qStr) {
+      var q = String(qStr || "").trim().toLowerCase();
+      var body = document.getElementById("mlsOldPendListBody");
+      if (!body) return;
+      var filtered = list.filter(function(item) {
+        if (!q) return true;
+        return String(item.custId).toLowerCase().indexOf(q) !== -1 ||
+               String(item.custName).toLowerCase().indexOf(q) !== -1 ||
+               String(item.custPhone).toLowerCase().indexOf(q) !== -1 ||
+               String(item.market).toLowerCase().indexOf(q) !== -1 ||
+               item.pendArr.join(",").toLowerCase().indexOf(q) !== -1;
+      });
+      if (filtered.length === 0) {
+        body.innerHTML = '<div style="text-align:center;padding:40px 15px;color:#94a3b8;font-weight:800;">✅ कोई पुरानी बाकी बैटरी नहीं मिली!</div>';
+        return;
+      }
+      window._mlsPhotoCache = window._mlsPhotoCache || {};
+      var cardsHtml = "";
+      filtered.forEach(function(item, idx) {
+        var initCh = (item.custName || "G").charAt(0).toUpperCase();
+        var imgId = "mlsOldPendImg_" + idx;
+        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:#0f172a;border:1.5px solid #334155;border-left:4px solid #ef4444;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:11px;cursor:pointer;">' +
+          '<div style="width:56px;height:56px;min-width:56px;border-radius:12px;background:#1e293b;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fbbf24;overflow:hidden;">' +
+            '<span id="' + imgId + '_fb">' + initCh + '</span>' +
+            '<img id="' + imgId + '" data-path="' + String(item.photo || "").replace(/"/g, "&quot;") + '" style="display:none;width:100%;height:100%;object-fit:cover;" />' +
+          '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+              '<div style="font-size:15px;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.custName + ' <span style="color:#38bdf8;font-size:12px;">(' + item.custId + ')</span></div>' +
+              '<span style="background:#ef4444;color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap;">🪫 ' + item.pendCount + '</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">📍 ' + (item.market || "-") + ' • 📅 ' + (item.date || "-") + '</div>' +
+            '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">' +
+              item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px;">🔋 ' + b + '</span>'; }).join("") +
+            '</div>' +
+          '</div>' +
+          (item.custPhone ? '<a href="tel:' + item.custPhone + '" onclick="event.stopPropagation();" style="width:40px;height:40px;min-width:40px;border-radius:999px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;">📞</a>' : '') +
+        '</div>';
+      });
+      body.innerHTML = cardsHtml;
+      body.querySelectorAll(".mls-old-pend-card").forEach(function(card) {
+        card.onclick = function() {
+          var rIdx = Number(card.getAttribute("data-idx"));
+          var entry = (STATE.marketHistoryList || [])[rIdx];
+          closeOldOv();
+          if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
+        };
+      });
+      body.querySelectorAll("img[data-path]").forEach(function(im) {
+        var p = im.getAttribute("data-path");
+        if (!p) return;
+        var fb = document.getElementById(im.id + "_fb");
+        if (window._mlsPhotoCache[p]) { im.src = window._mlsPhotoCache[p]; im.style.display = "block"; if (fb) fb.style.display = "none"; return; }
+        fetch(API_URL + "?action=photo&path=" + encodeURIComponent(p)).then(function(r){ return r.json(); }).then(function(d){
+          if (d && d.url) { window._mlsPhotoCache[p] = d.url; im.src = d.url; im.style.display = "block"; if (fb) fb.style.display = "none"; }
+        }).catch(function(){});
+      });
+    }
+
+    renderCards("");
+    document.getElementById("mlsOldPendSearch").oninput = function() { renderCards(this.value); };
+  };
+
+  setInterval(function() {
+    var oldOv = document.getElementById("mlsOldPendingOverlay");
+    if (oldOv && window._mlsBackHooked !== true) {
+      window._mlsBackHooked = true;
+      window.addEventListener("popstate", function() {
+        var el = document.getElementById("mlsOldPendingOverlay");
+        if (el) el.remove();
+      }, true);
+    }
+    var list = getOldMarketPendingList();
+    var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
+    var drawer = document.querySelector("#mlsSideDrawer, .mls-drawer, [id*='Drawer'], [id*='drawer']");
+    if (drawer && !document.getElementById("mlsMenuOldPendingBtn")) {
+      var btn = document.createElement("button");
+      btn.id = "mlsMenuOldPendingBtn";
+      btn.type = "button";
+      btn.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:4px 0;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);border-radius:12px;color:#fbbf24;font-weight:900;font-size:14px;text-align:left;cursor:pointer;";
+      btn.innerHTML = '<span>⚠️ पुरानी बाकी बैटरी</span><span id="mlsOldPendMenuBadge" style="background:#ef4444;color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;">' + totalBats + '</span>';
+      btn.onclick = function() {
+        if (typeof closeMlsDrawer === "function") closeMlsDrawer();
+        else if (drawer) drawer.style.display = "none";
+        window.openMlsOldPendingScreen();
+      };
+      var refItem = Array.from(drawer.querySelectorAll("button, div, a")).find(function(el){ return (el.innerText || "").indexOf("Missed Calls") !== -1 || (el.innerText || "").indexOf("Customers") !== -1; });
+      if (refItem && refItem.parentNode) refItem.parentNode.insertBefore(btn, refItem);
+      else drawer.appendChild(btn);
+    }
+    var badge = document.getElementById("mlsOldPendMenuBadge");
+    if (badge) badge.innerText = totalBats;
+  }, 600);
+})();
+</script>
 
 </body>
 </html>
