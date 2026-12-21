@@ -389,16 +389,24 @@
           <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option>
         </select>
 
-        <label class="fld-lbl">3. Market_Name (बाज़ार चुनें) *</label>
-        <select id="marketSelect"></select>
+          <label class="fld-lbl">3. Market_Name (बाज़ार चुनें) *</label>
+      <div style="position:relative;margin-bottom:10px;">
+        <input type="text" id="mlsMktPickerInput" autocomplete="off" placeholder="📍 बाज़ार चुनें या नाम लिखें..." onclick="renderMlsMarketDropdown(this.value)" oninput="renderMlsMarketDropdown(this.value)" style="margin-bottom:0;cursor:pointer;" />
+        <div id="mlsMarketDropdown" class="hidden" style="position:relative;max-height:190px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;margin-top:5px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+        <select id="marketSelect" style="display:none;"></select>
+      </div>
 
-        <label class="fld-lbl">4. Scan_Now (कैमरा से स्कैन करें या बैटरी चुनें) *</label>
-        <div style="display:flex;gap:8px;margin-bottom:8px;">
-          <input type="text" id="batPickerInput" list="batteryDatalist" placeholder="बैटरी नंबर (जैसे: A001)..." style="margin-bottom:0;flex:1;" onchange="addBatteryFromPicker()">
+      <label class="fld-lbl">4. Scan_Now (कैमरा से स्कैन करें या बैटरी चुनें) *</label>
+      <div style="position:relative;margin-bottom:8px;">
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="batPickerInput" autocomplete="off" placeholder="🔋 बैटरी नंबर (जैसे: A001)..." onclick="renderMlsBatteryDropdown(this.value)" oninput="renderMlsBatteryDropdown(this.value)" style="margin-bottom:0;flex:1;" />
           <button type="button" class="btn btn-blue" style="width:auto;padding:0 16px;" onclick="startDirectQrCamera('ISSUE')">📷 स्कैन</button>
         </div>
-        <datalist id="batteryDatalist"></datalist>
-        <div id="selectedBatChips" style="margin-bottom:12px;"></div>
+        <div id="mlsBatteryDropdown" class="hidden" style="position:relative;max-height:190px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;margin-top:5px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+      </div>
+      <datalist id="batteryDatalist"></datalist>
+      <div id="selectedBatChips" style="margin-bottom:12px;"></div>
+
 
         <button class="btn btn-green" id="btnIssueSubmit" onclick="submitBatteryIssue()">✅ Save (बैटरी इश्यू सेव करें)</button>
       </div>
@@ -473,15 +481,17 @@
       });
       document.getElementById('custDatalist').innerHTML = cHtml;
 
-      var mHtml = '<option value="">-- बाज़ार चुनें (Market Name) --</option>';
-      (res.markets || new Array()).forEach(function(m) {
-        mHtml += '<option value="' + m.name + '">' + (m.isToday ? "⭐ " + m.name + " (आज का बाज़ार)" : m.name + " (" + m.day + ")") + '</option>';
-      });
-      document.getElementById('marketSelect').innerHTML = mHtml;
+    var mHtml = '<option value="">-- बाज़ार चुनें --</option>';
+    (res.markets || new Array()).forEach(function(m) {
+      var cleanMkt = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      mHtml += '<option value="' + cleanMkt + '">' + cleanMkt + '</option>';
+    });
+    document.getElementById('marketSelect').innerHTML = mHtml;
 
-      var bHtml = "";
-      (res.batteries || new Array()).forEach(function(b) { bHtml += '<option value="' + b.id + '">' + b.id + ' (' + b.status + ')</option>'; });
-      document.getElementById('batteryDatalist').innerHTML = bHtml;
+    var bHtml = "";
+    (res.batteries || new Array()).forEach(function(b) { bHtml += '<option value="' + b.id + '">' + b.id + ' (' + b.status + ')</option>'; });
+    document.getElementById('batteryDatalist').innerHTML = bHtml;
+
       if (res.todayDay) document.getElementById('fDaySelect').value = res.todayDay;
 
       switchMainTab(ACTIVE_TAB);
@@ -697,17 +707,86 @@
 
     function closeSubScreens() { ACTIVE_ENTRY = null; switchMainTab(ACTIVE_TAB); }
 
-    function openIssueForm() {
-      ISSUE_CUST = null; SELECTED_BATS = new Array(); renderSelectedBatChips();
-      document.getElementById('custPickerInput').value = "";
-      document.getElementById('selectedCustInfoBox').classList.add('hidden');
-      document.getElementById('tabDaily').classList.add('hidden');
-      document.getElementById('tabStaff').classList.add('hidden');
-      document.getElementById('tabHistory').classList.add('hidden');
-      document.getElementById('detailScreen').classList.add('hidden');
-      document.getElementById('fabButtons').classList.add('hidden');
-      document.getElementById('issueFormScreen').classList.remove('hidden');
+    function renderMlsMarketDropdown(query) {
+    var dd = document.getElementById('mlsMarketDropdown');
+    if (!dd) return;
+    var q = String(query || "").trim().toLowerCase();
+    var list = (STATE && STATE.markets ? STATE.markets : []).filter(function(m) {
+      var clean = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      return !q || clean.toLowerCase().indexOf(q) !== -1;
+    });
+    if (list.length === 0) { dd.classList.add('hidden'); return; }
+    var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">';
+    list.forEach(function(m) {
+      var clean = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+      var safe = clean.replace(/'/g, "\\'");
+      var badge = m.isToday ? '<span style="font-size:10px;background:rgba(245,158,11,0.22);color:#fcd34d;padding:1px 5px;border-radius:5px;margin-left:4px;">⭐ आज</span>' : '';
+      html += '<div onclick="pickMlsMarket(\'' + safe + '\')" style="padding:9px 10px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between;"><span>📍 ' + clean + '</span>' + badge + '</div>';
+    });
+    html += '</div>';
+    dd.innerHTML = html;
+    dd.classList.remove('hidden');
+  }
+
+  function pickMlsMarket(mktName) {
+    var inp = document.getElementById('mlsMktPickerInput');
+    var sel = document.getElementById('marketSelect');
+    var dd = document.getElementById('mlsMarketDropdown');
+    if (inp) inp.value = mktName;
+    if (sel) sel.value = mktName;
+    if (dd) dd.classList.add('hidden');
+  }
+
+  function renderMlsBatteryDropdown(query) {
+    var dd = document.getElementById('mlsBatteryDropdown');
+    if (!dd) return;
+    var q = String(query || "").trim().toUpperCase();
+    var list = (STATE && STATE.batteries ? STATE.batteries : []).filter(function(b) {
+      var bid = String(b.id || "").toUpperCase();
+      if (SELECTED_BATS.indexOf(bid) !== -1) return false;
+      return !q || bid.indexOf(q) !== -1;
+    });
+    if (list.length === 0) { dd.classList.add('hidden'); return; }
+    var html = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">';
+    list.slice(0, 60).forEach(function(b) {
+      var bid = String(b.id || "").toUpperCase();
+      var isAvail = String(b.status || "").toUpperCase() === "AVAILABLE";
+      var borderCol = isAvail ? "#10b981" : "#f59e0b";
+      var txtCol = isAvail ? "#6ee7b7" : "#fcd34d";
+      html += '<div onclick="pickMlsBattery(\'' + bid.replace(/'/g, "\\'") + '\')" style="padding:8px 6px;background:#1e293b;border:1px solid ' + borderCol + ';border-radius:8px;color:' + txtCol + ';font-size:13px;font-weight:900;text-align:center;cursor:pointer;">🔋 ' + bid + '</div>';
+    });
+    html += '</div>';
+    dd.innerHTML = html;
+    dd.classList.remove('hidden');
+  }
+
+  function pickMlsBattery(batId) {
+    var inp = document.getElementById('batPickerInput');
+    var dd = document.getElementById('mlsBatteryDropdown');
+    if (SELECTED_BATS.indexOf(batId) === -1) {
+      SELECTED_BATS.push(batId);
+      if (typeof renderSelectedBatChips === "function") renderSelectedBatChips();
     }
+    if (inp) inp.value = "";
+    if (dd) dd.classList.add('hidden');
+  }
+
+  function openIssueForm() {
+    ISSUE_CUST = null; SELECTED_BATS = new Array(); renderSelectedBatChips();
+    document.getElementById('custPickerInput').value = "";
+    if (document.getElementById('mlsMktPickerInput')) document.getElementById('mlsMktPickerInput').value = "";
+    if (document.getElementById('marketSelect')) document.getElementById('marketSelect').value = "";
+    if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
+    if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
+    document.getElementById('selectedCustInfoBox').classList.add('hidden');
+    document.getElementById('tabDaily').classList.add('hidden');
+    document.getElementById('tabStaff').classList.add('hidden');
+    document.getElementById('tabHistory').classList.add('hidden');
+    document.getElementById('detailScreen').classList.add('hidden');
+    document.getElementById('fabButtons').classList.add('hidden');
+    document.getElementById('issueFormScreen').classList.remove('hidden');
+  }
+
 function renderMlsPhotoCustDropdown(query) {
   var dd = document.getElementById('mlsPhotoCustDropdown');
   if (!dd) return;
