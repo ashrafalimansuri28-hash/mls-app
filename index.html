@@ -4537,27 +4537,41 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       });
       body.innerHTML = cardsHtml;
 
+          function resetMlsActionBtn(btn, origBg, origTxt) {
+        var restore = function() {
+          if (document.body.contains(btn)) {
+            btn.style.background = origBg;
+            btn.innerText = origTxt;
+          }
+          document.removeEventListener("visibilitychange", onVis);
+          window.removeEventListener("focus", onFoc);
+        };
+        var onVis = function() {
+          if (!document.hidden) setTimeout(restore, 350);
+        };
+        var onFoc = function() {
+          setTimeout(restore, 350);
+        };
+        document.addEventListener("visibilitychange", onVis);
+        window.addEventListener("focus", onFoc);
+        setTimeout(restore, 4000);
+      }
+
       body.querySelectorAll(".mls-old-call-btn").forEach(function(btn) {
         btn.onclick = function(e) {
           e.stopPropagation();
-          var k = btn.getAttribute("data-act");
-          actLog[k] = actLog[k] || {};
-          actLog[k].call = true;
-          try { localStorage.setItem(todayKey, JSON.stringify(actLog)); } catch(err) {}
           btn.style.background = "#ea580c";
           btn.innerText = "✅ कॉल किया";
+          resetMlsActionBtn(btn, "#0284c7", "📞 कॉल करें");
         };
       });
 
       body.querySelectorAll(".mls-old-wa-btn").forEach(function(btn) {
         btn.onclick = function(e) {
           e.stopPropagation();
-          var k = btn.getAttribute("data-act");
-          actLog[k] = actLog[k] || {};
-          actLog[k].wa = true;
-          try { localStorage.setItem(todayKey, JSON.stringify(actLog)); } catch(err) {}
           btn.style.background = "#7c3aed";
           btn.innerText = "✅ भेजा गया";
+          resetMlsActionBtn(btn, "#16a34a", "💬 WhatsApp");
         };
       });
 
@@ -4567,12 +4581,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           e.stopPropagation();
           var rIdx = Number(topArea.getAttribute("data-idx"));
           var entry = (STATE.marketHistoryList || [])[rIdx];
+          var menuCloseBtn = Array.from(document.querySelectorAll("button, span, div")).find(function(x){
+            var txt = (x.innerText || "").trim();
+            return (txt === "✕" || txt === "×" || txt === "X") && x.offsetParent !== null && x.getBoundingClientRect().top < 80;
+          });
+          if (menuCloseBtn) menuCloseBtn.click();
+          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
           setTimeout(function() {
             closeOldOv();
-          }, 180);
+          }, 120);
         };
       });
+
 
 
       body.querySelectorAll("img[data-path]").forEach(function(im) {
