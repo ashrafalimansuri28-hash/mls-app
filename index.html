@@ -4410,14 +4410,21 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     '<div id="mlsOldPendChipsRow" style="display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px 12px;background:#090d16;border-bottom:1px solid #1e293b;">' + filterChipsHtml + '</div>' +
     '<div id="mlsOldPendListBody" style="flex:1;overflow-y:auto;padding:10px 10px 45px 10px;display:flex;flex-direction:column;gap:10px;"></div>';
 
-    ov.innerHTML = headerHtml;
-    document.body.appendChild(ov);
+       ov.innerHTML = headerHtml;
+      ["touchstart", "touchmove", "touchend", "mousedown", "click"].forEach(function(evName) {
+        ov.addEventListener(evName, function(ev) { ev.stopPropagation(); }, false);
+      });
+      document.body.appendChild(ov);
 
-    var activeMkt = "";
-    var closeOldOv = function() {
-      var el = document.getElementById("mlsOldPendingOverlay");
-      if (el) el.remove();
-    };
+      var activeMkt = "";
+      var closeOldOv = function() {
+        var el = document.getElementById("mlsOldPendingOverlay");
+        if (el) el.remove();
+        setTimeout(function() {
+          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
+        }, 50);
+      };
+
 
     function renderCards(qStr) {
       var q = String(qStr || "").trim().toLowerCase();
@@ -4497,15 +4504,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         var waBg = isWaSent ? "#7c3aed" : "#16a34a";
         var waTxt = isWaSent ? "✅ भेजा गया" : "💬 WhatsApp";
 
-        var actionBtnsHtml = rawPh.length >= 6
-          ? '<div class="mls-old-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;">' +
-              '<a href="tel:' + rawPh + '" class="mls-old-call-btn" data-act="' + actId + '" style="background:' + callBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">' + callTxt + '</a>' +
-              '<a href="whatsapp://send?phone=' + waNum + '&text=' + waMsg + '" class="mls-old-wa-btn" data-act="' + actId + '" style="background:' + waBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">' + waTxt + '</a>' +
+             var actionBtnsHtml = rawPh.length >= 6
+          ? '<div class="mls-old-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;-webkit-tap-highlight-color:transparent;">' +
+              '<a href="tel:' + rawPh + '" class="mls-old-call-btn" data-act="' + actId + '" style="background:' + callBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);-webkit-tap-highlight-color:transparent;">' + callTxt + '</a>' +
+              '<a href="whatsapp://send?phone=' + waNum + '&text=' + waMsg + '" class="mls-old-wa-btn" data-act="' + actId + '" style="background:' + waBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);-webkit-tap-highlight-color:transparent;">' + waTxt + '</a>' +
             '</div>'
           : '';
 
-        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:linear-gradient(145deg,#0f172a,#1e293b);border:1.5px solid #334155;border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);">' +
-          '<div style="display:flex;align-items:flex-start;gap:12px;">' +
+        cardsHtml += '<div class="mls-old-pend-card" style="background:linear-gradient(145deg,#0f172a,#1e293b);border:1.5px solid #334155;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 4px 12px rgba(0,0,0,0.3);-webkit-tap-highlight-color:transparent;">' +
+          '<div class="mls-old-card-top" data-idx="' + item.idx + '" style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;">' +
             '<div style="width:60px;height:60px;min-width:60px;border-radius:12px;background:#1e293b;border:1.5px solid #38bdf8;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px;font-weight:900;color:#38bdf8;">' +
               '<span id="' + imgId + '_fb">' + initCh + '</span>' +
               '<img id="' + imgId + '" data-path="' + String(item.photo || "").replace(/"/g, "&quot;") + '" style="display:none;width:100%;height:100%;object-fit:cover;" />' +
@@ -4554,14 +4561,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         };
       });
 
-      body.querySelectorAll(".mls-old-pend-card").forEach(function(card) {
-        card.onclick = function(e) {
+      body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
+        topArea.onclick = function(e) {
           e.stopPropagation();
-          if (e.target && (e.target.tagName === "A" || e.target.closest("a") || e.target.closest(".mls-old-actions"))) return;
-          var rIdx = Number(card.getAttribute("data-idx"));
+          var rIdx = Number(topArea.getAttribute("data-idx"));
           var entry = (STATE.marketHistoryList || [])[rIdx];
           closeOldOv();
-          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
         };
       });
