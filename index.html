@@ -4444,35 +4444,84 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         return;
       }
       window._mlsPhotoCache = window._mlsPhotoCache || {};
+      var todayKey = "mlsOldAct_" + new Date().toLocaleDateString("en-CA");
+      var actLog = {};
+      try { actLog = JSON.parse(localStorage.getItem(todayKey) || "{}"); } catch(err) { actLog = {}; }
+
+      function calcPendingDays(dStr) {
+        if (!dStr) return null;
+        var parts = String(dStr).trim().split(/[\/\-]/);
+        if (parts.length < 3) return null;
+        var dt = (parts[0].length === 4)
+          ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+          : new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+        if (isNaN(dt.getTime())) return null;
+        var now = new Date();
+        now.setHours(0, 0, 0, 0);
+        dt.setHours(0, 0, 0, 0);
+        var diff = Math.floor((now - dt) / 86400000);
+        return diff >= 0 ? diff : 0;
+      }
+
       var cardsHtml = "";
       filtered.forEach(function(item, idx) {
         var initCh = (item.custName || "G").charAt(0).toUpperCase();
         var imgId = "mlsOldPendImg_" + idx;
         var staffName = (item.raw && item.raw.staff) ? item.raw.staff : "";
         var rawPh = String(item.custPhone || "").replace(/\D/g, "");
-        var waNum = rawPh.length === 10 ? ("91" + rawPh) : rawPh;
-        var waMsg = encodeURIComponent("नमस्ते " + item.custName + " (" + item.custId + "),\nMusharraf Lighting Solution की आपकी पुरानी बैटरी (" + item.pendArr.join(", ") + ") दिनांक " + (item.date || "") + " से जमा होना बाकी है। कृपया जल्द जमा करें। धन्यवाद!");
+        var waNum = rawPh;
+        if (rawPh.length === 10) {
+          waNum = (/^(98|97|96)/.test(rawPh) ? "977" : "91") + rawPh;
+        }
+        var daysOld = calcPendingDays(item.date);
+        var daysText = (daysOld === null) ? "" : (daysOld === 0 ? "आज का" : (daysOld + " दिन से बाकी"));
+        var daysStyle = (daysOld !== null && daysOld >= 7)
+          ? "background:rgba(239,68,68,0.28);border:1px solid #ef4444;color:#fecaca;"
+          : "background:rgba(245,158,11,0.2);border:1px solid #f59e0b;color:#fde68a;";
+        var daysBadgeHtml = daysText
+          ? '<span style="' + daysStyle + 'font-weight:800;font-size:11px;padding:2px 8px;border-radius:999px;white-space:nowrap;">⏳ ' + daysText + '</span>'
+          : '';
+
+        var actId = String(item.idx) + "_" + String(item.custId || "");
+        var isCalled = !!(actLog[actId] && actLog[actId].call);
+        var isWaSent = !!(actLog[actId] && actLog[actId].wa);
+
+        var waMsg = encodeURIComponent(
+          "नमस्ते " + item.custName + " (" + item.custId + "),\n" +
+          "Musharraf Lighting Solution की आपकी पुरानी बैटरी (" + item.pendArr.join(", ") + ") अभी जमा होना बाकी है।\n" +
+          "कृपया जल्द से जल्द जमा करवा दें। धन्यवाद!"
+        );
+
+        var callBg = isCalled ? "#ea580c" : "#0284c7";
+        var callTxt = isCalled ? "✅ कॉल किया" : "📞 कॉल करें";
+        var waBg = isWaSent ? "#7c3aed" : "#16a34a";
+        var waTxt = isWaSent ? "✅ भेजा गया" : "💬 WhatsApp";
+
         var actionBtnsHtml = rawPh.length >= 6
-          ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;" onclick="event.stopPropagation();">' +
-              '<a href="tel:' + item.custPhone + '" onclick="event.stopPropagation();" style="background:#0284c7;color:#fff;text-decoration:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:900;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;">📞 कॉल करें</a>' +
-              '<a href="https://wa.me' + waNum + '?text=' + waMsg + '" target="_blank" onclick="event.stopPropagation();" style="background:#16a34a;color:#fff;text-decoration:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:900;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;">💬 WhatsApp</a>' +
+          ? '<div class="mls-old-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;">' +
+              '<a href="tel:' + rawPh + '" class="mls-old-call-btn" data-act="' + actId + '" style="background:' + callBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">' + callTxt + '</a>' +
+              '<a href="whatsapp://send?phone=' + waNum + '&text=' + waMsg + '" class="mls-old-wa-btn" data-act="' + actId + '" style="background:' + waBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">' + waTxt + '</a>' +
             '</div>'
           : '';
-        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:#0f172a;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;">' +
+
+        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:linear-gradient(145deg,#0f172a,#1e293b);border:1.5px solid #334155;border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);">' +
           '<div style="display:flex;align-items:flex-start;gap:12px;">' +
-            '<div style="width:58px;height:58px;min-width:58px;border-radius:12px;background:#1e293b;border:1.5px solid #38bdf8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#38bdf8;overflow:hidden;">' +
+            '<div style="width:60px;height:60px;min-width:60px;border-radius:12px;background:#1e293b;border:1.5px solid #38bdf8;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:22px;font-weight:900;color:#38bdf8;">' +
               '<span id="' + imgId + '_fb">' + initCh + '</span>' +
               '<img id="' + imgId + '" data-path="' + String(item.photo || "").replace(/"/g, "&quot;") + '" style="display:none;width:100%;height:100%;object-fit:cover;" />' +
             '</div>' +
             '<div style="flex:1;min-width:0;">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
                 '<div style="font-size:15px;font-weight:900;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.custId + ' - ' + item.custName + '</div>' +
-                '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;">बाकी: ' + item.pendCount + '</span>' +
+                '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap;">बाकी: ' + item.pendCount + '</span>' +
               '</div>' +
-              '<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">📅 ' + (item.date || "-") + ' &nbsp;|&nbsp; 📍 ' + (item.market || "-") + '</div>' +
-              '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">📞 ' + (item.custPhone || "नंबर नहीं") + (staffName ? ' &nbsp;|&nbsp; 🧑‍🔧 ' + staffName : '') + '</div>' +
+              '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:5px;">' +
+                '<span style="font-size:12px;color:#cbd5e1;">📅 ' + (item.date || "-") + ' &nbsp;|&nbsp; 📍 ' + (item.market || "-") + '</span>' +
+                daysBadgeHtml +
+              '</div>' +
+              '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">📞 ' + (item.custPhone || "नंबर नहीं") + (staffName ? ' &nbsp;|&nbsp; 👷 ' + staffName : '') + '</div>' +
               '<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:5px;">' +
-                item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:2px 9px;border-radius:999px;">🔋 ' + b + '</span>'; }).join("") +
+                item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:3px 9px;border-radius:7px;">🔋 ' + b + '</span>'; }).join("") +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -4480,15 +4529,43 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         '</div>';
       });
       body.innerHTML = cardsHtml;
+
+      body.querySelectorAll(".mls-old-call-btn").forEach(function(btn) {
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          var k = btn.getAttribute("data-act");
+          actLog[k] = actLog[k] || {};
+          actLog[k].call = true;
+          try { localStorage.setItem(todayKey, JSON.stringify(actLog)); } catch(err) {}
+          btn.style.background = "#ea580c";
+          btn.innerText = "✅ कॉल किया";
+        };
+      });
+
+      body.querySelectorAll(".mls-old-wa-btn").forEach(function(btn) {
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          var k = btn.getAttribute("data-act");
+          actLog[k] = actLog[k] || {};
+          actLog[k].wa = true;
+          try { localStorage.setItem(todayKey, JSON.stringify(actLog)); } catch(err) {}
+          btn.style.background = "#7c3aed";
+          btn.innerText = "✅ भेजा गया";
+        };
+      });
+
       body.querySelectorAll(".mls-old-pend-card").forEach(function(card) {
         card.onclick = function(e) {
-          if (e.target && (e.target.tagName === "A" || e.target.closest("a"))) return;
+          e.stopPropagation();
+          if (e.target && (e.target.tagName === "A" || e.target.closest("a") || e.target.closest(".mls-old-actions"))) return;
           var rIdx = Number(card.getAttribute("data-idx"));
           var entry = (STATE.marketHistoryList || [])[rIdx];
           closeOldOv();
+          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
         };
       });
+
       body.querySelectorAll("img[data-path]").forEach(function(im) {
         var p = im.getAttribute("data-path");
         if (!p) return;
