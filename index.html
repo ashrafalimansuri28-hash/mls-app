@@ -4071,10 +4071,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     return null;
   }
 
-  function findTopAdminPill() {
+   function findTopAdminPill() {
     const els = document.querySelectorAll('button, a, div, span');
     for (let el of els) {
-      if (el.children.length === 0 && ((el.textContent || '').includes('एडमिन') || (el.textContent || '').includes('Admin Users')) && !el.closest('#mlsAdminModal')) {
+      if (el.children.length === 0 && ((el.textContent || '').includes('एडमिन') || (el.textContent || '').includes('Admin Users')) && !el.closest('#mlsSideDrawer')) {
         return el.closest('button, a') || el;
       }
     }
@@ -4083,7 +4083,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   function syncTopAdminButton() {
     const sess = getSavedSession();
-    const em = String((sess && sess.email) || '').trim().toLowerCase();
+    const em = String((sess && sess.email) || getMlsLoggedEmail() || '').trim().toLowerCase();
     const isAdmin = (em === ADMIN_EMAIL);
     const pill = findTopAdminPill();
     if (!pill) return;
@@ -4094,29 +4094,32 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     pill.id = 'mlsTopAdminUsersBtn';
-    pill.style.cssText = 'display:inline-flex !important; align-items:center; justify-content:center; padding:9px 18px !important; font-size:13.5px !important; font-weight:800 !important; border-radius:999px !important; background:linear-gradient(135deg, #2563eb, #059669) !important; color:#ffffff !important; border:1.5px solid #6ee7b7 !important; box-shadow:0 4px 14px rgba(16, 185, 129, 0.4) !important; cursor:pointer; letter-spacing:0.3px;';
-    if (!pill.dataset.mlsBound) {
-      pill.textContent = '👑 Admin Users';
-      pill.onclick = function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        modal.style.display = 'flex';
-        loadUsers();
-      };
-      pill.dataset.mlsBound = '1';
-    }
+    pill.style.cursor = 'pointer';
+    pill.style.pointerEvents = 'auto';
+    pill.onclick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      modal.style.display = 'flex';
+      loadUsers();
+    };
   }
 
   async function callAdminApi(type, extra) {
     const url = (typeof API_URL !== 'undefined' && API_URL) ? API_URL : '';
     if (!url) throw new Error('API_URL नहीं मिला');
-    const bodyData = Object.assign({ type: type, adminEmail: ADMIN_EMAIL }, extra || {});
+    const bodyData = Object.assign({ type: type, adminEmail: ADMIN_EMAIL, userEmail: ADMIN_EMAIL }, extra || {});
     const res = await fetch(url, {
       method: 'POST',
       body: JSON.stringify(bodyData)
     });
-    return await res.json();
+    const txt = await res.text();
+    try {
+      return JSON.parse(txt);
+    } catch (e) {
+      throw new Error('सर्वर जवाब त्रुटि (कृपया Code.gs को New Version Deploy करें)');
+    }
   }
+
 
   function renderUsers(filterText) {
     const q = String(filterText || '').trim().toLowerCase();
