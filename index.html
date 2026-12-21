@@ -882,16 +882,24 @@
     document.getElementById('fabButtons').classList.add('hidden');
     document.getElementById('issueFormScreen').classList.remove('hidden');
   }
+  var _mlsCustLastTap = 0;
   function toggleMlsCustDropdown() {
+    var now = Date.now();
+    if (now - _mlsCustLastTap < 220) return;
+    _mlsCustLastTap = now;
     var dd = document.getElementById('mlsPhotoCustDropdown');
     if (!dd) return;
-    if (!dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    if (!dd.classList.contains('hidden')) {
+      dd.classList.add('hidden');
+      return;
+    }
     if (document.getElementById('mlsDayDropdown')) document.getElementById('mlsDayDropdown').classList.add('hidden');
     if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
     if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
     var inp = document.getElementById('custPickerInput');
     renderMlsPhotoCustDropdown(inp ? inp.value : "");
   }
+
 
 function renderMlsPhotoCustDropdown(query) {
   var dd = document.getElementById('mlsPhotoCustDropdown');
@@ -933,15 +941,21 @@ function renderMlsPhotoCustDropdown(query) {
   });
 }
 
-function pickMlsPhotoCustomer(custId) {
-  var cust = (STATE && STATE.customers ? STATE.customers : []).find(function(c){ return String(c.id).trim() === String(custId).trim(); });
-  if (!cust) return;
-  ISSUE_CUST = cust;
-  document.getElementById('custPickerInput').value = "";
-  var dd = document.getElementById('mlsPhotoCustDropdown');
-  if (dd) dd.classList.add('hidden');
-  onSelectCustomerForIssue();
-}
+  function pickMlsPhotoCustomer(custId) {
+    var cust = (STATE && STATE.customers ? STATE.customers : []).find(function(c){ return String(c.id).trim() === String(custId).trim(); });
+    if (!cust) return;
+    ISSUE_CUST = cust;
+    var oldBox = document.getElementById('selectedCustInfoBox');
+    if (oldBox) {
+      oldBox.innerHTML = "";
+      oldBox.classList.add('hidden');
+    }
+    document.getElementById('custPickerInput').value = "";
+    var dd = document.getElementById('mlsPhotoCustDropdown');
+    if (dd) dd.classList.add('hidden');
+    onSelectCustomerForIssue();
+  }
+
 
 function clearMlsSelectedCustForIssue() {
   ISSUE_CUST = null;
