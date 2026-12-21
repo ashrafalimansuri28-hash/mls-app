@@ -780,9 +780,6 @@ function onSelectCustomerForIssue() {
   }
 }
 
-  }
-}
-
 
     function saveQuickNewCustomer() {
       var name = document.getElementById('newCName').value.trim(), phone = document.getElementById('newCPhone').value.trim();
@@ -2138,11 +2135,11 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
   window.selectMatchedFaceCust = function(id, name, phone) {
     closeMlsFaceModal();
     if (typeof ISSUE_CUST !== "undefined") ISSUE_CUST = { id: id, name: name, phone: phone, status: "✅ ACTIVE" };
-    var inp = document.getElementById("custPickerInput");
-    if (typeof onSelectCustomerForIssue === "function") onSelectCustomerForIssue();
+  var inp = document.getElementById("custPickerInput");
+  if (inp) inp.value = id + " - " + name + (phone ? " (" + phone + ")" : "");
+  if (typeof onSelectCustomerForIssue === "function") onSelectCustomerForIssue();
+};
 
-    }
-  };
 
   window.submitNewFaceCustomer = function() {
     var name = document.getElementById("mlsNewName").value.trim();
