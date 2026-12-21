@@ -805,8 +805,11 @@
                     }, 180);
                   }
                 };
-                var isSameContinuousFrame = (window._mlsLastFrameCode === code);
+                            var nowFrameTs = Date.now();
+                var isSameContinuousFrame = (window._mlsLastFrameCode === code && (nowFrameTs - (window._mlsLastFrameTs || 0) < 900));
                 window._mlsLastFrameCode = code;
+                window._mlsLastFrameTs = nowFrameTs;
+
                 if (QR_MODE === "ISSUE") {
                   if (SELECTED_BATS.indexOf(code) !== -1) {
                     if (isSameContinuousFrame) return;
