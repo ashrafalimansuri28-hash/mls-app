@@ -552,17 +552,37 @@
     }
 
     function renderDailyList() {
-
-      var q = document.getElementById('dailySearch').value.toLowerCase().trim();
-      var list = STATE.dailyList || new Array();
-      var html = "";
-      for (var i = 0; i < list.length; i++) {
-        var it = list[i];
-        if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
-        html += buildCardHtml(it, i, "DAILY");
-      }
-      document.getElementById('dailyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>आज अभी तक कोई बैटरी इश्यू नहीं हुई है। नीचे + बटन दबाकर नई एंट्री करें।</div>";
+    var q = document.getElementById('dailySearch').value.toLowerCase().trim();
+    var list = STATE.dailyList || new Array();
+    var html = "";
+    var totIss = 0, totPend = 0, totRet = 0;
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var issCnt = Number(it.totalCount) || (it.issued ? String(it.issued).split(",").filter(Boolean).length : 0);
+      var pendCnt = Number(it.pendingCount) || 0;
+      var retCnt = Math.max(0, issCnt - pendCnt);
+      totIss += issCnt;
+      totPend += pendCnt;
+      totRet += retCnt;
+      if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
+      html += buildCardHtml(it, i, "DAILY");
     }
+    var elIss = document.getElementById('statIssued') || document.getElementById('totIssuedBox');
+    var elPend = document.getElementById('statPending') || document.getElementById('totPendingBox');
+    var elRet = document.getElementById('statReturned') || document.getElementById('totReturnedBox');
+    if (elIss) elIss.innerText = totIss;
+    if (elPend) elPend.innerText = totPend;
+    if (elRet) elRet.innerText = totRet;
+    document.querySelectorAll('.stat-val, .sum-num, div, span').forEach(function(el) {
+      if (el.children.length === 0 && el.parentElement) {
+        var pTxt = el.parentElement.innerText || "";
+        if (pTxt.indexOf("कुल इश्यू बैटरी") !== -1) el.innerText = totIss;
+        else if (pTxt.indexOf("कुल बाकी बैटरी") !== -1) el.innerText = totPend;
+        else if (pTxt.indexOf("कुल जमा बैटरी") !== -1) el.innerText = totRet;
+      }
+    });
+    document.getElementById('dailyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>आज अभी तक कोई बैटरी इश्यू नहीं हुई है।</div>";
+  }
 
     function renderHistoryList() {
       var q = document.getElementById('histSearch').value.toLowerCase().trim();
