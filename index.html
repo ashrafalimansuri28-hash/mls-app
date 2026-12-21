@@ -734,16 +734,29 @@ function renderMlsPhotoCustDropdown(query) {
 function pickMlsPhotoCustomer(custId) {
   var cust = (STATE && STATE.customers ? STATE.customers : []).find(function(c){ return String(c.id).trim() === String(custId).trim(); });
   if (!cust) return;
-  document.getElementById('custPickerInput').value = cust.id + " - " + cust.name + (cust.phone ? " (" + cust.phone + ")" : "");
+  ISSUE_CUST = cust;
+  document.getElementById('custPickerInput').value = "";
   var dd = document.getElementById('mlsPhotoCustDropdown');
   if (dd) dd.classList.add('hidden');
   onSelectCustomerForIssue();
 }
 
+function clearMlsSelectedCustForIssue() {
+  ISSUE_CUST = null;
+  var inp = document.getElementById('custPickerInput');
+  if (inp) { inp.value = ""; inp.focus(); }
+  var box = document.getElementById('selectedCustInfoBox');
+  if (box) { box.style.display = "none"; box.classList.add('hidden'); }
+  if (typeof renderMlsPhotoCustDropdown === "function") renderMlsPhotoCustDropdown('');
+}
+
 function onSelectCustomerForIssue() {
   var val = document.getElementById('custPickerInput').value.trim();
-  var cId = val.split("-")[0].trim().toUpperCase();
-  var cust = (STATE.customers || new Array()).find(function(c) { return String(c.id || "").trim().toUpperCase() === cId || String(c.name || "").trim().toLowerCase() === val.toLowerCase() || (c.id + " - " + c.name + " (" + c.phone + ")") === val; });
+  var cId = val ? val.split("-")[0].trim().toUpperCase() : (ISSUE_CUST ? String(ISSUE_CUST.id || "").trim().toUpperCase() : "");
+  var cust = (STATE.customers || new Array()).find(function(c) {
+    return String(c.id || "").trim().toUpperCase() === cId ||
+           (val && (String(c.name || "").trim().toLowerCase() === val.toLowerCase() || (c.id + " - " + c.name + " (" + c.phone + ")") === val));
+  }) || ISSUE_CUST;
   var box = document.getElementById('selectedCustInfoBox');
   if (!box) {
     box = document.createElement('div');
@@ -753,9 +766,11 @@ function onSelectCustomerForIssue() {
   }
   if (!cust) { ISSUE_CUST = null; box.style.display = "none"; box.classList.add('hidden'); return; }
   ISSUE_CUST = cust;
+  document.getElementById('custPickerInput').value = "";
   var dd = document.getElementById('mlsPhotoCustDropdown');
+  if (dd) dd.classList.add('hidden');
   var pend = [];
-  ((STATE.daily || []).concat(STATE.market || [])).forEach(function(r) {
+  ((STATE.dailyList || STATE.daily || []).concat(STATE.marketList || STATE.market || [])).forEach(function(r) {
     if (String(r.custId || "").trim().toUpperCase() === String(cust.id || "").trim().toUpperCase()) {
       var retArr = String(r.returned || "").split(",").map(function(x){ return x.trim().toUpperCase(); }).filter(Boolean);
       String(r.issued || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(b) {
@@ -763,9 +778,19 @@ function onSelectCustomerForIssue() {
       });
     }
   });
-  if (!window._mlsAutoResetForm) { window._mlsAutoResetForm = setInterval(function(){ var fs=document.getElementById('issueFormScreen'); if(fs&&fs.classList.contains('hidden')&&(ISSUE_CUST||document.getElementById('custPickerInput').value)){ ISSUE_CUST=null; document.getElementById('custPickerInput').value=''; var b=document.getElementById('selectedCustInfoBox'); if(b){b.style.display='none';b.classList.add('hidden');} var d=document.getElementById('mlsPhotoCustDropdown'); if(d)d.classList.add('hidden'); } }, 400); }
-
-  var pend = (STATE.txMap && STATE.txMap[cust.id] && STATE.txMap[cust.id].pending) ? STATE.txMap[cust.id].pending : new Array();
+  if (!window._mlsAutoResetForm) {
+    window._mlsAutoResetForm = setInterval(function(){
+      var fs = document.getElementById('issueFormScreen');
+      if (fs && fs.classList.contains('hidden') && (ISSUE_CUST || document.getElementById('custPickerInput').value)) {
+        ISSUE_CUST = null;
+        document.getElementById('custPickerInput').value = '';
+        var b = document.getElementById('selectedCustInfoBox');
+        if (b) { b.style.display = 'none'; b.classList.add('hidden'); }
+        var d = document.getElementById('mlsPhotoCustDropdown');
+        if (d) d.classList.add('hidden');
+      }
+    }, 400);
+  }
   box.classList.remove('hidden');
   box.style.cssText = "display:block !important;margin:8px 0 12px 0;padding:10px 12px;background:#0f172a;border:2px solid #38bdf8;border-radius:14px;";
   var initChar = (cust.name || "G").charAt(0).toUpperCase();
@@ -777,7 +802,8 @@ function onSelectCustomerForIssue() {
   var infoText = String(cust.status || "").indexOf("BLOCKED") !== -1
     ? "<span style='color:#f87171;font-weight:900;font-size:15px;'>🚫 यह ग्राहक BLOCKED है! बैटरी देना मना है!</span>"
     : "<div style='font-size:16px;font-weight:900;color:#38bdf8;'>" + cust.id + " - " + cust.name + "</div><div style='color:#e2e8f0;font-size:14px;font-weight:700;margin-top:3px;'>📞 " + (cust.phone || "नंबर नहीं") + "</div>" + (pend.length > 0 ? "<div style='color:#fbbf24;font-size:13px;font-weight:800;margin-top:4px;'>⚠️ बाकी: " + pend.join(", ") + "</div>" : "<div style='color:#4ade80;font-size:12px;font-weight:800;margin-top:4px;'>✅ कोई बैटरी बाकी नहीं</div>");
-  box.innerHTML = '<div style="display:flex;align-items:center;gap:12px;">' + photoBox + '<div style="flex:1;line-height:1.35;">' + infoText + '</div></div>';
+  var changeBtn = '<button type="button" onclick="clearMlsSelectedCustForIssue()" style="background:#ef4444;color:#fff;border:none;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;">✕ बदलें</button>';
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:10px;">' + photoBox + '<div style="flex:1;min-width:0;line-height:1.35;">' + infoText + '</div>' + changeBtn + '</div>';
   if (cust.photo) {
     window._mlsPhotoCache = window._mlsPhotoCache || {};
     var im = document.getElementById(bigImgId), fb = document.getElementById(bigImgId + "_fb");
