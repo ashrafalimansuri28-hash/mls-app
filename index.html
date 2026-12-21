@@ -814,19 +814,23 @@
                   window._mlsDoneReturnCodes[code] = nowTs;
                   if (navigator.vibrate) navigator.vibrate(150);
                   playScanBeep();
-                               var cLabel = foundRec.custName ? (foundRec.custName + " (" + foundRec.custId + ")") : foundRec.custId;
+                   var cLabel = foundRec.custName ? (foundRec.custName + " (" + foundRec.custId + ")") : foundRec.custId;
                   var custObj = (STATE && STATE.customers ? STATE.customers : []).find(function(c){ return String(c.id || "").trim() === String(foundRec.custId || "").trim(); });
                   var rawPhoto = (custObj && custObj.photo) ? custObj.photo : (foundRec.photo || "");
                   var initChar = (foundRec.custName || "G").charAt(0).toUpperCase();
-                  var photoHtml = '<div style="width:74px;height:74px;min-width:74px;border-radius:14px;background:#1e293b;border:2px solid #22c55e;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#4ade80;overflow:hidden;">' + initChar + '</div>';
-                  if (rawPhoto) {
-                    var directImg = (typeof fixDrivePhotoLink === "function") ? fixDrivePhotoLink(rawPhoto) : rawPhoto;
-                    photoHtml = '<img id="mlsScanCustPhoto" src="' + directImg + '" onclick="if(typeof openMlsFullScreenFacePhoto===\'function\'){openMlsFullScreenFacePhoto(this.src,\'' + String(foundRec.custName || foundRec.custId).replace(/'/g, "") + '\');}" style="width:74px;height:74px;min-width:74px;border-radius:14px;object-fit:cover;border:2px solid #22c55e;cursor:pointer;background:#0f172a;" />';
-                  }
+                  var uid = "mlsScanImg_" + Date.now();
+                  var photoHtml = '<div style="position:relative;width:74px;height:74px;min-width:74px;border-radius:14px;background:#1e293b;border:2px solid #22c55e;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#4ade80;overflow:hidden;">' +
+                    '<span id="' + uid + '_fb">' + initChar + '</span>' +
+                    '<img id="' + uid + '" style="display:none;width:100%;height:100%;object-fit:cover;cursor:pointer;" onclick="if(typeof openMlsFullScreenFacePhoto===\'function\'){openMlsFullScreenFacePhoto(this.src,\'' + String(foundRec.custName || foundRec.custId).replace(/'/g, "") + '\');}" />' +
+                  '</div>';
                   document.getElementById('scanFlashMsg').innerHTML = '<div style="display:flex;align-items:center;gap:12px;text-align:left;">' + photoHtml + '<div style="flex:1;line-height:1.35;"><div style="font-size:15px;font-weight:900;color:#4ade80;">✅ बैटरी ' + code + ' जमा हो गई!</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">👤 ' + cLabel + '</div><div style="font-size:12px;color:#cbd5e1;margin-top:3px;">अगली बैटरी सामने लाएं...</div></div></div>';
-                  if (rawPhoto && rawPhoto.indexOf("http") !== 0) {
-                    fetch(API_URL + "?action=photo&path=" + encodeURIComponent(rawPhoto)).then(function(r){ return r.json(); }).then(function(d){ var im = document.getElementById("mlsScanCustPhoto"); if (im && d && d.url) im.src = d.url; }).catch(function(){});
+                  if (rawPhoto) {
+                    fetch(API_URL + "?action=photo&path=" + encodeURIComponent(rawPhoto)).then(function(r){ return r.json(); }).then(function(d){
+                      var im = document.getElementById(uid), fb = document.getElementById(uid + "_fb");
+                      if (im && d && d.url) { im.src = d.url; im.style.display = "block"; if (fb) fb.style.display = "none"; }
+                    }).catch(function(){});
                   }
+
 
                   postApiData({ type: "RETURN_BATTERY", sheetName: foundRec.sheet, rowIdx: foundRec.rowIdx, batteryCode: code }, function(res) {
                     delete window._mlsReturningCodes[code];
