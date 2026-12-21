@@ -4628,22 +4628,33 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-    // केवल एडमिन ईमेल को ही Admin Users विकल्प दिखाएं
+   // केवल एडमिन ईमेल को ही Admin Users विकल्प दिखाएं
   function enforceMlsAdminOnlyMenu() {
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
     if (!menuAdm) return;
-    var em = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
-    if (!em) {
-      try {
-        var lic = JSON.parse(localStorage.getItem('mls_license_v1') || '{}');
-        em = String(lic.email || '').trim().toLowerCase();
-      } catch (e) {}
+    var isSuperAdmin = !!(window.STATE && STATE.profile && STATE.profile.isSuperAdmin);
+    if (!isSuperAdmin) {
+      var foundEmail = '';
+      if (typeof getMlsLoggedEmail === 'function') foundEmail = String(getMlsLoggedEmail() || '');
+      if (!foundEmail && window.STATE && STATE.profile && STATE.profile.loggedEmail) {
+        foundEmail = String(STATE.profile.loggedEmail || '');
+      }
+      if (!foundEmail) {
+        ['mls_license_v1', 'mls_lic_session', 'mls_session', 'mls_user'].forEach(function(k) {
+          try {
+            var raw = localStorage.getItem(k) || '';
+            if (raw.toLowerCase().indexOf('ashrafalimansuri28@gmail.com') !== -1) {
+              foundEmail = 'ashrafalimansuri28@gmail.com';
+            }
+          } catch (e) {}
+        });
+      }
+      isSuperAdmin = (foundEmail.trim().toLowerCase() === 'ashrafalimansuri28@gmail.com');
     }
-    var isSuperAdmin = (em === 'ashrafalimansuri28@gmail.com');
     menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
   }
   enforceMlsAdminOnlyMenu();
-  setTimeout(enforceMlsAdminOnlyMenu, 1200);
+  setInterval(enforceMlsAdminOnlyMenu, 1500);
 
 
     // सर्च बॉक्स (#dailySearch) सबसे ऊपर और तीनों टोटल डब्बे ठीक उसके नीचे रखें
