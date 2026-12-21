@@ -64,7 +64,8 @@
       if (isOpen("mlsPrettyDupAlert")) { document.getElementById("mlsPrettyDupAlert").classList.add("hidden"); return true; }
       if (isOpen("mlsBigAlert")) { document.getElementById("mlsBigAlert").style.display = "none"; return true; }
       if (isOpen("profileQrModal")) { document.getElementById("profileQrModal").classList.add("hidden"); return true; }
-    var bigPic = document.getElementById("mlsScanBigPhotoOv"); if (bigPic) { bigPic.remove(); return true; }
+      var bigPic = document.getElementById("mlsScanBigPhotoOv"); if (bigPic) { bigPic.remove(); return true; }
+    var oldPendOv = document.getElementById("mlsOldPendingOverlay"); if (oldPendOv) { oldPendOv.remove(); return true; }
 
       if (isOpen("mlsFaceModal")) {
         if (typeof closeMlsFaceModal === "function") closeMlsFaceModal();
@@ -4376,44 +4377,68 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (oldOv) oldOv.remove();
     var list = getOldMarketPendingList();
     var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
+    try { history.pushState({ mlsOldPend: 1 }, ""); } catch (e) {}
+
+    var markets = Array.from(new Set(list.map(function(x){ return String(x.market || "").trim(); }).filter(Boolean)));
+    var filterChipsHtml = '<button type="button" class="mls-old-chip active" data-mkt="" style="background:#f59e0b;color:#000;border:none;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer;">सभी (' + list.length + ')</button>' +
+      markets.map(function(m){
+        var cnt = list.filter(function(x){ return String(x.market || "").trim() === m; }).length;
+        return '<button type="button" class="mls-old-chip" data-mkt="' + m.replace(/"/g, "&quot;") + '" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;">📍 ' + m + ' (' + cnt + ')</button>';
+      }).join("");
 
     var ov = document.createElement("div");
     ov.id = "mlsOldPendingOverlay";
-    ov.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:999990;background:#090d16;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;";
+    ov.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483646;background:#090d16;color:#f8fafc;display:flex;flex-direction:column;overflow:hidden;";
 
-    var headerHtml = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#0f172a;border-bottom:1.5px solid #1e293b;">' +
-      '<div style="display:flex;align-items:center;gap:10px;">' +
-        '<button type="button" id="mlsOldPendBackBtn" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:10px;padding:7px 12px;font-weight:900;font-size:14px;cursor:pointer;">← वापस</button>' +
-        '<div><div style="font-size:16px;font-weight:900;color:#fbbf24;">⚠️ पुरानी बाकी बैटरी</div><div style="font-size:11px;color:#94a3b8;">Market History • ' + list.length + ' ग्राहक • ' + totalBats + ' बैटरी बाकी</div></div>' +
+    var headerHtml = '<div style="padding:12px 14px 8px 14px;background:#0f172a;border-bottom:1.5px solid #1e293b;">' +
+      '<div style="font-size:17px;font-weight:900;color:#fbbf24;">⚠️ पुरानी बाकी बैटरी (Old Pending)</div>' +
+      '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">किसी भी ग्राहक पर टैप करें उसकी प्रोफ़ाइल और रिटर्न खोलने के लिए</div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px 6px 12px;background:#090d16;">' +
+      '<div style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid #f59e0b;border-radius:12px;padding:9px 10px;text-align:center;">' +
+        '<div style="font-size:12px;color:#fbbf24;font-weight:800;">बाकी ग्राहक</div>' +
+        '<div id="mlsOldPendCustCount" style="font-size:24px;font-weight:900;color:#fff;margin-top:2px;">' + list.length + '</div>' +
       '</div>' +
-      '<span style="background:#ef4444;color:#fff;font-weight:900;font-size:13px;padding:4px 10px;border-radius:999px;">🪫 ' + totalBats + '</span>' +
+      '<div style="background:linear-gradient(135deg,#1e293b,#0f172a);border:1.5px solid #ef4444;border-radius:12px;padding:9px 10px;text-align:center;">' +
+        '<div style="font-size:12px;color:#f87171;font-weight:800;">कुल पुरानी बाकी बैटरी</div>' +
+        '<div id="mlsOldPendBatCount" style="font-size:24px;font-weight:900;color:#fff;margin-top:2px;">' + totalBats + '</div>' +
+      '</div>' +
     '</div>' +
-    '<div style="padding:8px 12px;background:#0b1120;border-bottom:1px solid #1e293b;">' +
-      '<input type="text" id="mlsOldPendSearch" placeholder="🔍 नाम, GR ID, बाज़ार या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#1e293b;color:#fff;border:1.5px solid #334155;font-size:14px;font-weight:700;outline:none;" />' +
+    '<div style="padding:6px 12px;background:#090d16;">' +
+      '<input type="text" id="mlsOldPendSearch" placeholder="🔍 नाम, ID, मोबाइल, मार्केट, स्टाफ या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;background:#1e293b;color:#fff;border:1.5px solid #334155;font-size:14px;font-weight:700;outline:none;" />' +
     '</div>' +
-    '<div id="mlsOldPendListBody" style="flex:1;overflow-y:auto;padding:10px 10px 40px 10px;display:flex;flex-direction:column;gap:10px;"></div>';
+    '<div id="mlsOldPendChipsRow" style="display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px 12px;background:#090d16;border-bottom:1px solid #1e293b;">' + filterChipsHtml + '</div>' +
+    '<div id="mlsOldPendListBody" style="flex:1;overflow-y:auto;padding:10px 10px 45px 10px;display:flex;flex-direction:column;gap:10px;"></div>';
 
     ov.innerHTML = headerHtml;
     document.body.appendChild(ov);
 
+    var activeMkt = "";
     var closeOldOv = function() {
       var el = document.getElementById("mlsOldPendingOverlay");
       if (el) el.remove();
     };
-    document.getElementById("mlsOldPendBackBtn").onclick = closeOldOv;
 
     function renderCards(qStr) {
       var q = String(qStr || "").trim().toLowerCase();
       var body = document.getElementById("mlsOldPendListBody");
       if (!body) return;
       var filtered = list.filter(function(item) {
+        if (activeMkt && String(item.market || "").trim() !== activeMkt) return false;
         if (!q) return true;
+        var stf = String((item.raw && item.raw.staff) || "").toLowerCase();
         return String(item.custId).toLowerCase().indexOf(q) !== -1 ||
                String(item.custName).toLowerCase().indexOf(q) !== -1 ||
                String(item.custPhone).toLowerCase().indexOf(q) !== -1 ||
                String(item.market).toLowerCase().indexOf(q) !== -1 ||
+               stf.indexOf(q) !== -1 ||
                item.pendArr.join(",").toLowerCase().indexOf(q) !== -1;
       });
+      var cEl = document.getElementById("mlsOldPendCustCount");
+      var bEl = document.getElementById("mlsOldPendBatCount");
+      if (cEl) cEl.innerText = filtered.length;
+      if (bEl) bEl.innerText = filtered.reduce(function(s, x){ return s + x.pendCount; }, 0);
+
       if (filtered.length === 0) {
         body.innerHTML = '<div style="text-align:center;padding:40px 15px;color:#94a3b8;font-weight:800;">✅ कोई पुरानी बाकी बैटरी नहीं मिली!</div>';
         return;
@@ -4423,27 +4448,41 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       filtered.forEach(function(item, idx) {
         var initCh = (item.custName || "G").charAt(0).toUpperCase();
         var imgId = "mlsOldPendImg_" + idx;
-        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:#0f172a;border:1.5px solid #334155;border-left:4px solid #ef4444;border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:11px;cursor:pointer;">' +
-          '<div style="width:56px;height:56px;min-width:56px;border-radius:12px;background:#1e293b;border:1.5px solid #f59e0b;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fbbf24;overflow:hidden;">' +
-            '<span id="' + imgId + '_fb">' + initCh + '</span>' +
-            '<img id="' + imgId + '" data-path="' + String(item.photo || "").replace(/"/g, "&quot;") + '" style="display:none;width:100%;height:100%;object-fit:cover;" />' +
-          '</div>' +
-          '<div style="flex:1;min-width:0;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
-              '<div style="font-size:15px;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.custName + ' <span style="color:#38bdf8;font-size:12px;">(' + item.custId + ')</span></div>' +
-              '<span style="background:#ef4444;color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap;">🪫 ' + item.pendCount + '</span>' +
+        var staffName = (item.raw && item.raw.staff) ? item.raw.staff : "";
+        var rawPh = String(item.custPhone || "").replace(/\D/g, "");
+        var waNum = rawPh.length === 10 ? ("91" + rawPh) : rawPh;
+        var waMsg = encodeURIComponent("नमस्ते " + item.custName + " (" + item.custId + "),\nMusharraf Lighting Solution की आपकी पुरानी बैटरी (" + item.pendArr.join(", ") + ") दिनांक " + (item.date || "") + " से जमा होना बाकी है। कृपया जल्द जमा करें। धन्यवाद!");
+        var actionBtnsHtml = rawPh.length >= 6
+          ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;" onclick="event.stopPropagation();">' +
+              '<a href="tel:' + item.custPhone + '" onclick="event.stopPropagation();" style="background:#0284c7;color:#fff;text-decoration:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:900;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;">📞 कॉल करें</a>' +
+              '<a href="https://wa.me' + waNum + '?text=' + waMsg + '" target="_blank" onclick="event.stopPropagation();" style="background:#16a34a;color:#fff;text-decoration:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:900;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;">💬 WhatsApp</a>' +
+            '</div>'
+          : '';
+        cardsHtml += '<div class="mls-old-pend-card" data-idx="' + item.idx + '" style="background:#0f172a;border:1.5px solid #334155;border-radius:14px;padding:12px;cursor:pointer;">' +
+          '<div style="display:flex;align-items:flex-start;gap:12px;">' +
+            '<div style="width:58px;height:58px;min-width:58px;border-radius:12px;background:#1e293b;border:1.5px solid #38bdf8;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#38bdf8;overflow:hidden;">' +
+              '<span id="' + imgId + '_fb">' + initCh + '</span>' +
+              '<img id="' + imgId + '" data-path="' + String(item.photo || "").replace(/"/g, "&quot;") + '" style="display:none;width:100%;height:100%;object-fit:cover;" />' +
             '</div>' +
-            '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">📍 ' + (item.market || "-") + ' • 📅 ' + (item.date || "-") + '</div>' +
-            '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px;">' +
-              item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-weight:800;font-size:12px;padding:2px 8px;border-radius:999px;">🔋 ' + b + '</span>'; }).join("") +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<div style="font-size:15px;font-weight:900;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + item.custId + ' - ' + item.custName + '</div>' +
+                '<span style="background:rgba(239,68,68,0.2);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap;">बाकी: ' + item.pendCount + '</span>' +
+              '</div>' +
+              '<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">📅 ' + (item.date || "-") + ' &nbsp;|&nbsp; 📍 ' + (item.market || "-") + '</div>' +
+              '<div style="font-size:12px;color:#94a3b8;margin-top:3px;">📞 ' + (item.custPhone || "नंबर नहीं") + (staffName ? ' &nbsp;|&nbsp; 🧑‍🔧 ' + staffName : '') + '</div>' +
+              '<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:5px;">' +
+                item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:2px 9px;border-radius:999px;">🔋 ' + b + '</span>'; }).join("") +
+              '</div>' +
             '</div>' +
           '</div>' +
-          (item.custPhone ? '<a href="tel:' + item.custPhone + '" onclick="event.stopPropagation();" style="width:40px;height:40px;min-width:40px;border-radius:999px;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px;">📞</a>' : '') +
+          actionBtnsHtml +
         '</div>';
       });
       body.innerHTML = cardsHtml;
       body.querySelectorAll(".mls-old-pend-card").forEach(function(card) {
-        card.onclick = function() {
+        card.onclick = function(e) {
+          if (e.target && (e.target.tagName === "A" || e.target.closest("a"))) return;
           var rIdx = Number(card.getAttribute("data-idx"));
           var entry = (STATE.marketHistoryList || [])[rIdx];
           closeOldOv();
@@ -4462,45 +4501,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     renderCards("");
-    document.getElementById("mlsOldPendSearch").oninput = function() { renderCards(this.value); };
-  };
 
-  setInterval(function() {
-    var oldOv = document.getElementById("mlsOldPendingOverlay");
-    if (oldOv && window._mlsBackHooked !== true) {
-      window._mlsBackHooked = true;
-      window.addEventListener("popstate", function() {
-        var el = document.getElementById("mlsOldPendingOverlay");
-        if (el) el.remove();
-      }, true);
-    }
-    var list = getOldMarketPendingList();
-    var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
-    if (!document.getElementById("mlsMenuOldPendingBtn")) {
-      var refItem = Array.from(document.querySelectorAll("button, div, a")).find(function(el) {
-        if (el.children.length > 3 || el.offsetParent === null) return false;
-        var t = (el.innerText || "").trim();
-        return t.indexOf("Block / Unblock") !== -1 || t.indexOf("Admin Users") !== -1 || t.indexOf("Missed Calls") !== -1;
-      });
-      if (refItem && refItem.parentNode) {
-        var btn = document.createElement("button");
-        btn.id = "mlsMenuOldPendingBtn";
-        btn.type = "button";
-        btn.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:6px 0;background:rgba(245,158,11,0.15);border:1.5px solid #f59e0b;border-radius:12px;color:#fbbf24;font-weight:900;font-size:14px;text-align:left;cursor:pointer;";
-        btn.innerHTML = '<span>⚠️ पुरानी बाकी बैटरी</span><span id="mlsOldPendMenuBadge" style="background:#ef4444;color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;">' + totalBats + '</span>';
-        btn.onclick = function(e) {
-          e.stopPropagation();
-          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
-          window.openMlsOldPendingScreen();
-        };
-        refItem.parentNode.insertBefore(btn, refItem);
-      }
-    }
-    var badge = document.getElementById("mlsOldPendMenuBadge");
-    if (badge) badge.innerText = totalBats;
-
-  }, 600);
-})();
 </script>
 
 </body>
