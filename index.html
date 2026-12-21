@@ -1507,7 +1507,8 @@ function playScanBeep() {
           if (chips) chips.parentNode.insertBefore(custGrid, chips);
         }
 
-        var cPend = document.querySelectorAll("#detReturnChips .chip").length;
+          var cPend = Math.max(0, cIss - cRet);
+
         var cRet = 0, cIss = 0;
      var detEl = rowsBox.parentNode || document.body;
         var detTxt = detEl ? (detEl.innerText || "") : "";
