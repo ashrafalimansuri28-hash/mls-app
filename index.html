@@ -770,7 +770,8 @@ function onSelectCustomerForIssue() {
   var dd = document.getElementById('mlsPhotoCustDropdown');
   if (dd) dd.classList.add('hidden');
   var pend = [];
-  ((STATE.dailyList || STATE.daily || []).concat(STATE.marketList || STATE.market || [])).forEach(function(r) {
+  ((STATE.dailyList || []).concat(STATE.marketHistoryList || [])).forEach(function(r) {
+
     if (String(r.custId || "").trim().toUpperCase() === String(cust.id || "").trim().toUpperCase()) {
       var retArr = String(r.returned || "").split(",").map(function(x){ return x.trim().toUpperCase(); }).filter(Boolean);
       String(r.issued || "").split(",").map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(b) {
