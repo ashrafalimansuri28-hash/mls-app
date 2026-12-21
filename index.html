@@ -348,7 +348,8 @@
           <div class="card" style="width:100%;max-width:100%;margin:0;padding:12px 10px;box-sizing:border-box;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #334155;padding-bottom:8px;margin-bottom:10px;">
         <h3 style="margin:0;color:#38bdf8;font-size:17px;">➕ नई बैटरी इश्यू फॉर्म</h3>
-        <button type="button" onclick="var q=document.getElementById('quickNewCust');q.classList.toggle('hidden');" style="background:#1e293b;color:#38bdf8;border:1.5px solid #38bdf8;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;">🧑➕ नया ग्राहक</button>
+          <button type="button" onclick="var fb=document.querySelector('#mlsFaceBtnRow button');if(fb){fb.click();}else{document.getElementById('quickNewCust').classList.toggle('hidden');}" style="background:#1e293b;color:#38bdf8;border:1.5px solid #38bdf8;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;">🧑📷 नया ग्राहक / फेस</button>
+
       </div>
 
       <label class="fld-lbl">1. ग्राहक चुनें (नाम, नंबर या ID लिखें) *</label>
@@ -996,7 +997,7 @@ function playScanBeep() {
 
 <!-- === ADD-ON 2 (FIXED): सिर्फ़ बैटरी चिप्स को 2-कॉलम करना === -->
 <style>
-html, body, #detailScreen, #detailScreen > div, .app-wrap, .container, .card { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 4px !important; padding-right: 4px !important; box-sizing: border-box !important; }
+html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, .app-wrap, .wrap, .container, .card { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 2px !important; padding-right: 2px !important; box-sizing: border-box !important; }
 
 
 
@@ -2130,11 +2131,8 @@ html, body, #detailScreen, #detailScreen > div, .app-wrap, .container, .card { w
     closeMlsFaceModal();
     if (typeof ISSUE_CUST !== "undefined") ISSUE_CUST = { id: id, name: name, phone: phone, status: "✅ ACTIVE" };
     var inp = document.getElementById("custPickerInput");
-    if (inp) inp.value = id + " - " + name;
-    var info = document.getElementById("selectedCustInfoBox");
-    if (info) {
-      info.classList.remove("hidden");
-      info.innerHTML = "✅ चयनित ग्राहक: <b>" + id + " - " + name + "</b> (📞 " + (phone || "-") + ")";
+    if (typeof onSelectCustomerForIssue === "function") onSelectCustomerForIssue();
+
     }
   };
 
@@ -2219,11 +2217,12 @@ setInterval(function() {
 
   // 2. दो AI बटनों की जगह सिर्फ़ एक ही स्मार्ट ऑल-इन-वन बटन रखें
   var row = document.getElementById("mlsFaceBtnRow");
-  if (row && row.children.length > 1) {
-    row.children.at(1).style.display = "none";
-    row.children.at(0).innerText = "🧑‍💻 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
-    row.children.at(0).style.width = "100%";
+  if (row) {
+    row.style.display = "none";
+    if (row.children && row.children.length > 1) row.children[1].style.display = "none";
+    if (row.children && row.children.length > 0) row.children[0].innerText = "🧑📷 चेहरा स्कैन करें / नया ग्राहक जोड़ें";
   }
+
 }, 400);
 </script>
 <!-- === ADD-ON 13 (PERFECT): ब्रांड हेडर + Auto Day (fDaySelect) + दिन के अनुसार बाज़ार फ़िल्टर === -->
