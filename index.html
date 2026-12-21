@@ -4467,9 +4467,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var actLog = {};
       try { actLog = JSON.parse(localStorage.getItem(todayKey) || "{}"); } catch(err) { actLog = {}; }
 
-      function calcPendingDays(dStr) {
+           function calcPendingDays(dStr) {
         if (!dStr) return null;
-        var parts = String(dStr).trim().split(/[\/\-]/);
+        var cleanDate = String(dStr).trim().split(/[\sT]/)[0];
+        var parts = cleanDate.split(/[\/\-]/);
         if (parts.length < 3) return null;
         var dt = (parts[0].length === 4)
           ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
@@ -4482,8 +4483,53 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         return diff >= 0 ? diff : 0;
       }
 
+      var groupedMap = {};
+      var groupedList = [];
+      filtered.forEach(function(item) {
+        var key = String(item.custId || item.custName || item.idx).trim().toUpperCase();
+        var dVal = calcPendingDays(item.date);
+        var batObjs = item.pendArr.map(function(b) {
+          return { code: b, days: dVal, date: item.date || "" };
+        });
+        if (!groupedMap[key]) {
+          groupedMap[key] = {
+            raw: item.raw,
+            idx: item.idx,
+            custId: item.custId,
+            custName: item.custName,
+            custPhone: item.custPhone,
+            photo: item.photo,
+            market: item.market,
+            date: item.date,
+            pendArr: item.pendArr.slice(),
+            batObjs: batObjs,
+            pendCount: item.pendCount,
+            maxDays: dVal
+          };
+          groupedList.push(groupedMap[key]);
+        } else {
+          var g = groupedMap[key];
+          g.pendArr = g.pendArr.concat(item.pendArr);
+          g.batObjs = g.batObjs.concat(batObjs);
+          g.pendCount += item.pendCount;
+          if (dVal !== null && (g.maxDays === null || dVal > g.maxDays)) {
+            g.maxDays = dVal;
+            g.date = item.date;
+            g.idx = item.idx;
+          }
+        }
+      });
+
+      groupedList.sort(function(a, b) {
+        var da = (a.maxDays === null) ? -1 : a.maxDays;
+        var db = (b.maxDays === null) ? -1 : b.maxDays;
+        return db - da;
+      });
+
+      if (cEl) cEl.innerText = groupedList.length;
+
       var cardsHtml = "";
-      filtered.forEach(function(item, idx) {
+      groupedList.forEach(function(item, idx) {
         var initCh = (item.custName || "G").charAt(0).toUpperCase();
         var imgId = "mlsOldPendImg_" + idx;
         var staffName = (item.raw && item.raw.staff) ? item.raw.staff : "";
@@ -4492,7 +4538,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         if (rawPh.length === 10) {
           waNum = (/^(98|97|96)/.test(rawPh) ? "977" : "91") + rawPh;
         }
-        var daysOld = calcPendingDays(item.date);
+        var daysOld = item.maxDays;
         var daysText = (daysOld === null) ? "" : (daysOld === 0 ? "आज का" : (daysOld + " दिन से बाकी"));
         var daysStyle = (daysOld !== null && daysOld >= 7)
           ? "background:rgba(239,68,68,0.28);border:1px solid #ef4444;color:#fecaca;"
@@ -4516,7 +4562,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         var waBg = isWaSent ? "#7c3aed" : "#16a34a";
         var waTxt = isWaSent ? "✅ भेजा गया" : "💬 WhatsApp";
 
-             var actionBtnsHtml = rawPh.length >= 6
+        var actionBtnsHtml = rawPh.length >= 6
           ? '<div class="mls-old-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px;-webkit-tap-highlight-color:transparent;">' +
               '<a href="tel:' + rawPh + '" class="mls-old-call-btn" data-act="' + actId + '" style="background:' + callBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);-webkit-tap-highlight-color:transparent;">' + callTxt + '</a>' +
               '<a href="whatsapp://send?phone=' + waNum + '&text=' + waMsg + '" class="mls-old-wa-btn" data-act="' + actId + '" style="background:' + waBg + ';color:#fff;text-decoration:none;text-align:center;padding:10px 8px;border-radius:10px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 6px rgba(0,0,0,0.25);-webkit-tap-highlight-color:transparent;">' + waTxt + '</a>' +
@@ -4540,10 +4586,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
               '</div>' +
               '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">📞 ' + (item.custPhone || "नंबर नहीं") + (staffName ? ' &nbsp;|&nbsp; 👷 ' + staffName : '') + '</div>' +
               '<div style="margin-top:7px;display:flex;flex-wrap:wrap;gap:5px;">' +
-                item.pendArr.map(function(b){ return '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:3px 9px;border-radius:7px;">🔋 ' + b + '</span>'; }).join("") +
+                item.batObjs.map(function(bo){
+                  var dTag = (bo.days !== null) ? ' (' + (bo.days === 0 ? 'आज' : bo.days + ' दिन') + ')' : '';
+                  return '<span style="background:rgba(239,68,68,0.22);border:1px solid #ef4444;color:#fca5a5;font-weight:900;font-size:12px;padding:3px 9px;border-radius:7px;">🔋 ' + bo.code + dTag + '</span>';
+                }).join("") +
               '</div>' +
             '</div>' +
           '</div>' +
+          actionBtnsHtml +
+        '</div>';
+
           actionBtnsHtml +
         '</div>';
       });
