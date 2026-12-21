@@ -4089,6 +4089,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         return;
       }
       startY = e.touches[0].clientY;
+            if (startY > 120) { tracking = false; return; }
+
       startX = e.touches[0].clientX;
       tracking = true;
     } else {
@@ -4474,7 +4476,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
     var list = getOldMarketPendingList();
     var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
-    var drawer = document.querySelector("#mlsSideDrawer, .mls-drawer, [id*='Drawer'], [id*='drawer']");
+       var drawer = document.querySelector("#mlsSideDrawer, .mls-drawer, [id*='Drawer'], [id*='drawer'], [id*='Menu'], [id*='menu']") || (Array.from(document.querySelectorAll("div")).find(function(d){ var t = d.innerText || ""; return d.offsetWidth > 180 && d.offsetWidth < 340 && d.offsetHeight > 300 && (t.indexOf("Block") !== -1 || t.indexOf("ब्लॉक") !== -1 || t.indexOf("Logout") !== -1 || t.indexOf("लॉगआउट") !== -1); }));
+
     if (drawer && !document.getElementById("mlsMenuOldPendingBtn")) {
       var btn = document.createElement("button");
       btn.id = "mlsMenuOldPendingBtn";
