@@ -4148,92 +4148,35 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
               <div style="font-weight:800;font-size:15px;color:#fff;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</div>
               <div style="font-size:12px;color:#93c5fd;margin-top:2px;">📞 ${u.mobile || '-'} • ✉️ ${u.email || '-'}</div>
               <div style="font-size:12.5px;color:#fde68a;margin-top:4px;">⏳ समाप्ति: <b>${prettyExp}</b></div>
-           window.mlsAdmSaveRange = async function(row, userName) {
-    const inp = document.getElementById('mlsRangeInp_' + row);
-    const rngVal = inp ? inp.value.trim().toUpperCase() : '';
-    const ok = await askCleanConfirm(userName, rngVal ? `बैटरी रेंज "${rngVal}" सेट` : 'बैटरी रेंज खाली');
-    if (!ok) return;
-    listEl.innerHTML = '<div style="text-align:center;color:#38bdf8;padding:24px;">⏳ बैटरी रेंज सेव हो रही है...</div>';
-    try {
-      await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_BATTERY_RANGE', range: rngVal });
-    } catch (e) {}
-    await loadUsers();
-  };
-
-  window.mlsAdmViewUserData = function(uEmail, uName) {
-    if (!uEmail) return;
-    sessionStorage.setItem('mls_admin_view_email', uEmail.trim().toLowerCase());
-    sessionStorage.setItem('mls_admin_view_name', uName || uEmail);
-    modal.style.display = 'none';
-    if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
-    syncAdminViewBanner();
-  };
-
-  window.mlsAdmExitViewData = function() {
-    sessionStorage.removeItem('mls_admin_view_email');
-    sessionStorage.removeItem('mls_admin_view_name');
-    if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
-    syncAdminViewBanner();
-  };
-
-  function syncAdminViewBanner() {
-    var vEm = sessionStorage.getItem('mls_admin_view_email');
-    var vNm = sessionStorage.getItem('mls_admin_view_name') || vEm;
-    var bar = document.getElementById('mlsAdminViewBanner');
-    if (vEm) {
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'mlsAdminViewBanner';
-        bar.style.cssText = 'position:fixed;bottom:68px;left:10px;right:10px;z-index:99990;background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;padding:10px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;';
-        document.body.appendChild(bar);
-      }
-      bar.innerHTML = '<span>👁️ देख रहे हैं: <b>' + vNm + '</b></span><button type="button" onclick="window.mlsAdmExitViewData()" style="background:#0f172a;color:#fde68a;border:1px solid #fde68a;padding:6px 10px;border-radius:8px;font-weight:900;font-size:12px;cursor:pointer;">↩️ मेरे डेटा पर लौटें</button>';
-      bar.style.display = 'flex';
-    } else if (bar) {
-      bar.style.display = 'none';
-    }
-  }
-
-  // बाहर की रेंज वाली बैटरी स्कैन या टाइप करने पर तुरंत रोक
-  (function() {
-    var origAddBat = window.addBatteryToIssueList;
-    var checkBatAllowed = function(code) {
-      var c = String(code || '').trim().toUpperCase();
-      if (!c) return false;
-      var rng = (typeof STATE !== 'undefined' && STATE && STATE.batteryRange) ? String(STATE.batteryRange).toUpperCase() : 'ALL';
-      if (rng === 'ALL' || rng === '*') return true;
-      if (rng === 'NONE') {
-        alert('⛔ आपके खाते में अभी कोई भी बैटरी रेंज अलॉट नहीं है। कृपया एडमिन से संपर्क करें!');
-        return false;
-      }
-      var found = (STATE.batteries || []).some(function(b) { return String(b.id || '').toUpperCase() === c; });
-      if (!found) {
-        alert('⛔ बैटरी (' + c + ') आपके खाते की अलॉट रेंज (' + rng + ') में नहीं है!');
-        return false;
-      }
-      return true;
-    };
-    if (typeof origAddBat === 'function') {
-      window.addBatteryToIssueList = function(code) {
-        if (!checkBatAllowed(code)) return;
-        return origAddBat.apply(this, arguments);
-      };
-    }
-    var origPickBat = window.pickMlsBattery;
-    if (typeof origPickBat === 'function') {
-      window.pickMlsBattery = function(batId) {
-        if (!checkBatAllowed(batId)) return;
-        return origPickBat.apply(this, arguments);
-      };
-    }
-  })();
-
-  syncAdminViewBanner();
-  syncTopAdminButton();
-  setInterval(syncTopAdminButton, 2000);
-})();
-
+                    <div style="font-size:11px;color:#9ca3af;margin-top:2px;">📱 डिवाइस: ${u.devices ? 'रजिस्टर्ड' : 'खाली'} &nbsp;|&nbsp; 🔋 रेंज: <b style="color:#38bdf8;">${isSelf ? 'सभी (70,200)' : (u.range || 'कोई नहीं')}</b></div>
+            </div>
+            <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">${u.status}</span>
+          </div>
+          <div class="mls-adm-grid">
+            <button class="mls-adm-act" style="background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24,'${safeName}')">+24 घंटे</button>
+            <button class="mls-adm-act" style="background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360,'${safeName}')">+15 दिन</button>
+            <button class="mls-adm-act" style="background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720,'${safeName}')">+1 महीना</button>
+            <button class="mls-adm-act" style="background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760,'${safeName}')">+1 साल</button>
+            ${isAct
+              ? `<button class="mls-adm-act" style="background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0,'${safeName}')">🔒 ब्लॉक करें</button>`
+              : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0,'${safeName}')">🔓 अनब्लॉक</button>`
+            }
+            <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0,'${safeName}')">📱 डिवाइस रीसेट</button>
+            <div style="grid-column: span 2; display:flex; gap:6px; margin-top:4px;">
+              <input id="mlsExpPick_${u.row}" type="text" readonly placeholder="DD-MM-YYYY HH:MM" onclick="window.mlsOpenEnPicker(${u.row})" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
+              <button class="mls-adm-act" style="background:#0d9488; padding:8px 12px;" onclick="window.mlsAdmSetCustom(${u.row},'${safeName}')">🕒 सेट करें</button>
+            </div>
+            ${!isSelf ? `
+            <div style="grid-column: span 2; display:flex; gap:6px; margin-top:2px;">
+              <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 रेंज (जैसे: A001-A500)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;font-size:12px;text-transform:uppercase;" />
+              <button class="mls-adm-act" style="background:#0284c7; padding:8px 12px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">🔋 रेंज सेव</button>
+            </div>
+            <button class="mls-adm-act" style="grid-column: span 2; background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; font-weight:900; padding:10px;" onclick="window.mlsAdmViewUserData('${(u.email || '').replace(/'/g, "\\'")}','${safeName}')">👁️ इस यूज़र का लाइव डेटा देखें</button>
+            ` : ''}
+          </div>
+        </div>
       `;
+
     }).join('');
   }
 
