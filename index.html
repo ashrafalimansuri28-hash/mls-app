@@ -383,26 +383,30 @@
 
         <div id="selectedCustInfoBox" class="hidden" style="background:#0f172a;padding:10px;border-radius:10px;margin-bottom:10px;border-left:4px solid #38bdf8;font-size:13px;"></div>
 
-        <label class="fld-lbl">2. Day (दिन)</label>
-        <select id="fDaySelect">
+            <label class="fld-lbl">2. Day (दिन)</label>
+      <div style="position:relative;margin-bottom:10px;">
+        <input type="text" id="mlsDayPickerInput" readonly placeholder="📅 दिन चुनें..." onclick="toggleMlsDayDropdown()" style="margin-bottom:0;cursor:pointer;font-weight:800;" />
+        <div id="mlsDayDropdown" class="hidden" style="position:relative;max-height:230px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:12px;margin-top:6px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+        <select id="fDaySelect" style="display:none;">
           <option value="Sunday">Sunday</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option>
           <option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option>
         </select>
+      </div>
 
-          <label class="fld-lbl">3. Market_Name (बाज़ार चुनें) *</label>
+      <label class="fld-lbl">3. Market_Name (बाज़ार चुनें) *</label>
       <div style="position:relative;margin-bottom:10px;">
-        <input type="text" id="mlsMktPickerInput" autocomplete="off" placeholder="📍 बाज़ार चुनें या नाम लिखें..." onclick="renderMlsMarketDropdown(this.value)" oninput="renderMlsMarketDropdown(this.value)" style="margin-bottom:0;cursor:pointer;" />
-        <div id="mlsMarketDropdown" class="hidden" style="position:relative;max-height:190px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;margin-top:5px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+        <input type="text" id="mlsMktPickerInput" autocomplete="off" placeholder="📍 बाज़ार चुनें या नाम लिखें..." onclick="toggleMlsMarketDropdown()" oninput="renderMlsMarketDropdown(this.value, true)" style="margin-bottom:0;cursor:pointer;font-weight:800;" />
+        <div id="mlsMarketDropdown" class="hidden" style="position:relative;max-height:240px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:12px;margin-top:6px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
         <select id="marketSelect" style="display:none;"></select>
       </div>
 
       <label class="fld-lbl">4. Scan_Now (कैमरा से स्कैन करें या बैटरी चुनें) *</label>
       <div style="position:relative;margin-bottom:8px;">
         <div style="display:flex;gap:8px;">
-          <input type="text" id="batPickerInput" autocomplete="off" placeholder="🔋 बैटरी नंबर (जैसे: A001)..." onclick="renderMlsBatteryDropdown(this.value)" oninput="renderMlsBatteryDropdown(this.value)" style="margin-bottom:0;flex:1;" />
+          <input type="text" id="batPickerInput" autocomplete="off" placeholder="🔋 बैटरी नंबर (जैसे: A001)..." onclick="toggleMlsBatteryDropdown()" oninput="renderMlsBatteryDropdown(this.value, true)" style="margin-bottom:0;flex:1;font-weight:800;" />
           <button type="button" class="btn btn-blue" style="width:auto;padding:0 16px;" onclick="startDirectQrCamera('ISSUE')">📷 स्कैन</button>
         </div>
-        <div id="mlsBatteryDropdown" class="hidden" style="position:relative;max-height:190px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:10px;margin-top:5px;padding:6px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
+        <div id="mlsBatteryDropdown" class="hidden" style="position:relative;max-height:240px;overflow-y:auto;background:#0f172a;border:1.5px solid #38bdf8;border-radius:12px;margin-top:6px;padding:8px;box-shadow:0 8px 20px rgba(0,0,0,0.5);"></div>
       </div>
       <datalist id="batteryDatalist"></datalist>
       <div id="selectedBatChips" style="margin-bottom:12px;"></div>
@@ -707,21 +711,75 @@
 
     function closeSubScreens() { ACTIVE_ENTRY = null; switchMainTab(ACTIVE_TAB); }
 
-    function renderMlsMarketDropdown(query) {
+  function toggleMlsDayDropdown() {
+    var dd = document.getElementById('mlsDayDropdown');
+    if (!dd) return;
+    if (!dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
+    if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
+    var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    var curDay = (document.getElementById('fDaySelect') && document.getElementById('fDaySelect').value) || "";
+    var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+    days.forEach(function(d) {
+      var isSel = (d.toLowerCase() === curDay.toLowerCase());
+      var bg = isSel ? "linear-gradient(135deg,#0284c7,#0369a1)" : "#1e293b";
+      var bdr = isSel ? "1.5px solid #38bdf8" : "1px solid #334155";
+      html += '<div onclick="pickMlsDay(\'' + d + '\')" style="padding:12px 10px;background:' + bg + ';border:' + bdr + ';border-radius:10px;color:#f8fafc;font-size:15px;font-weight:800;text-align:center;cursor:pointer;">📅 ' + d + '</div>';
+    });
+    html += '</div>';
+    dd.innerHTML = html;
+    dd.classList.remove('hidden');
+  }
+
+  function pickMlsDay(dayName) {
+    var sel = document.getElementById('fDaySelect');
+    var inp = document.getElementById('mlsDayPickerInput');
+    var dd = document.getElementById('mlsDayDropdown');
+    if (sel) sel.value = dayName;
+    if (inp) inp.value = dayName;
+    if (dd) dd.classList.add('hidden');
+    if (document.getElementById('mlsMktPickerInput')) document.getElementById('mlsMktPickerInput').value = "";
+    if (document.getElementById('marketSelect')) document.getElementById('marketSelect').value = "";
+  }
+
+  function toggleMlsMarketDropdown() {
     var dd = document.getElementById('mlsMarketDropdown');
     if (!dd) return;
+    if (!dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    var inp = document.getElementById('mlsMktPickerInput');
+    renderMlsMarketDropdown(inp ? inp.value : "", true);
+  }
+
+  function renderMlsMarketDropdown(query, forceOpen) {
+    var dd = document.getElementById('mlsMarketDropdown');
+    if (!dd) return;
+    if (document.getElementById('mlsDayDropdown')) document.getElementById('mlsDayDropdown').classList.add('hidden');
+    if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
+    var selDay = String((document.getElementById('fDaySelect') && document.getElementById('fDaySelect').value) || (STATE && STATE.todayDay) || "").trim().toLowerCase();
     var q = String(query || "").trim().toLowerCase();
-    var list = (STATE && STATE.markets ? STATE.markets : []).filter(function(m) {
+    var allMkts = (STATE && STATE.markets ? STATE.markets : []);
+    var dayFiltered = allMkts.filter(function(m) {
+      var mDay = String(m.day || "").trim().toLowerCase();
+      return !selDay || !mDay || mDay === selDay;
+    });
+    if (dayFiltered.length === 0) dayFiltered = allMkts;
+    var list = dayFiltered.filter(function(m) {
       var clean = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
       return !q || clean.toLowerCase().indexOf(q) !== -1;
     });
-    if (list.length === 0) { dd.classList.add('hidden'); return; }
-    var html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">';
+    if (list.length === 0) {
+      dd.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:14px;">इस दिन के लिए कोई बाज़ार नहीं मिला</div>';
+      dd.classList.remove('hidden');
+      return;
+    }
+    var html = '<div style="display:flex;flex-direction:column;gap:8px;">';
     list.forEach(function(m) {
       var clean = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
       var safe = clean.replace(/'/g, "\\'");
-      var badge = m.isToday ? '<span style="font-size:10px;background:rgba(245,158,11,0.22);color:#fcd34d;padding:1px 5px;border-radius:5px;margin-left:4px;">⭐ आज</span>' : '';
-      html += '<div onclick="pickMlsMarket(\'' + safe + '\')" style="padding:9px 10px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#f8fafc;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:space-between;"><span>📍 ' + clean + '</span>' + badge + '</div>';
+      html += '<div onclick="pickMlsMarket(\'' + safe + '\')" style="padding:12px 14px;background:linear-gradient(145deg,#1e293b,#0f172a);border:1.5px solid #334155;border-radius:10px;color:#f8fafc;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<span style="display:flex;align-items:center;gap:8px;"><span>📍</span><span>' + clean + '</span></span>' +
+        '<span style="font-size:12px;background:rgba(56,189,248,0.18);color:#38bdf8;border:1px solid #38bdf8;padding:3px 9px;border-radius:999px;white-space:nowrap;">चुनें ›</span>' +
+      '</div>';
     });
     html += '</div>';
     dd.innerHTML = html;
@@ -737,25 +795,58 @@
     if (dd) dd.classList.add('hidden');
   }
 
-  function renderMlsBatteryDropdown(query) {
+  var _mlsBatLimit = 120;
+
+  function toggleMlsBatteryDropdown() {
     var dd = document.getElementById('mlsBatteryDropdown');
     if (!dd) return;
+    if (!dd.classList.contains('hidden')) { dd.classList.add('hidden'); return; }
+    _mlsBatLimit = 120;
+    var inp = document.getElementById('batPickerInput');
+    renderMlsBatteryDropdown(inp ? inp.value : "", true);
+  }
+
+  function loadMoreMlsBatteries() {
+    _mlsBatLimit += 120;
+    var inp = document.getElementById('batPickerInput');
+    renderMlsBatteryDropdown(inp ? inp.value : "", true);
+  }
+
+  function renderMlsBatteryDropdown(query, forceOpen) {
+    var dd = document.getElementById('mlsBatteryDropdown');
+    if (!dd) return;
+    if (document.getElementById('mlsDayDropdown')) document.getElementById('mlsDayDropdown').classList.add('hidden');
+    if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
     var q = String(query || "").trim().toUpperCase();
-    var list = (STATE && STATE.batteries ? STATE.batteries : []).filter(function(b) {
+    var allBats = (STATE && STATE.batteries ? STATE.batteries : []);
+    var list = allBats.filter(function(b) {
       var bid = String(b.id || "").toUpperCase();
-      if (SELECTED_BATS.indexOf(bid) !== -1) return false;
+      if (!bid || SELECTED_BATS.indexOf(bid) !== -1) return false;
       return !q || bid.indexOf(q) !== -1;
     });
-    if (list.length === 0) { dd.classList.add('hidden'); return; }
-    var html = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">';
-    list.slice(0, 60).forEach(function(b) {
+    if (list.length === 0) {
+      dd.innerHTML = '<div style="padding:12px;text-align:center;color:#94a3b8;font-size:14px;">कोई बैटरी उपलब्ध नहीं</div>';
+      dd.classList.remove('hidden');
+      return;
+    }
+    var showList = list.slice(0, _mlsBatLimit);
+    var html = '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;padding:0 2px;">कुल मैच: <b style="color:#38bdf8;">' + list.length + '</b> बैटरियाँ (दिखा रहे हैं: ' + showList.length + ')</div>';
+    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+    showList.forEach(function(b) {
       var bid = String(b.id || "").toUpperCase();
       var isAvail = String(b.status || "").toUpperCase() === "AVAILABLE";
       var borderCol = isAvail ? "#10b981" : "#f59e0b";
       var txtCol = isAvail ? "#6ee7b7" : "#fcd34d";
-      html += '<div onclick="pickMlsBattery(\'' + bid.replace(/'/g, "\\'") + '\')" style="padding:8px 6px;background:#1e293b;border:1px solid ' + borderCol + ';border-radius:8px;color:' + txtCol + ';font-size:13px;font-weight:900;text-align:center;cursor:pointer;">🔋 ' + bid + '</div>';
+      var badgeTxt = isAvail ? "उपलब्ध" : String(b.status || "");
+      html += '<div onclick="pickMlsBattery(\'' + bid.replace(/'/g, "\\'") + '\')" style="padding:11px 12px;background:#1e293b;border:1.5px solid ' + borderCol + ';border-radius:10px;color:' + txtCol + ';font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">' +
+        '<span>🔋 ' + bid + '</span>' +
+        '<span style="font-size:11px;opacity:0.9;">' + badgeTxt + '</span>' +
+      '</div>';
     });
     html += '</div>';
+    if (list.length > showList.length) {
+      html += '<button type="button" onclick="loadMoreMlsBatteries()" style="width:100%;margin-top:8px;padding:10px;background:#0284c7;color:#fff;border:none;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer;">⬇️ और दिखाएं (' + (list.length - showList.length) + ' बाकी)</button>';
+    }
     dd.innerHTML = html;
     dd.classList.remove('hidden');
   }
@@ -774,8 +865,12 @@
   function openIssueForm() {
     ISSUE_CUST = null; SELECTED_BATS = new Array(); renderSelectedBatChips();
     document.getElementById('custPickerInput').value = "";
+    var curD = (document.getElementById('fDaySelect') && document.getElementById('fDaySelect').value) || (STATE && STATE.todayDay) || "";
+    if (document.getElementById('fDaySelect') && curD) document.getElementById('fDaySelect').value = curD;
+    if (document.getElementById('mlsDayPickerInput')) document.getElementById('mlsDayPickerInput').value = curD;
     if (document.getElementById('mlsMktPickerInput')) document.getElementById('mlsMktPickerInput').value = "";
     if (document.getElementById('marketSelect')) document.getElementById('marketSelect').value = "";
+    if (document.getElementById('mlsDayDropdown')) document.getElementById('mlsDayDropdown').classList.add('hidden');
     if (document.getElementById('mlsMarketDropdown')) document.getElementById('mlsMarketDropdown').classList.add('hidden');
     if (document.getElementById('mlsBatteryDropdown')) document.getElementById('mlsBatteryDropdown').classList.add('hidden');
     document.getElementById('selectedCustInfoBox').classList.add('hidden');
