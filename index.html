@@ -4476,25 +4476,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
     var list = getOldMarketPendingList();
     var totalBats = list.reduce(function(sum, x){ return sum + x.pendCount; }, 0);
-       var drawer = document.querySelector("#mlsSideDrawer, .mls-drawer, [id*='Drawer'], [id*='drawer'], [id*='Menu'], [id*='menu']") || (Array.from(document.querySelectorAll("div")).find(function(d){ var t = d.innerText || ""; return d.offsetWidth > 180 && d.offsetWidth < 340 && d.offsetHeight > 300 && (t.indexOf("Block") !== -1 || t.indexOf("ब्लॉक") !== -1 || t.indexOf("Logout") !== -1 || t.indexOf("लॉगआउट") !== -1); }));
-
-    if (drawer && !document.getElementById("mlsMenuOldPendingBtn")) {
-      var btn = document.createElement("button");
-      btn.id = "mlsMenuOldPendingBtn";
-      btn.type = "button";
-      btn.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:4px 0;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);border-radius:12px;color:#fbbf24;font-weight:900;font-size:14px;text-align:left;cursor:pointer;";
-      btn.innerHTML = '<span>⚠️ पुरानी बाकी बैटरी</span><span id="mlsOldPendMenuBadge" style="background:#ef4444;color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;">' + totalBats + '</span>';
-      btn.onclick = function() {
-        if (typeof closeMlsDrawer === "function") closeMlsDrawer();
-        else if (drawer) drawer.style.display = "none";
-        window.openMlsOldPendingScreen();
-      };
-      var refItem = Array.from(drawer.querySelectorAll("button, div, a")).find(function(el){ return (el.innerText || "").indexOf("Missed Calls") !== -1 || (el.innerText || "").indexOf("Customers") !== -1; });
-      if (refItem && refItem.parentNode) refItem.parentNode.insertBefore(btn, refItem);
-      else drawer.appendChild(btn);
+    if (!document.getElementById("mlsMenuOldPendingBtn")) {
+      var refItem = Array.from(document.querySelectorAll("button, div, a")).find(function(el) {
+        if (el.children.length > 3 || el.offsetParent === null) return false;
+        var t = (el.innerText || "").trim();
+        return t.indexOf("Block / Unblock") !== -1 || t.indexOf("Admin Users") !== -1 || t.indexOf("Missed Calls") !== -1;
+      });
+      if (refItem && refItem.parentNode) {
+        var btn = document.createElement("button");
+        btn.id = "mlsMenuOldPendingBtn";
+        btn.type = "button";
+        btn.style.cssText = "width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:6px 0;background:rgba(245,158,11,0.15);border:1.5px solid #f59e0b;border-radius:12px;color:#fbbf24;font-weight:900;font-size:14px;text-align:left;cursor:pointer;";
+        btn.innerHTML = '<span>⚠️ पुरानी बाकी बैटरी</span><span id="mlsOldPendMenuBadge" style="background:#ef4444;color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;">' + totalBats + '</span>';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          if (typeof closeMlsDrawer === "function") closeMlsDrawer();
+          window.openMlsOldPendingScreen();
+        };
+        refItem.parentNode.insertBefore(btn, refItem);
+      }
     }
     var badge = document.getElementById("mlsOldPendMenuBadge");
     if (badge) badge.innerText = totalBats;
+
   }, 600);
 })();
 </script>
