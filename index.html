@@ -789,18 +789,19 @@
                   } catch (e) {}
                                 var fb = document.getElementById('scanFlashMsg');
                   if (fb) {
-                    fb.style.fontSize = "19px";
-                    fb.style.lineHeight = "1.4";
+                    fb.style.setProperty("font-size", "22px", "important");
+                    fb.style.setProperty("font-weight", "900", "important");
+                    fb.style.setProperty("line-height", "1.4", "important");
                     fb.innerHTML = msgHtml;
                     var step = 0;
                     if (window._mlsBlinkIv) clearInterval(window._mlsBlinkIv);
                     window._mlsBlinkIv = setInterval(function() {
                       var isRed = (step % 2 === 0);
-                      fb.style.borderColor = isRed ? "#ef4444" : "#22c55e";
-                      fb.style.background = isRed ? "rgba(127,29,29,0.96)" : "rgba(6,78,59,0.96)";
-                      fb.style.color = isRed ? "#fecaca" : "#86efac";
+                      fb.style.setProperty("border-color", isRed ? "#ef4444" : "#22c55e", "important");
+                      fb.style.setProperty("background", isRed ? "rgba(127,29,29,0.97)" : "rgba(6,78,59,0.97)", "important");
+                      fb.style.setProperty("color", isRed ? "#fecaca" : "#86efac", "important");
                       step++;
-                      if (step > 5) { clearInterval(window._mlsBlinkIv); fb.style.background = "rgba(15,23,42,0.95)"; }
+                      if (step > 5) { clearInterval(window._mlsBlinkIv); fb.style.setProperty("background", "rgba(15,23,42,0.95)", "important"); }
                     }, 180);
                   }
                 };
@@ -817,7 +818,7 @@
                   playScanBeep();
                   SELECTED_BATS.push(code); renderSelectedBatChips();
                   var fbIss = document.getElementById('scanFlashMsg');
-                  if (fbIss) { fbIss.style.fontSize = "18px"; fbIss.style.borderColor = "#22c55e"; fbIss.style.background = "rgba(15,23,42,0.95)"; fbIss.style.color = "#4ade80"; fbIss.innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code; }
+                  if (fbIss) { fbIss.style.setProperty("font-size", "20px", "important"); fbIss.style.setProperty("border-color", "#22c55e", "important"); fbIss.style.setProperty("background", "rgba(15,23,42,0.95)", "important"); fbIss.style.setProperty("color", "#4ade80", "important"); fbIss.innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code; }
                 } else {
                   window._mlsReturningCodes = window._mlsReturningCodes || {};
                   window._mlsDoneReturnCodes = window._mlsDoneReturnCodes || {};
@@ -828,6 +829,7 @@
                     triggerMlsDupAlert("⚠️ यह बैटरी (<b>" + code + "</b>) पहले ही रिटर्न हो चुकी है!");
                     return;
                   }
+
 
 
                   var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
