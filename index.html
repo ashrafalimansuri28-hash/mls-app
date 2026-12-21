@@ -64,6 +64,7 @@
       if (isOpen("mlsPrettyDupAlert")) { document.getElementById("mlsPrettyDupAlert").classList.add("hidden"); return true; }
       if (isOpen("mlsBigAlert")) { document.getElementById("mlsBigAlert").style.display = "none"; return true; }
       if (isOpen("profileQrModal")) { document.getElementById("profileQrModal").classList.add("hidden"); return true; }
+    var bigPic = document.getElementById("mlsScanBigPhotoOv"); if (bigPic) { bigPic.remove(); return true; }
 
       if (isOpen("mlsFaceModal")) {
         if (typeof closeMlsFaceModal === "function") closeMlsFaceModal();
