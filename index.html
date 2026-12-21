@@ -814,8 +814,19 @@
                   window._mlsDoneReturnCodes[code] = nowTs;
                   if (navigator.vibrate) navigator.vibrate(150);
                   playScanBeep();
-                  var cLabel = foundRec.custName ? (foundRec.custName + " (" + foundRec.custId + ")") : foundRec.custId;
-                  document.getElementById('scanFlashMsg').innerHTML = "✅ बैटरी <b>" + code + "</b> (" + cLabel + ") जमा हो गई!<br><span style='font-size:13px;color:#e2e8f0;'>अगली बैटरी सामने लाएं...</span>";
+                               var cLabel = foundRec.custName ? (foundRec.custName + " (" + foundRec.custId + ")") : foundRec.custId;
+                  var custObj = (STATE && STATE.customers ? STATE.customers : []).find(function(c){ return String(c.id || "").trim() === String(foundRec.custId || "").trim(); });
+                  var rawPhoto = (custObj && custObj.photo) ? custObj.photo : (foundRec.photo || "");
+                  var initChar = (foundRec.custName || "G").charAt(0).toUpperCase();
+                  var photoHtml = '<div style="width:74px;height:74px;min-width:74px;border-radius:14px;background:#1e293b;border:2px solid #22c55e;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#4ade80;overflow:hidden;">' + initChar + '</div>';
+                  if (rawPhoto) {
+                    var directImg = (typeof fixDrivePhotoLink === "function") ? fixDrivePhotoLink(rawPhoto) : rawPhoto;
+                    photoHtml = '<img id="mlsScanCustPhoto" src="' + directImg + '" onclick="if(typeof openMlsFullScreenFacePhoto===\'function\'){openMlsFullScreenFacePhoto(this.src,\'' + String(foundRec.custName || foundRec.custId).replace(/'/g, "") + '\');}" style="width:74px;height:74px;min-width:74px;border-radius:14px;object-fit:cover;border:2px solid #22c55e;cursor:pointer;background:#0f172a;" />';
+                  }
+                  document.getElementById('scanFlashMsg').innerHTML = '<div style="display:flex;align-items:center;gap:12px;text-align:left;">' + photoHtml + '<div style="flex:1;line-height:1.35;"><div style="font-size:15px;font-weight:900;color:#4ade80;">✅ बैटरी ' + code + ' जमा हो गई!</div><div style="font-size:14px;font-weight:800;color:#fff;margin-top:2px;">👤 ' + cLabel + '</div><div style="font-size:12px;color:#cbd5e1;margin-top:3px;">अगली बैटरी सामने लाएं...</div></div></div>';
+                  if (rawPhoto && rawPhoto.indexOf("http") !== 0) {
+                    fetch(API_URL + "?action=photo&path=" + encodeURIComponent(rawPhoto)).then(function(r){ return r.json(); }).then(function(d){ var im = document.getElementById("mlsScanCustPhoto"); if (im && d && d.url) im.src = d.url; }).catch(function(){});
+                  }
 
                   postApiData({ type: "RETURN_BATTERY", sheetName: foundRec.sheet, rowIdx: foundRec.rowIdx, batteryCode: code }, function(res) {
                     delete window._mlsReturningCodes[code];
@@ -856,7 +867,8 @@ function playScanBeep() {
 
 <!-- === ADD-ON 2 (FIXED): सिर्फ़ बैटरी चिप्स को 2-कॉलम करना === -->
 <style>
-  #detailScreen, #detailScreen .card, .app-wrap, .container { width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; box-sizing: border-box !important; }
+html, body, #detailScreen, #detailScreen > div, .app-wrap, .container, .card { width:人们对 !important; width: 100% !important; max-width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: 4px !important; padding-right: 4px !important; box-sizing: border-box !important; }
+
 
   .mls-bat-grid {
     display: grid !important;
