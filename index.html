@@ -770,21 +770,57 @@
                 var rawVal = String(codes[0].rawValue || "").trim().toUpperCase();
                 var code = rawVal.indexOf("/") !== -1 ? rawVal.split("/").pop().trim() : rawVal;
                 if (!code) return;
+                              var triggerMlsDupAlert = function(msgHtml) {
+                  var tNow = Date.now();
+                  if (window._mlsLastDupAt && (tNow - window._mlsLastDupAt < 1400)) return;
+                  window._mlsLastDupAt = tNow;
+                  if (navigator.vibrate) navigator.vibrate([120, 70, 120, 70, 120]);
+                  try {
+                    var ac = new (window.AudioContext || window.webkitAudioContext)();
+                    if (ac.state === "suspended") ac.resume();
+                    [0, 0.14, 0.28].forEach(function(off) {
+                      var o = ac.createOscillator(), g = ac.createGain();
+                      o.type = "square"; o.frequency.setValueAtTime(2100, ac.currentTime + off);
+                      g.gain.setValueAtTime(0.95, ac.currentTime + off);
+                      g.gain.exponentialRampToValueAtTime(0.01, ac.currentTime + off + 0.09);
+                      o.connect(g); g.connect(ac.destination);
+                      o.start(ac.currentTime + off); o.stop(ac.currentTime + off + 0.09);
+                    });
+                  } catch (e) {}
+                  var fb = document.getElementById('scanFlashMsg');
+                  if (fb) {
+                    fb.innerHTML = msgHtml;
+                    var step = 0;
+                    if (window._mlsBlinkIv) clearInterval(window._mlsBlinkIv);
+                    window._mlsBlinkIv = setInterval(function() {
+                      var isRed = (step % 2 === 0);
+                      fb.style.borderColor = isRed ? "#ef4444" : "#22c55e";
+                      fb.style.background = isRed ? "rgba(127,29,29,0.96)" : "rgba(6,78,59,0.96)";
+                      fb.style.color = isRed ? "#fecaca" : "#86efac";
+                      step++;
+                      if (step > 5) { clearInterval(window._mlsBlinkIv); fb.style.background = "rgba(15,23,42,0.95)"; }
+                    }, 180);
+                  }
+                };
                 if (QR_MODE === "ISSUE") {
-                  if (code === LAST_SCAN_CODE) return;
+                  if (SELECTED_BATS.indexOf(code) !== -1) {
+                    triggerMlsDupAlert("⚠️ यह बैटरी (<b>" + code + "</b>) पहले ही स्कैन हो चुकी है!");
+                    return;
+                  }
                   LAST_SCAN_CODE = code;
                   if (navigator.vibrate) navigator.vibrate(140);
                   playScanBeep();
-                  if (SELECTED_BATS.indexOf(code) === -1) {
-                    SELECTED_BATS.push(code); renderSelectedBatChips();
-                    document.getElementById('scanFlashMsg').innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code;
-                  }
+                  SELECTED_BATS.push(code); renderSelectedBatChips();
+                  var fbIss = document.getElementById('scanFlashMsg');
+                  if (fbIss) { fbIss.style.borderColor = "#22c55e"; fbIss.style.background = "rgba(15,23,42,0.95)"; fbIss.style.color = "#4ade80"; fbIss.innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code; }
                 } else {
                   window._mlsReturningCodes = window._mlsReturningCodes || {};
                   window._mlsDoneReturnCodes = window._mlsDoneReturnCodes || {};
                   var nowTs = Date.now();
-                  if (window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 60000)) return;
-                  if (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 12000)) return;
+                  if ((window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 60000)) || (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 12000))) {
+                    triggerMlsDupAlert("⚠️ यह बैटरी (<b>" + code + "</b>) पहले ही रिटर्न हो चुकी है!");
+                    return;
+                  }
 
                   var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
                   var targetCustId = (detOpen && typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) ? String(ACTIVE_ENTRY.custId || "").trim() : "";
