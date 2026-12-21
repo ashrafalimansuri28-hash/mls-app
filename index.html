@@ -1525,12 +1525,16 @@ function playScanBeep() {
             cRet += retList.length;
           }
         }
-        if (cIss === 0) cIss = cPend + cRet;
-        if (cIss < (cPend + cRet)) cIss = cPend + cRet;
-        if (cRet === 0 && cIss > cPend) cRet = cIss - cPend;
-        document.getElementById("mlsCustIss").innerText = cIss;
-        document.getElementById("mlsCustPend").innerText = cPend;
-        document.getElementById("mlsCustRet").innerText = cRet;
+         var domChips = document.querySelectorAll("#detReturnChips .chip");
+    if (domChips.length > 0) {
+      cIss = domChips.length;
+      cRet = 0;
+      domChips.forEach(function(ch) { if ((ch.innerText || "").indexOf("जमा हो गई") !== -1) cRet++; });
+    }
+    cPend = Math.max(0, cIss - cRet);
+    document.getElementById("mlsCustIss").innerText = cIss;
+    document.getElementById("mlsCustPend").innerText = cPend;
+    document.getElementById("mlsCustRet").innerText = cRet;
 
         if (!document.getElementById("mlsToggleDetailsBtn")) {
           rowsBox.style.display = "none";
