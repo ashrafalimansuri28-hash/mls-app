@@ -586,6 +586,18 @@
   var chipHtml = "";
   var allIssuedBats = String(item.issued || "").split(",").map(function(s){ return s.trim(); }).filter(Boolean);
   var allReturnedBats = String(item.returned || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+        var realIss = allIssuedBats.length, realRet = allReturnedBats.length, realPen = Math.max(0, realIss - realRet);
+  setTimeout(function() {
+    document.querySelectorAll('#detailScreen *').forEach(function(el) {
+      if (el.children.length === 0) {
+        var t = (el.innerText || "").trim();
+        if (t === "ग्राहक इश्यू" && el.previousElementSibling) el.previousElementSibling.innerText = realIss;
+        if (t === "ग्राहक बाकी" && el.previousElementSibling) el.previousElementSibling.innerText = realPen;
+        if (t === "ग्राहक जमा" && el.previousElementSibling) el.previousElementSibling.innerText = realRet;
+      }
+    });
+  }, 50);
+
   var retTimeStr = String(item.returnTime || "").trim();
   var pendingForManual = [];
   allIssuedBats.forEach(function(code) {
