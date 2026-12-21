@@ -457,10 +457,17 @@
 
     window.onload = function() { fetchLiveAppData(); };
 
-    function getMlsLoggedEmail() {
+     function getMlsLoggedEmail() {
     try {
-      var u = JSON.parse(localStorage.getItem("mls_lic_user") || "{}");
-      return String(u.email || localStorage.getItem("mls_user_email") || "").trim().toLowerCase();
+      var keys = ["mls_lic_session", "mls_lic_user", "mls_session"];
+      for (var i = 0; i < keys.length; i++) {
+        var raw = localStorage.getItem(keys[i]);
+        if (raw) {
+          var obj = JSON.parse(raw);
+          if (obj && obj.email) return String(obj.email).trim().toLowerCase();
+        }
+      }
+      return String(localStorage.getItem("mls_user_email") || "").trim().toLowerCase();
     } catch (e) { return ""; }
   }
 
@@ -471,10 +478,12 @@
   function fetchLiveAppData() {
     var uEm = encodeURIComponent(getMlsLoggedEmail());
     var vEm = encodeURIComponent(getMlsViewEmail());
-    fetch(API_URL + "?action=api&userEmail=" + uEm + "&viewEmail=" + vEm)
+    var lb = document.getElementById('loadingBox');
+    if (lb) { lb.innerText = "⏳ लाइव डेटा लोड हो रहा है..."; lb.classList.remove('hidden'); }
+    fetch(API_URL + "?action=api&userEmail=" + uEm + "&viewEmail=" + vEm + "&_t=" + Date.now())
       .then(function(r) { return r.json(); })
       .then(onDataReady)
-      .catch(function(err) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + err.message; });
+      .catch(function(err) { if (lb) lb.innerText = "❌ त्रुटि: " + err.message; });
   }
 
   function postApiData(bodyObj, cb) {
@@ -491,19 +500,21 @@
       .catch(function(err) { alert("सेव करने में त्रुटि: " + err.message); });
   }
 
-    function onDataReady(res) {
-      if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
-      STATE = res;
-      document.getElementById('loadingBox').classList.add('hidden');
-      if (res.stats) {
-        document.getElementById('topStatText').innerText = "🔋 Iss: " + res.stats.todayIssued + " | ⏳ Pend: " + res.stats.todayPending + " | ✅ Ret: " + res.stats.todayReturned;
-      }
+  function onDataReady(res) {
+    if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
+    STATE = res;
+    document.getElementById('loadingBox').classList.add('hidden');
+    if (res.stats) {
+      var issV = (res.stats.issued !== undefined) ? res.stats.issued : (res.stats.todayIssued || 0);
+      var pendV = (res.stats.pending !== undefined) ? res.stats.pending : (res.stats.todayPending || 0);
+      document.getElementById('topStatText').innerText = "Iss: " + issV + " | Pend: " + pendV;
+    }
 
-      var cHtml = "";
-      (res.customers || new Array()).forEach(function(c) {
-        cHtml += '<option value="' + c.id + ' - ' + c.name + ' (' + c.phone + ')">';
-      });
-      document.getElementById('custDatalist').innerHTML = cHtml;
+    var cHtml = "";
+    (res.customers || new Array()).forEach(function(c) {
+      cHtml += '<option value="' + c.id + ' - ' + c.name + ' (' + c.phone + ')">';
+    });
+    document.getElementById('custDatalist').innerHTML = cHtml;
 
     var mHtml = '<option value="">-- बाज़ार चुनें --</option>';
     (res.markets || new Array()).forEach(function(m) {
@@ -516,14 +527,15 @@
     (res.batteries || new Array()).forEach(function(b) { bHtml += '<option value="' + b.id + '">' + b.id + ' (' + b.status + ')</option>'; });
     document.getElementById('batteryDatalist').innerHTML = bHtml;
 
-      if (res.todayDay) document.getElementById('fDaySelect').value = res.todayDay;
+    if (res.todayDay) document.getElementById('fDaySelect').value = res.todayDay;
+    if (typeof applyStaffPermissionsUI === "function") applyStaffPermissionsUI();
 
-      switchMainTab(ACTIVE_TAB);
-      if (ACTIVE_ENTRY) {
-        var updated = (res.dailyList || new Array()).concat(res.marketHistoryList || new Array()).find(function(x) { return x.sheet === ACTIVE_ENTRY.sheet && x.rowIdx === ACTIVE_ENTRY.rowIdx; });
-        if (updated) openEntryDetail(updated);
-      }
+    switchMainTab(ACTIVE_TAB);
+    if (ACTIVE_ENTRY) {
+      var updated = (res.dailyList || new Array()).concat(res.marketHistoryList || new Array()).find(function(x) { return x.sheet === ACTIVE_ENTRY.sheet && x.rowIdx === ACTIVE_ENTRY.rowIdx; });
+      if (updated) openEntryDetail(updated);
     }
+  }
 
     function switchMainTab(tab) {
       ACTIVE_TAB = tab;
