@@ -4639,19 +4639,6 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   enforceMlsAdminOnlyMenu();
   setInterval(enforceMlsAdminOnlyMenu, 1000);
 
-            if (raw.toLowerCase().indexOf('ashrafalimansuri28@gmail.com') !== -1) {
-              foundEmail = 'ashrafalimansuri28@gmail.com';
-            }
-          } catch (e) {}
-        });
-      }
-      isSuperAdmin = (foundEmail.trim().toLowerCase() === 'ashrafalimansuri28@gmail.com');
-    }
-    menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
-  }
-  enforceMlsAdminOnlyMenu();
-  setInterval(enforceMlsAdminOnlyMenu, 1500);
-
 
     // सर्च बॉक्स (#dailySearch) सबसे ऊपर और तीनों टोटल डब्बे ठीक उसके नीचे रखें
     var tabDaily = document.getElementById('tabDaily');
