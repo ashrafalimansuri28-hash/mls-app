@@ -715,57 +715,80 @@
       document.getElementById('qrModeTitle').innerText = (QR_MODE === "RETURN") ? "📷 बैटरी वापस जमा करें (Scan Return)" : "📷 बैटरी इश्यू स्कैनर (Scan Issue)";
       document.getElementById('fullQrOverlay').classList.remove('hidden');
       var vid = document.getElementById('qrVideo');
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } })
-        .then(function(stream) {
-          camStream = stream; vid.srcObject = stream;
-          if ('BarcodeDetector' in window) {
-            var detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
-            scanTimer = setInterval(function() {
-              if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
-                detector.detect(vid).then(function(codes) {
-                       if (codes.length > 0) {
-              var rawVal = String(codes[0].rawValue || "").trim().toUpperCase();
-              var code = rawVal.indexOf("/") !== -1 ? rawVal.split("/").pop().trim() : rawVal;
-              if (!code) return;
-              if (QR_MODE === "ISSUE") {
-                if (code === LAST_SCAN_CODE) return;
-                LAST_SCAN_CODE = code;
-                if (navigator.vibrate) navigator.vibrate(120);
-                playScanBeep();
-                if (SELECTED_BATS.indexOf(code) === -1) {
-                  SELECTED_BATS.push(code); renderSelectedBatChips();
-                  document.getElementById('scanFlashMsg').innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code;
-                }
-              } else {
-                window._mlsReturningCodes = window._mlsReturningCodes || {};
-                window._mlsDoneReturnCodes = window._mlsDoneReturnCodes || {};
-                var nowTs = Date.now();
-                if (window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 60000)) return;
-                if (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 10000)) return;
-                window._mlsReturningCodes[code] = nowTs;
-
-                if (navigator.vibrate) navigator.vibrate(120);
-                playScanBeep();
-
-                var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
-                var targetCustId = (detOpen && typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) ? String(ACTIVE_ENTRY.custId || "").trim() : "";
-
-                document.getElementById('scanFlashMsg').innerText = "⏳ बैटरी " + code + " जमा हो रही है... अगली बैटरी सामने लाएं!";
-                postApiData({ type: "QR_RETURN_BY_CODE", custId: targetCustId, batteryCode: code }, function(res) {
-                  delete window._mlsReturningCodes[code];
-                  if (res && res.found) {
-                    window._mlsDoneReturnCodes[code] = Date.now();
-                    var srvName = res.custName ? (" (" + res.custName + ")") : "";
-                    document.getElementById('scanFlashMsg').innerText = "✅ बैटरी " + code + srvName + " जमा हो गई! अगली बैटरी सामने लाएं...";
-                    if (typeof onDataReady === "function" && res.updatedData) onDataReady(res.updatedData);
-                  } else {
-                    document.getElementById('scanFlashMsg').innerText = "⚠️ बैटरी " + code + " का कोई बाकी रिकॉर्ड नहीं मिला!";
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] } })
+    .then(function(stream) {
+      camStream = stream; vid.srcObject = stream;
+      try {
+        var vTrack = stream.getVideoTracks()[0];
+        if (vTrack && vTrack.applyConstraints) { vTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(function(){}); }
+      } catch(e) {}
+      var flashBox = document.getElementById('scanFlashMsg');
+      if (flashBox) {
+        flashBox.style.cssText = "position:fixed;top:16%;left:50%;transform:translateX(-50%);z-index:999999;width:88%;max-width:420px;padding:14px 16px;background:rgba(15,23,42,0.95);border:2px solid #22c55e;border-radius:14px;color:#4ade80;text-align:center;font-weight:900;font-size:16px;box-shadow:0 10px 30px rgba(0,0,0,0.7);";
+      }
+      if ('BarcodeDetector' in window) {
+        var detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] });
+        scanTimer = setInterval(function() {
+          if (vid.readyState === vid.HAVE_ENOUGH_DATA) {
+            detector.detect(vid).then(function(codes) {
+              if (codes.length > 0) {
+                var rawVal = String(codes[0].rawValue || "").trim().toUpperCase();
+                var code = rawVal.indexOf("/") !== -1 ? rawVal.split("/").pop().trim() : rawVal;
+                if (!code) return;
+                if (QR_MODE === "ISSUE") {
+                  if (code === LAST_SCAN_CODE) return;
+                  LAST_SCAN_CODE = code;
+                  if (navigator.vibrate) navigator.vibrate(140);
+                  playScanBeep();
+                  if (SELECTED_BATS.indexOf(code) === -1) {
+                    SELECTED_BATS.push(code); renderSelectedBatChips();
+                    document.getElementById('scanFlashMsg').innerText = "✅ इश्यू के लिए स्कैन हुआ: " + code;
                   }
-                });
+                } else {
+                  window._mlsReturningCodes = window._mlsReturningCodes || {};
+                  window._mlsDoneReturnCodes = window._mlsDoneReturnCodes || {};
+                  var nowTs = Date.now();
+                  if (window._mlsDoneReturnCodes[code] && (nowTs - window._mlsDoneReturnCodes[code] < 60000)) return;
+                  if (window._mlsReturningCodes[code] && (nowTs - window._mlsReturningCodes[code] < 12000)) return;
+
+                  var detOpen = document.getElementById("detailScreen") && !document.getElementById("detailScreen").classList.contains("hidden");
+                  var targetCustId = (detOpen && typeof ACTIVE_ENTRY !== "undefined" && ACTIVE_ENTRY) ? String(ACTIVE_ENTRY.custId || "").trim() : "";
+
+                  var allRecords = [];
+                  if (typeof STATE !== "undefined" && STATE) {
+                    allRecords = (STATE.daily || STATE.dailyList || []).concat(STATE.market || STATE.marketList || []);
+                  }
+                  var foundRec = null;
+                  for (var ri = 0; ri < allRecords.length; ri++) {
+                    var rec = allRecords[ri];
+                    if (targetCustId && String(rec.custId || "").trim() !== targetCustId) continue;
+                    var issList = String(rec.issued || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+                    var retList = String(rec.returned || "").split(",").map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+                    if (issList.indexOf(code) !== -1 && retList.indexOf(code) === -1) {
+                      foundRec = rec;
+                      break;
+                    }
+                  }
+
+                  if (!foundRec) {
+                    window._mlsDoneReturnCodes[code] = nowTs;
+                    document.getElementById('scanFlashMsg').innerHTML = "<span style='color:#fbbf24;'>⚠️ बैटरी " + code + " पहले से जमा है या बाकी नहीं है!</span>";
+                    return;
+                  }
+
+                  window._mlsReturningCodes[code] = nowTs;
+                  window._mlsDoneReturnCodes[code] = nowTs;
+                  if (navigator.vibrate) navigator.vibrate(150);
+                  playScanBeep();
+                  var cLabel = foundRec.custName ? (foundRec.custName + " (" + foundRec.custId + ")") : foundRec.custId;
+                  document.getElementById('scanFlashMsg').innerHTML = "✅ बैटरी <b>" + code + "</b> (" + cLabel + ") जमा हो गई!<br><span style='font-size:13px;color:#e2e8f0;'>अगली बैटरी सामने लाएं...</span>";
+
+                  postApiData({ type: "RETURN_BATTERY", sheetName: foundRec.sheet, rowIdx: foundRec.rowIdx, batteryCode: code }, function(res) {
+                    delete window._mlsReturningCodes[code];
+                    if (typeof onDataReady === "function" && res && res.ok) onDataReady(res);
+                  });
+                }
               }
-            }
-
-
             }).catch(function(){}); }
 
               
