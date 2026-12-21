@@ -500,15 +500,57 @@
       .catch(function(err) { alert("सेव करने में त्रुटि: " + err.message); });
   }
 
-  function onDataReady(res) {
-    if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
-    STATE = res;
-    document.getElementById('loadingBox').classList.add('hidden');
-    if (res.stats) {
-      var issV = (res.stats.issued !== undefined) ? res.stats.issued : (res.stats.todayIssued || 0);
-      var pendV = (res.stats.pending !== undefined) ? res.stats.pending : (res.stats.todayPending || 0);
-      document.getElementById('topStatText').innerText = "Iss: " + issV + " | Pend: " + pendV;
+function applyMlsRolePermissions(profile) {
+  var p = (profile && profile.perms) ? profile.perms : { daily: true, report: true, out: true, staffHist: true, mktHist: true };
+  var tabMap = [
+    { nav: 'navDaily', tab: 'tabDaily', allow: !!p.daily, key: 'DAILY' },
+    { nav: 'navReport', tab: 'tabReport', allow: !!p.report, key: 'REPORT' },
+    { nav: 'navOut', tab: 'tabOut', allow: !!p.out, key: 'OUT' },
+    { nav: 'navStaffHist', tab: 'tabStaffHist', allow: !!p.staffHist, key: 'STAFF_HIST' },
+    { nav: 'navMktHist', tab: 'tabMktHist', allow: !!p.mktHist, key: 'MKT_HIST' }
+  ];
+  var firstAllowed = null;
+  tabMap.forEach(function(item) {
+    var navEl = document.getElementById(item.nav);
+    var tabEl = document.getElementById(item.tab);
+    if (navEl) navEl.style.display = item.allow ? '' : 'none';
+    if (!item.allow && tabEl) tabEl.style.display = 'none';
+    if (item.allow && !firstAllowed) firstAllowed = item.key;
+  });
+  var fabs = document.getElementById('fabButtons');
+  if (fabs) fabs.style.display = p.daily ? '' : 'none';
+
+  var lockOverlay = document.getElementById('mlsNoAccessOverlay');
+  if (!firstAllowed) {
+    if (!lockOverlay) {
+      lockOverlay = document.createElement('div');
+      lockOverlay.id = 'mlsNoAccessOverlay';
+      lockOverlay.style.cssText = 'position:fixed;inset:0;background:#020617;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f87171;text-align:center;padding:24px;font-weight:800;font-size:18px;';
+      lockOverlay.innerHTML = '🔒 आपकी सभी सेवाएँ अभी बंद हैं।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया अपने एडमिन से संपर्क करें।</span>';
+      document.body.appendChild(lockOverlay);
     }
+    lockOverlay.style.display = 'flex';
+  } else {
+    if (lockOverlay) lockOverlay.style.display = 'none';
+    if (typeof switchMainTab === 'function') switchMainTab(firstAllowed);
+  }
+}
+
+function onDataReady(res) {
+  if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
+  STATE = res;
+  document.getElementById('loadingBox').classList.add('hidden');
+  applyMlsRolePermissions(res.profile);
+  if (res.stats) {
+    var issV = Number(res.stats.issued || 0);
+    var retV = Number(res.stats.returned || 0);
+    var pendV = Number(res.stats.pending || 0);
+    var topEl = document.getElementById('topStatText');
+    if (topEl) topEl.innerText = "Iss: " + issV + " | Pend: " + pendV;
+    ['statIssued', 'totalIssueCount', 'dailyIssueStat'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerText = issV; });
+    ['statPending', 'totalPendingCount', 'dailyPendingStat'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerText = pendV; });
+    ['statReturned', 'totalReturnCount', 'dailyReturnStat'].forEach(function(id) { var el = document.getElementById(id); if (el) el.innerText = retV; });
+  }
 
     var cHtml = "";
     (res.customers || new Array()).forEach(function(c) {
@@ -4587,14 +4629,22 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     // केवल एडमिन ईमेल को ही Admin Users विकल्प दिखाएं
+  function enforceMlsAdminOnlyMenu() {
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
-    if (menuAdm) {
+    if (!menuAdm) return;
+    var em = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    if (!em) {
       try {
         var lic = JSON.parse(localStorage.getItem('mls_license_v1') || '{}');
-        var em = String(lic.email || '').trim().toLowerCase();
-        menuAdm.style.display = (em === 'ashrafalimansuri28@gmail.com' || !em) ? 'flex' : 'none';
-      } catch(e) {}
+        em = String(lic.email || '').trim().toLowerCase();
+      } catch (e) {}
     }
+    var isSuperAdmin = (em === 'ashrafalimansuri28@gmail.com');
+    menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
+  }
+  enforceMlsAdminOnlyMenu();
+  setTimeout(enforceMlsAdminOnlyMenu, 1200);
+
 
     // सर्च बॉक्स (#dailySearch) सबसे ऊपर और तीनों टोटल डब्बे ठीक उसके नीचे रखें
     var tabDaily = document.getElementById('tabDaily');
