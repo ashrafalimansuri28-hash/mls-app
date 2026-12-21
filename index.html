@@ -65,22 +65,37 @@
       if (isOpen("mlsBigAlert")) { document.getElementById("mlsBigAlert").style.display = "none"; return true; }
       if (isOpen("profileQrModal")) { document.getElementById("profileQrModal").classList.add("hidden"); return true; }
       var bigPic = document.getElementById("mlsScanBigPhotoOv"); if (bigPic) { bigPic.remove(); return true; }
-         body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
-        topArea.onclick = function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          var rIdx = Number(topArea.getAttribute("data-idx"));
-          var entry = (STATE.marketHistoryList || [])[rIdx];
-          if (typeof closeMlsSideDrawer === "function") closeMlsSideDrawer();
-          var drw = document.getElementById("mlsSideDrawer");
-          var bkd = document.getElementById("mlsDrawerBackdrop");
-          if (drw) drw.style.left = "-290px";
-          if (bkd) bkd.style.display = "none";
-          var ovEl = document.getElementById("mlsOldPendingOverlay");
-          if (ovEl) ovEl.style.display = "none";
-          if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
-        };
-      });
+         if (isOpen("mlsOldPendingOverlay")) {
+      var oldPendOv = document.getElementById("mlsOldPendingOverlay");
+      if (oldPendOv) { oldPendOv.remove(); return true; }
+    }
+
+    if (isOpen("mlsFaceModal")) {
+      if (typeof closeMlsFaceModal === "function") closeMlsFaceModal();
+      return true;
+    }
+
+    if (isOpen("fullQrOverlay")) {
+      if (typeof stopDirectQrCamera === "function") stopDirectQrCamera();
+      else document.getElementById("fullQrOverlay").classList.add("hidden");
+      return true;
+    }
+
+    if (isOpen("detailScreen")) {
+      var ds = document.getElementById("detailScreen");
+      ds.classList.add("hidden");
+      ds.style.display = "none";
+      ds.style.position = "";
+      ds.style.zIndex = "";
+      var hiddenOldOv = document.getElementById("mlsOldPendingOverlay");
+      if (hiddenOldOv && hiddenOldOv.style.display === "none") {
+        hiddenOldOv.style.display = "flex";
+        return true;
+      }
+      if (!isOpen("mlsBlockSearchModal") && typeof closeSubScreens === "function") closeSubScreens();
+      return true;
+    }
+
 
 
       if (isOpen("issueFormScreen")) {
@@ -4572,7 +4587,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         };
       });
 
-             body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
+      body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
         topArea.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
@@ -4586,28 +4601,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           var ovEl = document.getElementById("mlsOldPendingOverlay");
           if (ovEl) ovEl.style.display = "none";
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
-          var restoreOldOv = function() {
-            var det = document.getElementById("detailScreen");
-            if (det && det.classList.contains("hidden")) {
-              var o = document.getElementById("mlsOldPendingOverlay");
-              if (o) {
-                o.style.display = "flex";
-                try { history.pushState({ mlsOldPend: 1 }, ""); } catch(err) {}
-              }
-              window.removeEventListener("popstate", onBackFromDet);
-              if (obsDet) obsDet.disconnect();
-            }
-          };
-          var onBackFromDet = function() { setTimeout(restoreOldOv, 60); };
-          window.addEventListener("popstate", onBackFromDet);
-          var detEl = document.getElementById("detailScreen");
-          var obsDet = detEl ? new MutationObserver(restoreOldOv) : null;
-          if (obsDet) obsDet.observe(detEl, { attributes: true, attributeFilter: ["class"] });
         };
       });
-
-
-
 
       body.querySelectorAll("img[data-path]").forEach(function(im) {
         var p = im.getAttribute("data-path");
