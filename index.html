@@ -579,7 +579,9 @@
       titleEl.style.color = isRed ? "#f87171" : "#4ade80";
       document.getElementById('detPhone').innerText = "📞 " + (item.custPhone || "उपलब्ध नहीं");
       document.getElementById('detCallBtn').href = "tel:" + item.custPhone;
-      document.getElementById('detWaBtn').href = "https://wa.me" + (item.custPhone || "").replace(/\D/g, '');
+         var _waRaw = String(item.custPhone || "").replace(/\D/g, "");
+    var _waNum = (_waRaw.length === 10) ? ((/^(98|97|96)/.test(_waRaw) ? "977" : "91") + _waRaw) : _waRaw;
+    document.getElementById('detWaBtn').href = "whatsapp://send?phone=" + _waNum;
 
       var cust = (STATE.customers || new Array()).find(function(c) { return c.id === item.custId; });
       var imgEl = document.getElementById('detPhotoImg'), fbEl = document.getElementById('detPhotoFb');
@@ -4575,7 +4577,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         };
       });
 
-         body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
+             body.querySelectorAll(".mls-old-card-top").forEach(function(topArea) {
         topArea.onclick = function(e) {
           e.preventDefault();
           e.stopPropagation();
@@ -4586,12 +4588,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           var bkd = document.getElementById("mlsDrawerBackdrop");
           if (drw) drw.style.left = "-290px";
           if (bkd) bkd.style.display = "none";
+          var ovEl = document.getElementById("mlsOldPendingOverlay");
+          if (ovEl) ovEl.style.display = "none";
           if (entry && typeof openEntryDetail === "function") openEntryDetail(entry);
-          setTimeout(function() {
-            closeOldOv();
-          }, 120);
+          var restoreOldOv = function() {
+            var det = document.getElementById("detailScreen");
+            if (det && det.classList.contains("hidden")) {
+              var o = document.getElementById("mlsOldPendingOverlay");
+              if (o) {
+                o.style.display = "flex";
+                try { history.pushState({ mlsOldPend: 1 }, ""); } catch(err) {}
+              }
+              window.removeEventListener("popstate", onBackFromDet);
+              if (obsDet) obsDet.disconnect();
+            }
+          };
+          var onBackFromDet = function() { setTimeout(restoreOldOv, 60); };
+          window.addEventListener("popstate", onBackFromDet);
+          var detEl = document.getElementById("detailScreen");
+          var obsDet = detEl ? new MutationObserver(restoreOldOv) : null;
+          if (obsDet) obsDet.observe(detEl, { attributes: true, attributeFilter: ["class"] });
         };
       });
+
 
 
 
