@@ -3882,30 +3882,32 @@ setInterval(function() {
 <div id="mlsLicBox" style="position:fixed;inset:0;background:#0b1120;z-index:999999;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
 
   <div style="width:100%;max-width:390px;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:20px;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.75);">
-         <div style="margin:0 auto 12px auto;text-align:center;">
-        <svg width="92" height="92" viewBox="0 0 120 120" xmlns="http://w3.org" style="filter:drop-shadow(0 6px 14px rgba(56,189,248,0.45));">
+           <div style="margin:0 auto 14px auto;text-align:center;">
+        <svg width="104" height="104" viewBox="0 0 140 140" xmlns="http://w3.org" style="filter:drop-shadow(0 10px 18px rgba(0,0,0,0.75)) drop-shadow(0 0 14px rgba(56,189,248,0.45));">
           <defs>
-            <linearGradient id="mlsShield" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#f8fafc"/><stop offset="45%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/>
+            <linearGradient id="plat3d" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#e2e8f0"/><stop offset="65%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#334155"/>
             </linearGradient>
-            <linearGradient id="mlsGold" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/>
+            <linearGradient id="gold3d" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef9c3"/><stop offset="40%" stop-color="#facc15"/><stop offset="75%" stop-color="#ca8a04"/><stop offset="100%" stop-color="#713f12"/>
             </linearGradient>
-            <linearGradient id="mlsBat" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/>
+            <linearGradient id="cyanGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#7dd3fc"/><stop offset="50%" stop-color="#0284c7"/><stop offset="100%" stop-color="#0c4a6e"/>
             </linearGradient>
           </defs>
-          <path d="M60 6 L108 24 V60 C108 88 86 106 60 115 C34 106 12 88 12 60 V24 Z" fill="#0f172a" stroke="url(#mlsShield)" stroke-width="5"/>
-          <path d="M60 13 L101 29 V59 C101 83 82 99 60 107 C38 99 19 83 19 59 V29 Z" fill="none" stroke="url(#mlsGold)" stroke-width="2"/>
-          <rect x="52" y="18" width="16" height="5" rx="2" fill="url(#mlsShield)"/>
-          <rect x="44" y="23" width="32" height="20" rx="4" fill="url(#mlsBat)" stroke="#e0f2fe" stroke-width="1.5"/>
-          <polygon points="62,25 54,34 60,34 58,41 66,32 60,32" fill="#fef08a"/>
-          <text x="60" y="76" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="31" letter-spacing="2" fill="url(#mlsShield)" stroke="#0f172a" stroke-width="1">MLS</text>
-          <rect x="28" y="83" width="64" height="3" rx="1.5" fill="url(#mlsGold)"/>
+          <polygon points="70,6 126,38 126,102 70,134 14,102 14,38" fill="#090d16" stroke="url(#plat3d)" stroke-width="5.5"/>
+          <polygon points="70,14 118,42 118,98 70,126 22,98 22,42" fill="none" stroke="url(#gold3d)" stroke-width="2.2"/>
+          <rect x="61" y="21" width="18" height="5" rx="2" fill="url(#plat3d)"/>
+          <rect x="51" y="26" width="38" height="22" rx="5" fill="url(#cyanGlow)" stroke="#e0f2fe" stroke-width="1.8"/>
+          <polygon points="72,28 63,38 69,38 67,46 77,36 71,36" fill="#fef08a"/>
+          <text x="72" y="90" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="38" letter-spacing="2" fill="#020617">MLS</text>
+          <text x="70" y="88" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="38" letter-spacing="2" fill="url(#plat3d)" stroke="url(#gold3d)" stroke-width="1.1">MLS</text>
+          <rect x="34" y="96" width="72" height="3.5" rx="1.8" fill="url(#gold3d)"/>
         </svg>
-        <div style="font-family:Arial Black,sans-serif;font-weight:900;font-size:18px;letter-spacing:1.8px;background:linear-gradient(180deg,#ffffff 0%,#cbd5e1 55%,#64748b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 2px 10px rgba(148,163,184,0.3);margin-top:2px;">MUSHARRAF</div>
-        <div style="font-size:11px;font-weight:800;letter-spacing:3.2px;color:#fbbf24;margin-top:1px;">LIGHTING SOLUTION</div>
+        <div style="font-family:'Arial Black',Impact,sans-serif;font-weight:900;font-size:21px;letter-spacing:2.2px;background:linear-gradient(180deg,#ffffff 0%,#f1f5f9 38%,#94a3b8 72%,#475569 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #020617) drop-shadow(0 6px 10px rgba(0,0,0,0.85));margin-top:2px;">MUSHARRAF</div>
+        <div style="font-family:'Arial Black',sans-serif;font-size:11.5px;font-weight:900;letter-spacing:3.6px;background:linear-gradient(180deg,#fef08a 0%,#eab308 60%,#a16207 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #020617);margin-top:2px;">LIGHTING SOLUTION</div>
       </div>
+
 
     <p id="mlsLicSub" style="font-size:13px;color:#94a3b8;margin:0 0 14px;">ऐप चालू करने के लिए नाम, ईमेल और मोबाइल डालें</p>
 
@@ -4028,60 +4030,70 @@ setInterval(function() {
     this.disabled=false; this.textContent='✅ OTP वेरिफाई करें';
   };
 
-  btnBack1.onclick=()=>{mlsStep2.style.display='none';mlsStep1.style.display='block';lMsg.textContent='';};
-  btnChk.onclick=()=>{lMsg.style.color='#86efac';lMsg.textContent='🔄 स्टेटस चेक हो रहा है...';checkSaved();};
-  btnSw.onclick=()=>{localStorage.removeItem(K);location.reload();};
+    var mlsFirstBoot=true;
+    btnBack1.onclick=()=>{mlsStep2.style.display='none';mlsStep1.style.display='block';lMsg.textContent='';};
+    btnChk.onclick=()=>{
+      btnChk.disabled=true;
+      btnChk.textContent='⏳ जांच हो रही है...';
+      lMsg.style.color='#86efac';
+      lMsg.textContent='⏳ सर्वर से स्टेटस जांचा जा रहा है...';
+      checkSaved(true).finally(()=>{
+        btnChk.disabled=false;
+        btnChk.textContent='🔄 पेमेंट के बाद स्टेटस चेक करें';
+      });
+    };
+    btnSw.onclick=()=>{localStorage.removeItem(K);location.reload();};
 
-       async function checkSaved(){
-      await new Promise(res=>setTimeout(res,2200));
+    async function checkSaved(isManual){
+      if(mlsFirstBoot && !isManual){
+        mlsFirstBoot=false;
+        await new Promise(res=>setTimeout(res,2200));
+      }
       var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
       if(rType==='ADMIN'||rType==='STAFF'){
-        if(typeof mlsLicBox!=='undefined') mlsLicBox.style.display='none';
+        mlsLicBox.style.setProperty('display','none','important');
         return;
       }
       var s=JSON.parse(localStorage.getItem(K)||'null');
       if(!s || !s.email){
-        mlsLicBox.style.display='flex';
+        mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;';
         mlsStep1.style.display='block';
         mlsStep2.style.display='none';
         mlsRechargeBox.style.display='none';
         lMsg.textContent='';
         return;
       }
-      if(typeof mlsStep1!=='undefined') mlsStep1.style.display='none';
-      if(typeof mlsLicSub!=='undefined') mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
-      if(typeof mlsRechargeBox!=='undefined') mlsRechargeBox.style.display='block';
-      if(typeof lMsg!=='undefined'){ lMsg.style.color='#86efac'; lMsg.textContent='⏳ स्टेटस जांचा जा रहा है...'; }
+      lock('⏳ स्टेटस जांचा जा रहा है...',s);
       try{
-      if(!getUrl()){await new Promise(res=>setTimeout(res,600));} var r=await post('CHECK_LICENSE_STATUS',s);
-
-          if(r && (r.status==='ACTIVE' || r.active===true || (r.expiryMs && Number(r.expiryMs)>Date.now()))){
-        s.expiryMs=r.expiryMs||0;
-        localStorage.setItem(K,JSON.stringify(s));
-        open(r);
-
-             } else if(r && r.status==='NOT_FOUND'){
+        if(!getUrl()){await new Promise(res=>setTimeout(res,600));}
+        var r=await post('CHECK_LICENSE_STATUS',s);
+        var st=String((r&&r.status)||'').toUpperCase();
+        var isLive=(r && (st==='ACTIVE' || r.active===true) && st!=='LOCKED' && st!=='BLOCKED' && st!=='EXPIRED');
+        if(isLive){
+          s.expiryMs=r.expiryMs||0;
+          localStorage.setItem(K,JSON.stringify(s));
+          mlsLicBox.style.setProperty('display','none','important');
+          open(r);
+        } else if(r && st==='NOT_FOUND'){
           localStorage.removeItem(K);
-          mlsLicBox.style.display='flex';
+          mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;';
           mlsStep1.style.display='block';
           mlsStep2.style.display='none';
           mlsRechargeBox.style.display='none';
           lMsg.style.color='#fca5a5';
           lMsg.textContent='⚠️ आपका अकाउंट हटा दिया गया है। कृपया नया रजिस्ट्रेशन करें।';
-
         } else {
           s.expiryMs=0;
           localStorage.setItem(K,JSON.stringify(s));
-          lock((r && r.message) ? r.message : '⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!');
+          lock((r && r.message) ? r.message : '⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!', s);
         }
       }catch(e){
-        if(s.expiryMs && Date.now()<Number(s.expiryMs)){
-          open(s);
-        } else {
-          lock('⛔ कृपया अपना ईमेल, OTP और रिचार्ज सत्यापित करें!');
-        }
+        s.expiryMs=0;
+        localStorage.setItem(K,JSON.stringify(s));
+        lock('⛔ इंटरनेट या सर्वर से संपर्क नहीं हो पाया। कृपया दोबारा चेक करें!', s);
       }
     }
+
 
 
 
