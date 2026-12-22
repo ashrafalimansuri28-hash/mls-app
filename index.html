@@ -4003,7 +4003,16 @@ setInterval(function() {
       mlsWaPayBtn.href = 'https://wa.me' + String.fromCharCode(47) + ADMIN_WA + '?text=' + waTxt;
       };
 
-  var open=(u)=>{mlsLicBox.style.display='none';expMs=Number(u.expiryMs||0);};
+    var open=(u)=>{
+      var st=String((u&&u.status)||'').toUpperCase();
+      var exp=Number((u&&u.expiryMs)||0);
+      if(st==='LOCKED' || st==='BLOCKED' || st==='EXPIRED' || (st!=='ACTIVE' && u&&u.active!==true && exp<=Date.now())){
+        lock((u&&u.message)?u.message:'⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!',u);
+        return;
+      }
+      mlsLicBox.style.setProperty('display','none','important');
+      expMs=exp;
+    };
 
   btnOtp.onclick=async function(){
     var n=lName.value.trim(),e=lEmail.value.trim(),m=lMob.value.replace(/\D/g,'');
