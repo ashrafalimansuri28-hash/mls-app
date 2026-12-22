@@ -505,6 +505,13 @@
   }
 
 function applyMlsRolePermissions(profile) {
+  var loggedEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+  if (!loggedEm && profile && profile.loggedEmail) loggedEm = String(profile.loggedEmail).trim();
+  if (!loggedEm) {
+    var oldOv = document.getElementById('mlsNoAccessOverlay');
+    if (oldOv) oldOv.style.display = 'none';
+    return;
+  }
   var p = (profile && profile.perms) ? profile.perms : { daily: true, report: true, out: true, staffHist: true, mktHist: true };
   var tabMap = [
     { nav: 'navDaily', tab: 'tabDaily', allow: !!p.daily, key: 'DAILY' },
@@ -539,6 +546,7 @@ function applyMlsRolePermissions(profile) {
     if (typeof switchMainTab === 'function') switchMainTab(firstAllowed);
   }
 }
+
 
 function onDataReady(res) {
   if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
