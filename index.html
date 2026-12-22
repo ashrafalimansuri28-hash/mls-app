@@ -5001,11 +5001,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         var callBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#1e3a8a' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#3b82f6' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '📞 Call');
         callBtn.href = cleanPh ? ('tel:' + cleanPh) : 'javascript:alert("पहले ✏️ नंबर जोड़ें दबाकर मोबाइल नंबर सेव करें")';
 
-        var waBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#065f46' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#10b981' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '💬 WhatsApp');
-        if (cleanPh) { waBtn.href = 'https://wa.me' + waPh + '?text=' + waMsg; waBtn.target = '_blank'; }
-        else { waBtn.href = 'javascript:alert("पहले ✏️ नंबर जोड़ें दबाकर मोबाइल नंबर सेव करें")'; }
+               var waBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#065f46' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#10b981' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '💬 WhatsApp');
+        if (cleanPh) {
+          waBtn.href = 'whatsapp://send?phone=' + waPh + '&text=' + waMsg;
+        } else {
+          waBtn.href = 'javascript:alert("पहले ✏️ नंबर/फ़ोटो दबाकर मोबाइल नंबर सेव करें")';
+        }
 
-        var editProfBtn = mkEl('button', 'display:flex;align-items:center;justify-content:center;gap:4px;background:#312e81;color:#c7d2fe;border:1px solid #6366f1;border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;cursor:pointer;', '✏️ नंबर जोड़ें');
+        var editProfBtn = mkEl('button', 'display:flex;align-items:center;justify-content:center;gap:4px;background:#312e81;color:#c7d2fe;border:1px solid #6366f1;border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;cursor:pointer;', '✏️ नंबर/फ़ोटो');
         editProfBtn.type = 'button';
         editProfBtn.onclick = function() {
           var box = document.getElementById('st_edit_box_' + st.rowIdx);
@@ -5025,17 +5028,54 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         edPhInp.value = st.phone || '';
         editBox.appendChild(edPhInp);
 
-        var edSaveBtn = mkEl('button', 'width:100%;background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;', '💾 मोबाइल नंबर अपडेट करें');
+        var edNoteInp = mkEl('input', 'width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:10px;font-size:14px;margin-bottom:8px;');
+        edNoteInp.type = 'text';
+        edNoteInp.id = 'st_ed_note_' + st.rowIdx;
+        edNoteInp.placeholder = 'पद या एरिया नोट (जैसे: Field Boy, Virar East)';
+        edNoteInp.value = st.note || '';
+        editBox.appendChild(edNoteInp);
+
+        var edPhotoB64 = '';
+        var edPhotoLbl = mkEl('label', 'display:flex;align-items:center;justify-content:center;gap:6px;background:#1e293b;color:#38bdf8;border:1px dashed #38bdf8;border-radius:8px;padding:9px;font-size:12px;font-weight:800;margin-bottom:8px;cursor:pointer;', '📷 नई फ़ोटो चुनें (कैमरा / गैलरी)');
+        var edPhotoInp = document.createElement('input');
+        edPhotoInp.type = 'file';
+        edPhotoInp.accept = 'image/*';
+        edPhotoInp.style.display = 'none';
+        edPhotoInp.onchange = function() {
+          var f = edPhotoInp.files && edPhotoInp.files[0];
+          if (!f) return;
+          var rd = new FileReader();
+          rd.onload = function(ev) {
+            var im = new Image();
+            im.onload = function() {
+              var cv = document.createElement('canvas');
+              var sc = Math.min(1, 300 / im.width);
+              cv.width = Math.round(im.width * sc);
+              cv.height = Math.round(im.height * sc);
+              cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+              edPhotoB64 = cv.toDataURL('image/jpeg', 0.78);
+              edPhotoLbl.textContent = '✅ फ़ोटो तैयार है (' + f.name.slice(0, 12) + ')';
+            };
+            im.src = ev.target.result;
+          };
+          rd.readAsDataURL(f);
+        };
+        edPhotoLbl.appendChild(edPhotoInp);
+        editBox.appendChild(edPhotoLbl);
+
+        var edSaveBtn = mkEl('button', 'width:100%;background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;', '💾 नंबर, नोट व फ़ोटो सेव करें');
         edSaveBtn.type = 'button';
         edSaveBtn.onclick = function() {
           var newPh = String(document.getElementById('st_ed_ph_' + st.rowIdx).value || '').trim();
-          edSaveBtn.innerText = '⏳ अपडेट हो रहा है...';
-          callMlsPostApi({ type: 'UPDATE_STAFF_PROFILE', rowIdx: st.rowIdx, phone: newPh }, function(r) {
-            edSaveBtn.innerText = '💾 मोबाइल नंबर अपडेट करें';
-            if (r && r.ok) { alert('✅ मोबाइल नंबर अपडेट हो गया!'); openDrawerMyStaffPanel(); }
+          var newNt = String(document.getElementById('st_ed_note_' + st.rowIdx).value || '').trim();
+          edSaveBtn.innerText = '⏳ सेव हो रहा है...';
+          callMlsPostApi({ type: 'UPDATE_STAFF_PROFILE', rowIdx: st.rowIdx, phone: newPh, note: newNt, photoBase64: edPhotoB64 }, function(r) {
+            edSaveBtn.innerText = '💾 नंबर, नोट व फ़ोटो सेव करें';
+            if (r && r.ok) { alert('✅ प्रोफ़ाइल अपडेट हो गई!'); openDrawerMyStaffPanel(); }
             else { alert('❌ त्रुटि: ' + (r ? r.error : 'अपडेट नहीं हुआ')); }
           });
         };
+
         editBox.appendChild(edSaveBtn);
         card.appendChild(editBox);
 
