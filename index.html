@@ -660,7 +660,11 @@ function mlsMatchesSelectedStaff(it) {
   var stf = window.MLS_STAFF_FILTER;
   if (!stf) return true;
   var rowStf = String(it.staff || '').trim().toLowerCase();
-  return (stf.name && rowStf === stf.name.toLowerCase());
+  var rowEm = String(it.staffEmail || it.ownerEmail || '').trim().toLowerCase();
+  if (stf.name && rowStf === stf.name.toLowerCase()) return true;
+  if (stf.email && (rowEm === stf.email.toLowerCase() || rowStf === stf.email.toLowerCase())) return true;
+  if (stf.email === 'ashrafalimansuri28@gmail.com' && (rowStf === 'admin' || !rowStf)) return true;
+  return false;
 }
 
 function renderDailyList() {
@@ -4709,19 +4713,43 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     .catch(function(err) { if (onDone) onDone({ ok: false, error: String(err) }); });
   }
 
+  window.MLS_BACK_TO_STAFF_LIST = false;
+
   window.filterByMlsStaff = function(staffEmail, staffName) {
     window.MLS_STAFF_FILTER = { email: staffEmail, name: staffName };
+    window.MLS_BACK_TO_STAFF_LIST = true;
     var modal = document.getElementById('mlsMyStaffModal');
     if (modal) modal.style.display = 'none';
+    try { history.pushState({ mlsStaffView: true }, '', '#staff-view'); } catch (e) {}
     if (typeof switchMainTab === 'function') switchMainTab('DAILY');
-    if (typeof renderDailyList === 'function') renderDailyList();
-  };
-
-  window.clearMlsStaffFilter = function() {
-    window.MLS_STAFF_FILTER = null;
     if (typeof renderDailyList === 'function') renderDailyList();
     if (typeof renderHistoryList === 'function') renderHistoryList();
   };
+
+  window.clearMlsStaffFilter = function(reopenStaffModal) {
+    window.MLS_STAFF_FILTER = null;
+    if (typeof renderDailyList === 'function') renderDailyList();
+    if (typeof renderHistoryList === 'function') renderHistoryList();
+    if (reopenStaffModal) {
+      window.MLS_BACK_TO_STAFF_LIST = false;
+      openDrawerMyStaffPanel();
+    }
+  };
+
+  window.addEventListener('popstate', function() {
+    var modal = document.getElementById('mlsMyStaffModal');
+    if (modal && modal.style.display === 'flex') {
+      modal.style.display = 'none';
+      return;
+    }
+    if (window.MLS_STAFF_FILTER && window.MLS_BACK_TO_STAFF_LIST) {
+      window.MLS_BACK_TO_STAFF_LIST = false;
+      window.MLS_STAFF_FILTER = null;
+      if (typeof renderDailyList === 'function') renderDailyList();
+      if (typeof renderHistoryList === 'function') renderHistoryList();
+      openDrawerMyStaffPanel();
+    }
+  });
 
   window.mlsDeleteCardEntry = function(sheetName, rowIdx) {
     var oldDlg = document.getElementById('mlsRedDeleteModal');
@@ -4729,16 +4757,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     var dlg = document.createElement('div');
     dlg.id = 'mlsRedDeleteModal';
-    dlg.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.88);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
+    dlg.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.9);backdrop-filter:blur(5px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
     dlg.innerHTML =
-      '<div style="width:100%;max-width:340px;background:linear-gradient(180deg,#1e0b0b 0%,#0f172a 100%);border:2px solid #ef4444;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(239,68,68,0.35);text-align:center;">' +
-        '<div style="width:48px;height:48px;margin:0 auto 10px;background:#7f1d1d;border:1px solid #f87171;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;">🗑️</div>' +
-        '<div style="color:#fca5a5;font-size:17px;font-weight:900;">एंट्री हमेशा के लिए डिलीट करें?</div>' +
-        '<div style="color:#cbd5e1;font-size:12px;margin-top:6px;line-height:1.5;">यह रिकॉर्ड Google Sheet से स्थायी रूप से हट जाएगा और वापस नहीं आएगा।</div>' +
-        '<div id="mlsRedDelStatus" style="color:#facc15;font-size:12px;font-weight:800;margin-top:10px;display:none;">⏳ डिलीट हो रहा है...</div>' +
+      '<div style="width:100%;max-width:350px;background:linear-gradient(180deg,#220a0a 0%,#0f172a 100%);border:2px solid #ef4444;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(239,68,68,0.4);text-align:center;">' +
+        '<div style="width:52px;height:52px;margin:0 auto 12px;background:#7f1d1d;border:1.5px solid #f87171;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;">🗑️</div>' +
+        '<div style="color:#fca5a5;font-size:18px;font-weight:900;">एंट्री हमेशा के लिए डिलीट करें?</div>' +
+        '<div style="color:#cbd5e1;font-size:12px;margin-top:6px;line-height:1.5;">यह रिकॉर्ड Google Sheet से स्थायी रूप से हट जाएगा।</div>' +
+        '<div id="mlsRedDelStatus" style="color:#facc15;font-size:13px;font-weight:800;margin-top:12px;display:none;">⏳ डिलीट हो रहा है...</div>' +
         '<div id="mlsRedDelBtns" style="display:flex;gap:10px;margin-top:18px;">' +
-          '<button type="button" onclick="document.getElementById(\'mlsRedDeleteModal\').remove()" style="flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer;">रद्द करें</button>' +
-          '<button type="button" id="mlsConfirmDelBtn" style="flex:1;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:1px solid #f87171;border-radius:10px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;">🗑️ हाँ, डिलीट करें</button>' +
+          '<button type="button" onclick="document.getElementById(\'mlsRedDeleteModal\').remove()" style="flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:12px;padding:12px;font-weight:800;font-size:14px;cursor:pointer;">रद्द करें</button>' +
+          '<button type="button" id="mlsConfirmDelBtn" style="flex:1;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:1px solid #f87171;border-radius:12px;padding:12px;font-weight:900;font-size:14px;cursor:pointer;">🗑️ हाँ, डिलीट करें</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(dlg);
@@ -4765,62 +4793,122 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     };
   };
 
+  window.closeDrawerMyStaffPanel = function() {
+    var modal = document.getElementById('mlsMyStaffModal');
+    if (modal) modal.style.display = 'none';
+  };
+
   window.openDrawerMyStaffPanel = function() {
-    closeMlsSideDrawer();
+    if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+    try { history.pushState({ mlsStaffModal: true }, '', '#my-staff'); } catch (e) {}
     var modal = document.getElementById('mlsMyStaffModal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'mlsMyStaffModal';
-      modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.96);z-index:9998;display:flex;flex-direction:column;padding:14px;overflow-y:auto;';
+      modal.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;background:#020617;z-index:9998;display:flex;flex-direction:column;overflow:hidden;';
       document.body.appendChild(modal);
     }
     modal.style.display = 'flex';
-    modal.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:12px;">' +
-      '<div style="color:#facc15;font-weight:900;font-size:16px;">👷 मेरा स्टाफ (लिस्ट व परमिशन)</div>' +
-      '<button type="button" onclick="document.getElementById(\'mlsMyStaffModal\').style.display=\'none\'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;">✕ बंद करें</button>' +
-    '</div><div id="mlsMyStaffListBody" style="color:#94a3b8;text-align:center;padding:20px;">⏳ स्टाफ लिस्ट लोड हो रही है...</div>';
+    modal.innerHTML =
+      '<div style="background:linear-gradient(135deg,#0f172a,#1e293b);border-bottom:1.5px solid #334155;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">' +
+        '<div style="display:flex;align-items:center;gap:10px;">' +
+          '<button type="button" onclick="closeDrawerMyStaffPanel()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:10px;padding:8px 12px;font-weight:900;font-size:13px;cursor:pointer;">← बैक</button>' +
+          '<div><div style="color:#facc15;font-weight:900;font-size:16px;">👷 मेरा स्टाफ कंट्रोल</div><div style="color:#94a3b8;font-size:11px;">लाइव हिसाब व मोबाइल परमिशन</div></div>' +
+        '</div>' +
+        '<button type="button" onclick="openDrawerMyStaffPanel()" style="background:#0f172a;color:#4ade80;border:1px solid #22c55e;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12px;cursor:pointer;">🔄 रिफ्रेश</button>' +
+      '</div>' +
+      '<div style="padding:10px 14px;background:#090d16;border-bottom:1px solid #1e293b;flex-shrink:0;">' +
+        '<input type="text" id="mlsMyStaffSearchInp" oninput="filterMlsStaffCardsUI()" placeholder="🔍 स्टाफ का नाम या ईमेल खोजें..." style="width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border:1.5px solid #334155;border-radius:12px;padding:11px 14px;font-size:14px;outline:none;">' +
+      '</div>' +
+      '<div id="mlsMyStaffListBody" style="flex:1;overflow-y:auto;padding:14px 14px 40px;color:#94a3b8;text-align:center;">⏳ स्टाफ लिस्ट लोड हो रही है...</div>';
 
     callMlsPostApi({ type: 'GET_MY_STAFF' }, function(res) {
       var body = document.getElementById('mlsMyStaffListBody');
       if (!body) return;
       if (!res || !res.ok) {
-        body.innerHTML = '<div style="color:#f87171;">❌ त्रुटि: ' + (res ? res.error : 'डेटा नहीं मिला') + '</div>';
+        body.innerHTML = '<div style="color:#f87171;padding:20px;">❌ त्रुटि: ' + (res ? res.error : 'डेटा नहीं मिला') + '</div>';
         return;
       }
       var list = res.staffList || [];
       if (!list.length) {
-        body.innerHTML = '<div>कोई स्टाफ नहीं मिला। Google Sheet की Staff_Master में स्टाफ जोड़ें।</div>';
+        body.innerHTML = '<div style="padding:20px;">कोई स्टाफ नहीं मिला। Google Sheet की Staff_Master में स्टाफ जोड़ें।</div>';
         return;
       }
       var dailyAll = (window.STATE && STATE.dailyList) ? STATE.dailyList : [];
+      var histAll = (window.STATE && STATE.marketHistoryList) ? STATE.marketHistoryList : [];
+      var allEntries = dailyAll.concat(histAll);
+
+      function makePermPill(id, label, checked, isDanger) {
+        var borderCol = isDanger ? '#7f1d1d' : '#1e293b';
+        var bgCol = isDanger ? 'rgba(127,29,29,0.22)' : '#090d16';
+        var txtCol = isDanger ? '#fca5a5' : '#f1f5f9';
+        return '<label for="' + id + '" style="display:flex;align-items:center;gap:10px;background:' + bgCol + ';border:1.5px solid ' + borderCol + ';border-radius:10px;padding:10px 12px;cursor:pointer;margin:0;box-sizing:border-box;">' +
+          '<input type="checkbox" id="' + id + '" ' + (checked ? 'checked' : '') + ' style="width:20px !important;height:20px !important;min-width:20px;margin:0;accent-color:' + (isDanger ? '#ef4444' : '#22c55e') + ';cursor:pointer;">' +
+          '<span style="font-size:13px;font-weight:800;color:' + txtCol + ';line-height:1.2;">' + label + '</span>' +
+        '</label>';
+      }
+
       var h = '';
       list.forEach(function(st) {
-        var pendBat = 0;
-        dailyAll.forEach(function(d) {
-          if (String(d.staff || '').trim().toLowerCase() === st.name.toLowerCase()) pendBat += Number(d.pendingCount || 0);
+        var issBat = 0, retBat = 0, pendBat = 0;
+        var stNmLow = String(st.name || '').trim().toLowerCase();
+        var stEmLow = String(st.email || '').trim().toLowerCase();
+        allEntries.forEach(function(d) {
+          var dStf = String(d.staff || '').trim().toLowerCase();
+          var dEm = String(d.staffEmail || '').trim().toLowerCase();
+          var match = (stNmLow && dStf === stNmLow) || (stEmLow && (dEm === stEmLow || dStf === stEmLow)) || (stEmLow === 'ashrafalimansuri28@gmail.com' && (dStf === 'admin' || !dStf));
+          if (match) {
+            var issArr = String(d.issued || '').split(',').filter(function(x) { return x.trim(); });
+            var retArr = String(d.returned || '').split(',').filter(function(x) { return x.trim(); });
+            issBat += issArr.length;
+            retBat += retArr.length;
+            pendBat += Number(d.pendingCount || 0);
+          }
         });
         var isBlk = String(st.status || '').toUpperCase().indexOf('BLOCK') !== -1 || String(st.status || '').toUpperCase().indexOf('LOCK') !== -1;
-        h += '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;text-align:left;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<div><div style="color:#fff;font-weight:900;font-size:14px;">👷 ' + (st.name || 'स्टाफ') + '</div>' +
-            '<div style="color:#94a3b8;font-size:11px;">' + st.email + '</div></div>' +
-            '<div style="text-align:right;"><div style="color:#f87171;font-weight:900;font-size:13px;">🔋 बाकी: ' + pendBat + '</div>' +
-            '<button type="button" onclick="filterByMlsStaff(\'' + st.email + '\',\'' + st.name.replace(/'/g, '') + '\')" style="margin-top:4px;background:#2563eb;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">👁️ सिर्फ़ इसका डेटा देखें</button></div>' +
+        var safeName = String(st.name || 'स्टाफ').replace(/'/g, '');
+        h += '<div class="mls-staff-card-item" data-search="' + (stNmLow + ' ' + stEmLow) + '" style="background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1.5px solid ' + (isBlk ? '#ef4444' : '#334155') + ';border-radius:16px;padding:15px;margin-bottom:16px;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,0.4);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+            '<div>' +
+              '<div style="color:#fff;font-weight:900;font-size:16px;">👷 ' + (st.name || 'स्टाफ') + '</div>' +
+              '<div style="color:#94a3b8;font-size:12px;margin-top:2px;word-break:break-all;">' + st.email + '</div>' +
+            '</div>' +
+            '<span style="background:' + (isBlk ? '#7f1d1d' : '#14532d') + ';color:' + (isBlk ? '#fca5a5' : '#86efac') + ';border:1px solid ' + (isBlk ? '#ef4444' : '#22c55e') + ';border-radius:8px;padding:4px 8px;font-size:11px;font-weight:900;white-space:nowrap;">' + (isBlk ? '🚫 BLOCKED' : '✅ ACTIVE') + '</span>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;font-size:11px;color:#e2e8f0;">' +
-            '<label><input type="checkbox" id="st_acc_' + st.rowIdx + '" ' + (st.staffAccess ? 'checked' : '') + '> Daily Entry</label>' +
-            '<label><input type="checkbox" id="st_del_' + st.rowIdx + '" ' + (st.allowDelete ? 'checked' : '') + '> Allow Delete</label>' +
-            '<label><input type="checkbox" id="st_rep_' + st.rowIdx + '" ' + (st.reportAccess ? 'checked' : '') + '> Staff Report</label>' +
-            '<label><input type="checkbox" id="st_out_' + st.rowIdx + '" ' + (st.outAccess ? 'checked' : '') + '> Staff Out</label>' +
-            '<label><input type="checkbox" id="st_sh_' + st.rowIdx + '" ' + (st.staffHistAccess ? 'checked' : '') + '> Staff History</label>' +
-            '<label><input type="checkbox" id="st_mh_' + st.rowIdx + '" ' + (st.mktHistAccess ? 'checked' : '') + '> Market History</label>' +
-            '<label><input type="checkbox" id="st_mc_' + st.rowIdx + '" ' + (st.missedCallAccess ? 'checked' : '') + '> Missed Call</label>' +
-            '<label style="color:#f87171;"><input type="checkbox" id="st_blk_' + st.rowIdx + '" ' + (isBlk ? 'checked' : '') + '> 🚫 Block Staff</label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;">' +
+            '<div style="background:#172554;border:1px solid #1d4ed8;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:10px;color:#93c5fd;font-weight:700;">कुल इश्यू</div><div style="font-size:16px;font-weight:900;color:#fff;margin-top:2px;">' + issBat + '</div></div>' +
+            '<div style="background:#450a0a;border:1px solid #b91c1c;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:10px;color:#fca5a5;font-weight:700;">कुल बाकी</div><div style="font-size:16px;font-weight:900;color:#f87171;margin-top:2px;">' + pendBat + '</div></div>' +
+            '<div style="background:#052e16;border:1px solid #15803d;border-radius:10px;padding:8px;text-align:center;"><div style="font-size:10px;color:#86efac;font-weight:700;">कुल जमा</div><div style="font-size:16px;font-weight:900;color:#4ade80;margin-top:2px;">' + retBat + '</div></div>' +
           '</div>' +
-          '<button type="button" id="st_save_btn_' + st.rowIdx + '" onclick="saveMlsStaffRowPerms(' + st.rowIdx + ')" style="margin-top:10px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;font-size:12px;cursor:pointer;">💾 परमिशन सेव करें</button>' +
+          '<button type="button" onclick="filterByMlsStaff(\'' + st.email + '\',\'' + safeName + '\')" style="margin-top:12px;width:100%;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:10px;font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">' +
+            '<span>👁️</span><span>इस स्टाफ का पूरा लाइव डेटा व पुराना पेंडिंग देखें</span>' +
+          '</button>' +
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px solid #1e293b;">' +
+            '<div style="font-size:11px;color:#94a3b8;font-weight:800;margin-bottom:8px;">⚙️ मोबाइल परमिशन कंट्रोल:</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+              makePermPill('st_acc_' + st.rowIdx, 'Daily Entry', st.staffAccess, false) +
+              makePermPill('st_del_' + st.rowIdx, 'Allow Delete', st.allowDelete, false) +
+              makePermPill('st_rep_' + st.rowIdx, 'Staff Report', st.reportAccess, false) +
+              makePermPill('st_out_' + st.rowIdx, 'Staff Out', st.outAccess, false) +
+              makePermPill('st_sh_' + st.rowIdx, 'Staff History', st.staffHistAccess, false) +
+              makePermPill('st_mh_' + st.rowIdx, 'Market History', st.mktHistAccess, false) +
+              makePermPill('st_mc_' + st.rowIdx, 'Missed Call', st.missedCallAccess, false) +
+              makePermPill('st_blk_' + st.rowIdx, '🚫 Block Staff', isBlk, true) +
+            '</div>' +
+          '</div>' +
+          '<button type="button" id="st_save_btn_' + st.rowIdx + '" onclick="saveMlsStaffRowPerms(' + st.rowIdx + ')" style="margin-top:12px;width:100%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:11px;font-weight:900;font-size:13px;cursor:pointer;">💾 परमिशन सेव करें</button>' +
         '</div>';
       });
       body.innerHTML = h;
+    });
+  };
+
+  window.filterMlsStaffCardsUI = function() {
+    var q = String((document.getElementById('mlsMyStaffSearchInp') || {}).value || '').toLowerCase().trim();
+    var cards = document.querySelectorAll('.mls-staff-card-item');
+    cards.forEach(function(c) {
+      var txt = String(c.getAttribute('data-search') || '');
+      c.style.display = (!q || txt.indexOf(q) !== -1) ? 'block' : 'none';
     });
   };
 
@@ -4848,6 +4936,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     });
   };
+
 
   window.mlsLogoutAccount = function() {
     var newEm = prompt('अपना ईमेल आईडी लिखें (लॉगिन / अकाउंट बदलने के लिए):', '');
