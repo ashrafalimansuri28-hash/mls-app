@@ -552,7 +552,21 @@ function onDataReady(res) {
   if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
   STATE = res;
   document.getElementById('loadingBox').classList.add('hidden');
+  var isDenied = (res.license && res.license.valid === false) || (res.profile && res.profile.isBlocked === true) || (res.profile && res.profile.role === 'UNREGISTERED');
+  if (isDenied) {
+    var lockOv = document.getElementById('mlsNoAccessOverlay');
+    if (!lockOv) {
+      lockOv = document.createElement('div');
+      lockOv.id = 'mlsNoAccessOverlay';
+      lockOv.style.cssText = 'position:fixed;inset:0;background:#020617;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f87171;text-align:center;padding:24px;font-weight:800;font-size:18px;';
+      document.body.appendChild(lockOv);
+    }
+    lockOv.innerHTML = '🔒 आपका अकाउंट बंद (LOCKED) है या रजिस्टर्ड नहीं है।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया एडमिन से संपर्क करें या सही ईमेल से लॉगिन करें।</span><button type="button" onclick="mlsLogoutAccount()" style="margin-top:18px;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13px;cursor:pointer;">🚪 दूसरा ईमेल डालें</button>';
+    lockOv.style.display = 'flex';
+    return;
+  }
   applyMlsRolePermissions(res.profile);
+
   if (res.stats) {
     var issV = Number(res.stats.issued || 0);
     var retV = Number(res.stats.returned || 0);
@@ -4566,7 +4580,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
      <div id="mlsDrawerUserBox" style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:10px 12px;margin-bottom:10px;">
       <div style="font-size:10px;color:#94a3b8;font-weight:700;">लॉगिन ईमेल (Account):</div>
       <div id="mlsDrawerUserEmail" style="font-size:12px;color:#38bdf8;font-weight:800;word-break:break-all;margin-top:2px;">जाँच हो रही है...</div>
-      <div id="mlsDrawerUserRole" style="font-size:10px;color:#34d399;font-weight:700;margin-top:3px;"></div>
+           <div id="mlsDrawerUserRole" style="display:block;width:100%;box-sizing:border-box;text-align:center;font-size:11px;font-weight:800;margin-top:6px;padding:6px 10px;border-radius:8px;"></div>
+
     </div>
 
     <div id="mlsDrawerMenuList" style="display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
