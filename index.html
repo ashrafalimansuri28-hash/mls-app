@@ -4007,14 +4007,28 @@ setInterval(function() {
   btnChk.onclick=()=>{lMsg.style.color='#86efac';lMsg.textContent='🔄 स्टेटस चेक हो रहा है...';checkSaved();};
   btnSw.onclick=()=>{localStorage.removeItem(K);location.reload();};
 
-    async function checkSaved(){
-      var s=JSON.parse(localStorage.getItem(K)||'null'); if(!s)return;
+       async function checkSaved(){
+      await new Promise(res=>setTimeout(res,2200));
+      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
+      if(rType==='ADMIN'||rType==='STAFF'){
+        if(typeof mlsLicBox!=='undefined') mlsLicBox.style.display='none';
+        return;
+      }
+      var s=JSON.parse(localStorage.getItem(K)||'null');
+      if(!s || !s.email){
+        mlsLicBox.style.display='flex';
+        mlsStep1.style.display='block';
+        mlsStep2.style.display='none';
+        mlsRechargeBox.style.display='none';
+        lMsg.textContent='';
+        return;
+      }
       if(typeof mlsStep1!=='undefined') mlsStep1.style.display='none';
       if(typeof mlsLicSub!=='undefined') mlsLicSub.textContent=(s.name||'')+' ('+(s.mobile||'')+')';
       if(typeof mlsRechargeBox!=='undefined') mlsRechargeBox.style.display='block';
       if(typeof lMsg!=='undefined'){ lMsg.style.color='#86efac'; lMsg.textContent='⏳ स्टेटस जांचा जा रहा है...'; }
       try{
- if(!getUrl()){await new Promise(res=>setTimeout(res,600));} var r=await post('CHECK_LICENSE_STATUS',s);
+      if(!getUrl()){await new Promise(res=>setTimeout(res,600));} var r=await post('CHECK_LICENSE_STATUS',s);
 
         if(r && r.success){
           s.expiryMs=r.expiryMs;
