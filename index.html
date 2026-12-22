@@ -631,61 +631,83 @@ function onDataReady(res) {
         renderStaffTab(tab);
       }
     }
-    function buildCardHtml(item, idx, listType) {
-      var isRed = item.pendingCount > 0;
-      var cardCls = isRed ? "tx-card is-red" : "tx-card is-green";
-      var titleCls = isRed ? "c-title-red" : "c-title-green";
-      var countCls = isRed ? "bat-count-red" : "bat-count-green";
-      var firstChar = (item.custName || "G").charAt(0).toUpperCase();
-      return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
-             '<div style="display:flex;align-items:center;flex:1;min-width:0;">' +
-             '<div class="c-pic">' + firstChar + '</div>' +
-             '<div style="min-width:0;">' +
-             '<div class="' + titleCls + '">' + item.custId + ' - ' + item.custName + '</div>' +
-             '<div class="c-sub">📶 ' + (item.staff || 'Admin') + ' | 🏪 ' + (item.market || '-') + '</div>' +
-             '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🔋 ' + item.issued + '</div>' +
-             '</div></div>' +
-             '<div style="text-align:right;margin-left:8px;">' +
-             '<div class="' + countCls + '">🔋 ' + item.pendingCount + '</div>' +
-             '<div style="font-size:11px;color:' + (isRed ? '#f87171' : '#4ade80') + ';font-weight:700;">' + (isRed ? 'बाकी है' : 'जमा ✅') + '</div>' +
-             '</div></div>';
-    }
+  function buildCardHtml(item, idx, listType) {
+  var isRed = item.pendingCount > 0;
+  var cardCls = isRed ? "tx-card is-red" : "tx-card is-green";
+  var titleCls = isRed ? "c-title-red" : "c-title-green";
+  var countCls = isRed ? "bat-count-red" : "bat-count-green";
+  var firstChar = (item.custName || "G").charAt(0).toUpperCase();
+  var canDel = !!(window.STATE && STATE.profile && STATE.profile.perms && STATE.profile.perms.deleteAllow);
+  var delBtnHtml = canDel
+    ? '<button type="button" onclick="event.stopPropagation();mlsDeleteCardEntry(\'' + (item.sheet || 'Daily_Transactions') + '\',' + Number(item.rowIdx || 0) + ')" style="margin-top:6px;background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;">🗑️ डिलीट</button>'
+    : '';
+  return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
+    '<div style="display:flex;align-items:center;flex:1;min-width:0;">' +
+      '<div class="c-pic">' + firstChar + '</div>' +
+      '<div style="min-width:0;">' +
+        '<div class="' + titleCls + '">' + item.custId + ' - ' + item.custName + '</div>' +
+        '<div class="c-sub">👷 ' + (item.staff || 'Admin') + ' | 🏪 ' + (item.market || '-') + '</div>' +
+        '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🔋 ' + item.issued + '</div>' +
+      '</div></div>' +
+    '<div style="text-align:right;margin-left:8px;">' +
+      '<div class="' + countCls + '">🔋 ' + item.pendingCount + '</div>' +
+      '<div style="font-size:11px;color:' + (isRed ? '#f87171' : '#4ade80') + ';font-weight:700;">' + (isRed ? 'बाकी है' : 'जमा ✅') + '</div>' +
+      delBtnHtml +
+    '</div></div>';
+}
 
-    function renderDailyList() {
-    var q = document.getElementById('dailySearch').value.toLowerCase().trim();
-    var list = STATE.dailyList || new Array();
-    var html = "";
-    for (var i = 0; i < list.length; i++) {
-      var it = list[i];
-      if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
-      html += buildCardHtml(it, i, "DAILY");
-    }
-    document.getElementById('dailyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>आज अभी तक कोई बैटरी इश्यू नहीं हुई है।</div>";
+function mlsMatchesSelectedStaff(it) {
+  var stf = window.MLS_STAFF_FILTER;
+  if (!stf) return true;
+  var rowStf = String(it.staff || '').trim().toLowerCase();
+  return (stf.name && rowStf === stf.name.toLowerCase());
+}
+
+function renderDailyList() {
+  var q = document.getElementById('dailySearch').value.toLowerCase().trim();
+  var list = STATE.dailyList || new Array();
+  var html = "";
+  if (window.MLS_STAFF_FILTER) {
+    html += '<div style="background:#1e3a8a;border:1px solid #3b82f6;border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:12px;font-weight:800;">' +
+      '<span>👷 स्टाफ फ़िल्टर: ' + window.MLS_STAFF_FILTER.name + '</span>' +
+      '<button type="button" onclick="clearMlsStaffFilter()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">↩️ सभी दिखाएं</button>' +
+    '</div>';
   }
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i];
+    if (!mlsMatchesSelectedStaff(it)) continue;
+    if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market + " " + it.staff).toLowerCase().indexOf(q) === -1) continue;
+    html += buildCardHtml(it, i, "DAILY");
+  }
+  document.getElementById('dailyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>आज अभी तक कोई एंट्री नहीं है</div>";
+}
 
-    function renderHistoryList() {
-      var q = document.getElementById('histSearch').value.toLowerCase().trim();
-      var list = STATE.marketHistoryList || new Array();
-      var html = "";
-      for (var i = 0; i < list.length; i++) {
-        var it = list[i];
-        if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market).toLowerCase().indexOf(q) === -1) continue;
-        html += buildCardHtml(it, i, "HIST");
-      }
-      document.getElementById('historyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>कोई पुरानी हिस्ट्री नहीं मिली।</div>";
-    }
+function renderHistoryList() {
+  var q = document.getElementById('histSearch').value.toLowerCase().trim();
+  var list = STATE.marketHistoryList || new Array();
+  var html = "";
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i];
+    if (!mlsMatchesSelectedStaff(it)) continue;
+    if (q && (it.custId + " " + it.custName + " " + it.issued + " " + it.market + " " + it.staff).toLowerCase().indexOf(q) === -1) continue;
+    html += buildCardHtml(it, i, "HIST");
+  }
+  document.getElementById('historyCardsBox').innerHTML = html || "<div class='card' style='text-align:center;color:#94a3b8;'>कोई पुरानी मार्केट हिस्ट्री नहीं मिली</div>";
+}
 
-    function renderStaffTab(tab) {
-      var list = STATE.dailyList || new Array();
-      var titleMap = { REPORT: "📊 आज की स्टाफ रिपोर्ट", OUT: "🔋 स्टाफ आउट (बाकी बैटरी वाले ग्राहक)", STAFF_HIST: "📜 आज की पूरी स्टाफ हिस्ट्री" };
-      document.getElementById('staffTabTitle').innerText = titleMap[tab] || "रिपोर्ट";
-      var html = "";
-      for (var i = 0; i < list.length; i++) {
-        if (tab === "OUT" && list[i].pendingCount === 0) continue;
-        html += buildCardHtml(list[i], i, "DAILY");
-      }
-      document.getElementById('staffReportBox').innerHTML = html || "<div style='color:#94a3b8;text-align:center;padding:12px;'>कोई रिकॉर्ड नहीं मिला।</div>";
-    }
+function renderStaffTab(tab) {
+  var list = STATE.dailyList || new Array();
+  var titleMap = { REPORT: "📊 आज की स्टाफ रिपोर्ट", OUT: "🔋 स्टाफ आउट (बाकी बैटरी वाले ग्राहक)", STAFF_HIST: "📜 आज की पूरी स्टाफ हिस्ट्री" };
+  document.getElementById('staffTabTitle').innerText = titleMap[tab] || "रिपोर्ट";
+  var html = "";
+  for (var i = 0; i < list.length; i++) {
+    if (!mlsMatchesSelectedStaff(list[i])) continue;
+    if (tab === "OUT" && list[i].pendingCount === 0) continue;
+    html += buildCardHtml(list[i], i, "DAILY");
+  }
+  document.getElementById('staffReportBox').innerHTML = html || "<div style='color:#94a3b8;text-align:center;padding:12px;'>कोई रिकॉर्ड नहीं है</div>";
+}
+
 
     function openDetailByIndex(listType, idx) {
       var item = (listType === "DAILY") ? STATE.dailyList[idx] : STATE.marketHistoryList[idx];
@@ -4584,9 +4606,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     </div>
 
-    <div id="mlsDrawerMenuList" style="display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
+      <div id="mlsDrawerMenuList" style="display:flex;flex-direction:column;gap:10px;flex:1;overflow-y:auto;">
       <button type="button" id="mlsMenuAdminBtn" onclick="openDrawerAdminUsers()" style="display:none;width:100%;text-align:left;background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
-        <span>👑</span><span>Admin Users (लाइसेंस कंट्रोल)</span>
+        <span>👑</span><span>Admin Users (क्लाइंट कंट्रोल)</span>
+      </button>
+
+      <button type="button" id="mlsMenuMyStaffBtn" onclick="openDrawerMyStaffPanel()" style="display:none;width:100%;text-align:left;background:#1e293b;color:#facc15;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
+        <span>👷</span><span>मेरा स्टाफ (लिस्ट व परमिशन)</span>
       </button>
 
       <button type="button" id="mlsMenuBlockBtn" onclick="openDrawerBlockSearch()" style="display:flex;width:100%;text-align:left;background:#1e293b;color:#f87171;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
@@ -4666,7 +4692,122 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-  // केवल सुपर एडमिन को ही Admin Users दिखाएं + मेन्यू में ईमेल व डायरेक्ट लॉगिन चलाएं
+  // केवल सुपर एडमिन को Admin Users + मालिक को मेरा स्टाफ पैनल + कार्ड डिलीट + पीले बैज में असली नाम
+  window.MLS_STAFF_FILTER = null;
+
+  window.filterByMlsStaff = function(staffEmail, staffName) {
+    window.MLS_STAFF_FILTER = { email: staffEmail, name: staffName };
+    var modal = document.getElementById('mlsMyStaffModal');
+    if (modal) modal.style.display = 'none';
+    if (typeof switchMainTab === 'function') switchMainTab('DAILY');
+    if (typeof renderDailyList === 'function') renderDailyList();
+  };
+
+  window.clearMlsStaffFilter = function() {
+    window.MLS_STAFF_FILTER = null;
+    if (typeof renderDailyList === 'function') renderDailyList();
+    if (typeof renderHistoryList === 'function') renderHistoryList();
+  };
+
+  window.mlsDeleteCardEntry = function(sheetName, rowIdx) {
+    if (!confirm('क्या आप वाकई इस एंट्री को हमेशा के लिए डिलीट करना चाहते हैं?')) return;
+    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    google.script.run.withSuccessHandler(function(res) {
+      if (res && res.ok) {
+        alert('✅ एंट्री सफलतापूर्वक डिलीट हो गई!');
+        if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
+      } else {
+        alert('❌ डिलीट नहीं हुआ: ' + (res ? res.error : 'त्रुटि'));
+      }
+    }).deleteEntryFromMobile(sheetName, rowIdx, reqEm, viewEm);
+  };
+
+  window.openDrawerMyStaffPanel = function() {
+    closeMlsSideDrawer();
+    var modal = document.getElementById('mlsMyStaffModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'mlsMyStaffModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.96);z-index:9998;display:flex;flex-direction:column;padding:14px;overflow-y:auto;';
+      document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+    modal.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:10px;margin-bottom:12px;">' +
+      '<div style="color:#facc15;font-weight:900;font-size:16px;">👷 मेरा स्टाफ (लिस्ट व परमिशन)</div>' +
+      '<button type="button" onclick="document.getElementById(\'mlsMyStaffModal\').style.display=\'none\'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;">✕ बंद करें</button>' +
+    '</div><div id="mlsMyStaffListBody" style="color:#94a3b8;text-align:center;padding:20px;">⏳ स्टाफ लिस्ट लोड हो रही है...</div>';
+
+    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    google.script.run.withSuccessHandler(function(res) {
+      var body = document.getElementById('mlsMyStaffListBody');
+      if (!body) return;
+      if (!res || !res.ok) {
+        body.innerHTML = '<div style="color:#f87171;">❌ त्रुटि: ' + (res ? res.error : 'डेटा नहीं मिला') + '</div>';
+        return;
+      }
+      var list = res.staffList || [];
+      if (!list.length) {
+        body.innerHTML = '<div>कोई स्टाफ नहीं मिला। Google Sheet की Staff_Master में स्टाफ जोड़ें।</div>';
+        return;
+      }
+      var dailyAll = (window.STATE && STATE.dailyList) ? STATE.dailyList : [];
+      var h = '';
+      list.forEach(function(st) {
+        var pendBat = 0;
+        dailyAll.forEach(function(d) {
+          if (String(d.staff || '').trim().toLowerCase() === st.name.toLowerCase()) pendBat += Number(d.pendingCount || 0);
+        });
+        var isBlk = String(st.status || '').toUpperCase().indexOf('BLOCK') !== -1 || String(st.status || '').toUpperCase().indexOf('LOCK') !== -1;
+        h += '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:12px;text-align:left;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<div><div style="color:#fff;font-weight:900;font-size:14px;">👷 ' + (st.name || 'स्टाफ') + '</div>' +
+            '<div style="color:#94a3b8;font-size:11px;">' + st.email + '</div></div>' +
+            '<div style="text-align:right;"><div style="color:#f87171;font-weight:900;font-size:13px;">🔋 बाकी: ' + pendBat + '</div>' +
+            '<button type="button" onclick="filterByMlsStaff(\'' + st.email + '\',\'' + st.name.replace(/'/g, '') + '\')" style="margin-top:4px;background:#2563eb;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;">👁️ सिर्फ़ इसका डेटा देखें</button></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;font-size:11px;color:#e2e8f0;">' +
+            '<label><input type="checkbox" id="st_acc_' + st.rowIdx + '" ' + (st.staffAccess ? 'checked' : '') + '> Daily Entry</label>' +
+            '<label><input type="checkbox" id="st_del_' + st.rowIdx + '" ' + (st.allowDelete ? 'checked' : '') + '> Allow Delete</label>' +
+            '<label><input type="checkbox" id="st_rep_' + st.rowIdx + '" ' + (st.reportAccess ? 'checked' : '') + '> Staff Report</label>' +
+            '<label><input type="checkbox" id="st_out_' + st.rowIdx + '" ' + (st.outAccess ? 'checked' : '') + '> Staff Out</label>' +
+            '<label><input type="checkbox" id="st_sh_' + st.rowIdx + '" ' + (st.staffHistAccess ? 'checked' : '') + '> Staff History</label>' +
+            '<label><input type="checkbox" id="st_mh_' + st.rowIdx + '" ' + (st.mktHistAccess ? 'checked' : '') + '> Market History</label>' +
+            '<label><input type="checkbox" id="st_mc_' + st.rowIdx + '" ' + (st.missedCallAccess ? 'checked' : '') + '> Missed Call</label>' +
+            '<label style="color:#f87171;"><input type="checkbox" id="st_blk_' + st.rowIdx + '" ' + (isBlk ? 'checked' : '') + '> 🚫 Block Staff</label>' +
+          '</div>' +
+          '<button type="button" onclick="saveMlsStaffRowPerms(' + st.rowIdx + ')" style="margin-top:10px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;font-size:12px;cursor:pointer;">💾 परमिशन सेव करें</button>' +
+        '</div>';
+      });
+      body.innerHTML = h;
+    }).getMyStaffList(reqEm, viewEm);
+  };
+
+  window.saveMlsStaffRowPerms = function(rowIdx) {
+    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    var payload = {
+      rowIdx: rowIdx,
+      status: document.getElementById('st_blk_' + rowIdx).checked ? 'BLOCKED' : 'ACTIVE',
+      staffAccess: document.getElementById('st_acc_' + rowIdx).checked,
+      allowDelete: document.getElementById('st_del_' + rowIdx).checked,
+      reportAccess: document.getElementById('st_rep_' + rowIdx).checked,
+      outAccess: document.getElementById('st_out_' + rowIdx).checked,
+      staffHistAccess: document.getElementById('st_sh_' + rowIdx).checked,
+      mktHistAccess: document.getElementById('st_mh_' + rowIdx).checked,
+      missedCallAccess: document.getElementById('st_mc_' + rowIdx).checked
+    };
+    google.script.run.withSuccessHandler(function(res) {
+      if (res && res.ok) {
+        alert('✅ स्टाफ की परमिशन सेव हो गई!');
+        if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
+      } else {
+        alert('❌ सेव नहीं हुआ: ' + (res ? res.error : 'त्रुटि'));
+      }
+    }).updateStaffPermissionsFromApp(payload, reqEm, viewEm);
+  };
+
   window.mlsLogoutAccount = function() {
     var newEm = prompt('अपना ईमेल आईडी लिखें (लॉगिन / अकाउंट बदलने के लिए):', '');
     if (newEm === null) return;
@@ -4685,6 +4826,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   function enforceMlsAdminOnlyMenu() {
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
+    var menuStf = document.getElementById('mlsMenuMyStaffBtn');
     var emEl = document.getElementById('mlsDrawerUserEmail');
     var roleEl = document.getElementById('mlsDrawerUserRole');
     var loggedEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
@@ -4692,11 +4834,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       loggedEm = String(STATE.profile.loggedEmail || '').trim().toLowerCase();
     }
     if (emEl) emEl.innerText = loggedEm || 'लॉगिन नहीं है (नीचे से ईमेल डालें)';
-    if (roleEl && window.STATE && STATE.profile) {
-      roleEl.innerText = 'रोल: ' + (STATE.profile.role || 'GUEST');
+    var rType = (window.STATE && STATE.profile && STATE.profile.role) ? String(STATE.profile.role).toUpperCase() : 'GUEST';
+    if (roleEl) {
+      var uName = (window.STATE && STATE.profile && STATE.profile.staffName) ? String(STATE.profile.staffName).trim() : '';
+      if (rType === 'ADMIN') roleEl.innerText = '👑 ADMIN (सुपर एडमिन)';
+      else if (rType === 'STAFF') roleEl.innerText = '👷 ' + (uName || 'स्टाफ') + ' (STAFF)';
+      else if (rType === 'CLIENT') roleEl.innerText = '🏢 ' + (uName || 'क्लाइंट') + ' (CLIENT)';
+      else roleEl.innerText = 'रोल: ' + rType;
     }
     var isSuperAdmin = (loggedEm === 'ashrafalimansuri28@gmail.com');
     if (menuAdm) menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
+    if (menuStf) menuStf.style.display = (rType === 'ADMIN' || rType === 'CLIENT') ? 'flex' : 'none';
   }
   enforceMlsAdminOnlyMenu();
   setInterval(enforceMlsAdminOnlyMenu, 1000);
