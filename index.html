@@ -4651,12 +4651,20 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-  // केवल सुपर एडमिन को ही Admin Users दिखाएं + मेन्यू में ईमेल व लॉगआउट चलाएं
+  // केवल सुपर एडमिन को ही Admin Users दिखाएं + मेन्यू में ईमेल व डायरेक्ट लॉगिन चलाएं
   window.mlsLogoutAccount = function() {
-    if (!confirm('क्या आप लॉगआउट करके दूसरा ईमेल लॉगिन करना चाहते हैं?')) return;
-    ['mls_license_v1', 'mls_lic_session', 'mls_session', 'mls_user', 'mls_view_email'].forEach(function(k) {
+    var newEm = prompt('अपना ईमेल आईडी लिखें (लॉगिन / अकाउंट बदलने के लिए):', '');
+    if (newEm === null) return;
+    newEm = String(newEm || '').trim().toLowerCase();
+    ['mls_license_v1', 'mls_lic_session', 'mls_session', 'mls_user', 'mls_user_email', 'mls_view_email', 'mls_admin_view_email'].forEach(function(k) {
       try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {}
     });
+    if (newEm && newEm.indexOf('@') !== -1) {
+      try {
+        localStorage.setItem('mls_license_v1', JSON.stringify({ email: newEm, status: 'ACTIVE' }));
+        localStorage.setItem('mls_user_email', newEm);
+      } catch (e) {}
+    }
     location.reload();
   };
 
@@ -4664,21 +4672,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var menuAdm = document.getElementById('mlsMenuAdminBtn');
     var emEl = document.getElementById('mlsDrawerUserEmail');
     var roleEl = document.getElementById('mlsDrawerUserRole');
-    var loggedEm = '';
-    if (window.STATE && STATE.profile && STATE.profile.loggedEmail) {
+    var loggedEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    if (!loggedEm && window.STATE && STATE.profile && STATE.profile.loggedEmail) {
       loggedEm = String(STATE.profile.loggedEmail || '').trim().toLowerCase();
     }
-    if (!loggedEm) {
-      try {
-        var lic = JSON.parse(localStorage.getItem('mls_license_v1') || '{}');
-        loggedEm = String(lic.email || '').trim().toLowerCase();
-      } catch (e) {}
-    }
-    if (emEl) emEl.innerText = loggedEm || 'लॉगिन नहीं है';
+    if (emEl) emEl.innerText = loggedEm || 'लॉगिन नहीं है (नीचे से ईमेल डालें)';
     if (roleEl && window.STATE && STATE.profile) {
-      roleEl.innerText = 'रोल: ' + (STATE.profile.role || 'USER');
+      roleEl.innerText = 'रोल: ' + (STATE.profile.role || 'GUEST');
     }
-    var isSuperAdmin = !!(window.STATE && STATE.profile && STATE.profile.isSuperAdmin === true && loggedEm === 'ashrafalimansuri28@gmail.com');
+    var isSuperAdmin = (loggedEm === 'ashrafalimansuri28@gmail.com');
     if (menuAdm) menuAdm.style.display = isSuperAdmin ? 'flex' : 'none';
   }
   enforceMlsAdminOnlyMenu();
