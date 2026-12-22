@@ -4884,16 +4884,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           '<button type="button" onclick="openDrawerMyStaffPanel()" style="background:#0f172a;color:#4ade80;border:1px solid #22c55e;border-radius:8px;padding:7px 9px;font-weight:800;font-size:12px;">🔄</button>' +
         '</div>' +
       '</div>' +
-      '<div id="mlsAddStaffBox" style="display:none;background:#0f172a;border-bottom:1.5px solid #3b82f6;padding:10px 8px;flex-shrink:0;">' +
-        '<input type="text" id="mlsNewStaffNameInp" placeholder="1. स्टाफ का नाम (जैसे: Rahul)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
-        '<input type="email" id="mlsNewStaffEmailInp" placeholder="2. स्टाफ का ईमेल (जैसे: rahul@gmail.com)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
-        '<input type="tel" id="mlsNewStaffPhoneInp" placeholder="3. मोबाइल नंबर (जैसे: 9876543210)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
-        '<label style="display:flex;align-items:center;justify-content:center;gap:8px;background:#1e293b;color:#38bdf8;border:1px dashed #38bdf8;border-radius:8px;padding:9px;font-size:13px;font-weight:800;margin-bottom:8px;cursor:pointer;">' +
+           '<div id="mlsAddStaffBox" style="display:none;background:#0f172a;border-bottom:2px solid #3b82f6;padding:16px 14px;flex-shrink:0;">' +
+        '<div style="color:#38bdf8;font-size:14px;font-weight:900;margin-bottom:10px;">➕ नया स्टाफ मोबाइल से जोड़ें</div>' +
+        '<input type="text" id="mlsNewStaffNameInp" placeholder="1. स्टाफ का पूरा नाम (जैसे: Rahul)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1.5px solid #334155;border-radius:10px;padding:13px 14px;font-size:15px;margin-bottom:10px;">' +
+        '<input type="email" id="mlsNewStaffEmailInp" placeholder="2. स्टाफ का Gmail आईडी (जैसे: rahul@gmail.com)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1.5px solid #334155;border-radius:10px;padding:13px 14px;font-size:15px;margin-bottom:10px;">' +
+        '<input type="tel" id="mlsNewStaffPhoneInp" placeholder="3. मोबाइल नंबर (Call व WhatsApp के लिए)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1.5px solid #334155;border-radius:10px;padding:13px 14px;font-size:15px;margin-bottom:10px;">' +
+        '<label style="display:flex;align-items:center;justify-content:center;gap:8px;background:#1e293b;color:#38bdf8;border:1.5px dashed #38bdf8;border-radius:10px;padding:13px;font-size:14px;font-weight:800;margin-bottom:12px;cursor:pointer;">' +
           '<span>📷</span><span id="mlsNewStaffPhotoLbl">4. स्टाफ की फ़ोटो चुनें (कैमरा / गैलरी)</span>' +
           '<input type="file" accept="image/*" onchange="onMlsNewStaffPhotoPick(this)" style="display:none;">' +
         '</label>' +
-        '<button type="button" id="mlsAddStaffSubmitBtn" onclick="submitAddNewStaffFromUI()" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:900;font-size:14px;">✅ स्टाफ जोड़ें</button>' +
+        '<button type="button" id="mlsAddStaffSubmitBtn" onclick="submitAddNewStaffFromUI()" style="width:100%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:900;font-size:15px;cursor:pointer;">✅ स्टाफ जोड़ें</button>' +
       '</div>' +
+
       '<div style="padding:6px 4px;background:#090d16;border-bottom:1px solid #1e293b;flex-shrink:0;">' +
         '<input type="text" id="mlsMyStaffSearchInp" oninput="filterMlsStaffCardsUI()" placeholder="🔍 स्टाफ का नाम, नंबर या ईमेल खोजें..." style="width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border:1.5px solid #334155;border-radius:8px;padding:9px 10px;font-size:14px;outline:none;">' +
       '</div>' +
@@ -4991,20 +4993,51 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         topRow.appendChild(rightBox);
         card.appendChild(topRow);
 
-        var cleanPh = String(st.phone || '').replace(/\D/g, '');
-        if (cleanPh) {
-          var waPh = cleanPh.length === 10 ? ('91' + cleanPh) : cleanPh;
-          var waMsg = encodeURIComponent('नमस्ते ' + (st.name || '') + ',\nआज इश्यू: ' + todayIss + ' | आज जमा: ' + todayRet + '\nकुल पेंडिंग बैटरी: ' + totalPend + '\n- Musharraf Lighting');
-          var commRow = mkEl('div', 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;');
-          var callBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:6px;background:#1e3a8a;color:#fff;border:1px solid #3b82f6;border-radius:10px;padding:10px;font-size:13px;font-weight:900;text-decoration:none;', '📞 Call करें');
-          callBtn.href = 'tel:' + cleanPh;
-          var waBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:6px;background:#065f46;color:#fff;border:1px solid #10b981;border-radius:10px;padding:10px;font-size:13px;font-weight:900;text-decoration:none;', '💬 WhatsApp');
-          waBtn.href = 'https://wa.me' + waPh + '?text=' + waMsg;
-          waBtn.target = '_blank';
-          commRow.appendChild(callBtn);
-          commRow.appendChild(waBtn);
-          card.appendChild(commRow);
-        }
+                var cleanPh = String(st.phone || '').replace(/\D/g, '');
+        var waPh = cleanPh.length === 10 ? ('91' + cleanPh) : cleanPh;
+        var waMsg = encodeURIComponent('नमस्ते ' + (st.name || '') + ',\nआज इश्यू: ' + todayIss + ' | आज जमा: ' + todayRet + '\nकुल पेंडिंग बैटरी: ' + totalPend + '\n- Musharraf Lighting');
+
+        var commRow = mkEl('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;');
+        var callBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#1e3a8a' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#3b82f6' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '📞 Call');
+        callBtn.href = cleanPh ? ('tel:' + cleanPh) : 'javascript:alert("पहले ✏️ नंबर जोड़ें दबाकर मोबाइल नंबर सेव करें")';
+
+        var waBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#065f46' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#10b981' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '💬 WhatsApp');
+        if (cleanPh) { waBtn.href = 'https://wa.me' + waPh + '?text=' + waMsg; waBtn.target = '_blank'; }
+        else { waBtn.href = 'javascript:alert("पहले ✏️ नंबर जोड़ें दबाकर मोबाइल नंबर सेव करें")'; }
+
+        var editProfBtn = mkEl('button', 'display:flex;align-items:center;justify-content:center;gap:4px;background:#312e81;color:#c7d2fe;border:1px solid #6366f1;border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;cursor:pointer;', '✏️ नंबर जोड़ें');
+        editProfBtn.type = 'button';
+        editProfBtn.onclick = function() {
+          var box = document.getElementById('st_edit_box_' + st.rowIdx);
+          if (box) box.style.display = (box.style.display === 'none' ? 'block' : 'none');
+        };
+        commRow.appendChild(callBtn);
+        commRow.appendChild(waBtn);
+        commRow.appendChild(editProfBtn);
+        card.appendChild(commRow);
+
+        var editBox = mkEl('div', 'display:none;background:#090d16;border:1px solid #4f46e5;border-radius:10px;padding:10px;margin-top:8px;');
+        editBox.id = 'st_edit_box_' + st.rowIdx;
+        var edPhInp = mkEl('input', 'width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:10px;font-size:14px;margin-bottom:8px;');
+        edPhInp.type = 'tel';
+        edPhInp.id = 'st_ed_ph_' + st.rowIdx;
+        edPhInp.placeholder = 'मोबाइल नंबर लिखें (जैसे: 9876543210)';
+        edPhInp.value = st.phone || '';
+        editBox.appendChild(edPhInp);
+
+        var edSaveBtn = mkEl('button', 'width:100%;background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;', '💾 मोबाइल नंबर अपडेट करें');
+        edSaveBtn.type = 'button';
+        edSaveBtn.onclick = function() {
+          var newPh = String(document.getElementById('st_ed_ph_' + st.rowIdx).value || '').trim();
+          edSaveBtn.innerText = '⏳ अपडेट हो रहा है...';
+          callMlsPostApi({ type: 'UPDATE_STAFF_PROFILE', rowIdx: st.rowIdx, phone: newPh }, function(r) {
+            edSaveBtn.innerText = '💾 मोबाइल नंबर अपडेट करें';
+            if (r && r.ok) { alert('✅ मोबाइल नंबर अपडेट हो गया!'); openDrawerMyStaffPanel(); }
+            else { alert('❌ त्रुटि: ' + (r ? r.error : 'अपडेट नहीं हुआ')); }
+          });
+        };
+        editBox.appendChild(edSaveBtn);
+        card.appendChild(editBox);
 
         var statGrid = mkEl('div', 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;');
         [
@@ -5013,26 +5046,35 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           { t: 'कुल पेंडिंग', v: totalPend, bg: '#450a0a', bd: '#b91c1c', c: '#f87171' },
           { t: 'कुल जमा', v: totalRet, bg: '#052e16', bd: '#15803d', c: '#4ade80' }
         ].forEach(function(bx) {
-          var sb = mkEl('div', 'background:' + bx.bg + ';border:1px solid ' + bx.bd + ';border-radius:8px;padding:7px 4px;text-align:center;');
+          var sb = mkEl('div', 'background:' + bx.bg + ';border:1px solid ' + bx.bd + ';border-radius:8px;padding:6px 4px;text-align:center;');
           sb.appendChild(mkEl('div', 'font-size:10px;color:#cbd5e1;font-weight:700;', bx.t));
-          sb.appendChild(mkEl('div', 'font-size:16px;font-weight:900;color:' + bx.c + ';margin-top:2px;', String(bx.v)));
+          sb.appendChild(mkEl('div', 'font-size:15px;font-weight:900;color:' + bx.c + ';margin-top:2px;', String(bx.v)));
           statGrid.appendChild(sb);
         });
         card.appendChild(statGrid);
 
-        var viewBtn = mkEl('button', 'margin-top:10px;width:100%;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:12px;font-size:14px;font-weight:900;cursor:pointer;', '👁️ इस स्टाफ का लाइव डेटा व पुराना पेंडिंग देखें');
+        var viewBtn = mkEl('button', 'margin-top:10px;width:100%;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:10px;font-size:13px;font-weight:900;cursor:pointer;', '👁️ इस स्टाफ का लाइव डेटा व पुराना पेंडिंग देखें');
         viewBtn.type = 'button';
         viewBtn.onclick = function() { filterByMlsStaff(st.email, safeName); };
         card.appendChild(viewBtn);
 
-        var permWrap = mkEl('div', 'margin-top:12px;padding-top:10px;border-top:1px solid #1e293b;');
+        var permToggleBtn = mkEl('button', 'margin-top:8px;width:100%;background:#1e293b;color:#facc15;border:1px solid #334155;border-radius:9px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;', '⚙️ परमिशन कंट्रोल खोलें / बंद करें ▼');
+        permToggleBtn.type = 'button';
+        permToggleBtn.onclick = function() {
+          var pw = document.getElementById('st_perm_wrap_' + st.rowIdx);
+          if (pw) pw.style.display = (pw.style.display === 'none' ? 'block' : 'none');
+        };
+        card.appendChild(permToggleBtn);
+
+        var permWrap = mkEl('div', 'display:none;margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;');
+        permWrap.id = 'st_perm_wrap_' + st.rowIdx;
         var permHdr = mkEl('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;');
-        permHdr.appendChild(mkEl('span', 'font-size:12px;color:#94a3b8;font-weight:800;', '⚙️ परमिशन कंट्रोल:'));
+        permHdr.appendChild(mkEl('span', 'font-size:11px;color:#94a3b8;font-weight:800;', 'क्विक सेटिंग:'));
         var preBtns = mkEl('div', 'display:flex;gap:6px;');
-        var allBtn = mkEl('button', 'background:#064e3b;color:#6ee7b7;border:1px solid #10b981;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;', '✅ सभी चालू');
+        var allBtn = mkEl('button', 'background:#064e3b;color:#6ee7b7;border:1px solid #10b981;border-radius:6px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;', '✅ सभी चालू');
         allBtn.type = 'button';
         allBtn.onclick = function() { setMlsStaffPreset(st.rowIdx, 'ALL'); };
-        var entBtn = mkEl('button', 'background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;', '📝 सिर्फ़ एंट्री');
+        var entBtn = mkEl('button', 'background:#1e293b;color:#38bdf8;border:1px solid #3b82f6;border-radius:6px;padding:4px 8px;font-size:10px;font-weight:800;cursor:pointer;', '📝 सिर्फ़ एंट्री');
         entBtn.type = 'button';
         entBtn.onclick = function() { setMlsStaffPreset(st.rowIdx, 'ENTRY'); };
         preBtns.appendChild(allBtn);
@@ -5040,29 +5082,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         permHdr.appendChild(preBtns);
         permWrap.appendChild(permHdr);
 
-        var pGrid = mkEl('div', 'display:grid;grid-template-columns:1fr;gap:8px;');
-        pGrid.appendChild(makePermPill('st_acc_' + st.rowIdx, '1. Daily Entry (दैनिक बैटरी एंट्री)', st.staffAccess, false));
-        pGrid.appendChild(makePermPill('st_del_' + st.rowIdx, '2. Allow Delete (एंट्री डिलीट अनुमति)', st.allowDelete, false));
-        pGrid.appendChild(makePermPill('st_rep_' + st.rowIdx, '3. Staff Report (आज की स्टाफ रिपोर्ट)', st.reportAccess, false));
-        pGrid.appendChild(makePermPill('st_out_' + st.rowIdx, '4. Staff Out (बाकी बैटरी लिस्ट)', st.outAccess, false));
-        pGrid.appendChild(makePermPill('st_sh_' + st.rowIdx, '5. Staff History (स्टाफ हिस्ट्री)', st.staffHistAccess, false));
-        pGrid.appendChild(makePermPill('st_mh_' + st.rowIdx, '6. Market History (मार्केट हिस्ट्री)', st.mktHistAccess, false));
-        pGrid.appendChild(makePermPill('st_mc_' + st.rowIdx, '7. Missed Call (मिस्ड कॉल टैब)', st.missedCallAccess, false));
-        pGrid.appendChild(makePermPill('st_blk_' + st.rowIdx, '🚫 Block Staff (स्टाफ लॉक करें)', isBlk, true));
+        var pGrid = mkEl('div', 'display:grid;grid-template-columns:1fr 1fr;gap:6px;');
+        pGrid.appendChild(makePermPill('st_acc_' + st.rowIdx, 'Daily Entry', st.staffAccess, false));
+        pGrid.appendChild(makePermPill('st_del_' + st.rowIdx, 'Allow Delete', st.allowDelete, false));
+        pGrid.appendChild(makePermPill('st_rep_' + st.rowIdx, 'Staff Report', st.reportAccess, false));
+        pGrid.appendChild(makePermPill('st_out_' + st.rowIdx, 'Staff Out', st.outAccess, false));
+        pGrid.appendChild(makePermPill('st_sh_' + st.rowIdx, 'Staff History', st.staffHistAccess, false));
+        pGrid.appendChild(makePermPill('st_mh_' + st.rowIdx, 'Market History', st.mktHistAccess, false));
+        pGrid.appendChild(makePermPill('st_mc_' + st.rowIdx, 'Missed Call', st.missedCallAccess, false));
+        pGrid.appendChild(makePermPill('st_blk_' + st.rowIdx, '🚫 Block Staff', isBlk, true));
         permWrap.appendChild(pGrid);
-        card.appendChild(permWrap);
 
-        var saveBtn = mkEl('button', 'margin-top:12px;width:100%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:13px;font-weight:900;font-size:14px;cursor:pointer;', '💾 परमिशन सेव करें');
+        var saveBtn = mkEl('button', 'margin-top:10px;width:100%;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:9px;padding:11px;font-weight:900;font-size:13px;cursor:pointer;', '💾 परमिशन सेव करें');
         saveBtn.type = 'button';
         saveBtn.id = 'st_save_btn_' + st.rowIdx;
         saveBtn.onclick = function() { saveMlsStaffRowPerms(st.rowIdx); };
-        card.appendChild(saveBtn);
-
+        permWrap.appendChild(saveBtn);
+        card.appendChild(permWrap);
 
         body.appendChild(card);
       });
     });
   };
+
 
   window.filterMlsStaffCardsUI = function() {
     var q = String((document.getElementById('mlsMyStaffSearchInp') || {}).value || '').toLowerCase().trim();
