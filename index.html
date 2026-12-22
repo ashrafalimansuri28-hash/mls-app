@@ -4797,15 +4797,41 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     document.getElementById('st_blk_' + rowIdx).checked = false;
   };
 
+   window.MLS_NEW_STAFF_PHOTO_B64 = '';
+
+  window.onMlsNewStaffPhotoPick = function(inp) {
+    var f = inp && inp.files && inp.files[0];
+    var lbl = document.getElementById('mlsNewStaffPhotoLbl');
+    if (!f) { window.MLS_NEW_STAFF_PHOTO_B64 = ''; return; }
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var img = new Image();
+      img.onload = function() {
+        var cvs = document.createElement('canvas');
+        var maxW = 300;
+        var scale = Math.min(1, maxW / img.width);
+        cvs.width = Math.round(img.width * scale);
+        cvs.height = Math.round(img.height * scale);
+        cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+        window.MLS_NEW_STAFF_PHOTO_B64 = cvs.toDataURL('image/jpeg', 0.78);
+        if (lbl) lbl.innerText = '✅ फ़ोटो तैयार है (' + f.name.slice(0, 14) + ')';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(f);
+  };
+
   window.submitAddNewStaffFromUI = function() {
     var nm = String((document.getElementById('mlsNewStaffNameInp') || {}).value || '').trim();
     var em = String((document.getElementById('mlsNewStaffEmailInp') || {}).value || '').trim().toLowerCase();
+    var ph = String((document.getElementById('mlsNewStaffPhoneInp') || {}).value || '').trim();
     var btn = document.getElementById('mlsAddStaffSubmitBtn');
     if (!nm || !em || em.indexOf('@') === -1) { alert('⚠️ सही नाम और ईमेल लिखें'); return; }
     if (btn) { btn.innerText = '⏳ जुड़ रहा है...'; btn.disabled = true; }
-    callMlsPostApi({ type: 'ADD_NEW_STAFF', name: nm, email: em }, function(res) {
+    callMlsPostApi({ type: 'ADD_NEW_STAFF', name: nm, email: em, phone: ph, photoBase64: window.MLS_NEW_STAFF_PHOTO_B64 || '' }, function(res) {
       if (btn) { btn.innerText = '✅ स्टाफ जोड़ें'; btn.disabled = false; }
       if (res && res.ok) {
+        window.MLS_NEW_STAFF_PHOTO_B64 = '';
         alert('✅ नया स्टाफ "' + nm + '" जुड़ गया!');
         if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
         openDrawerMyStaffPanel();
@@ -4846,12 +4872,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         '</div>' +
       '</div>' +
       '<div id="mlsAddStaffBox" style="display:none;background:#0f172a;border-bottom:1.5px solid #3b82f6;padding:10px 8px;flex-shrink:0;">' +
-        '<input type="text" id="mlsNewStaffNameInp" placeholder="स्टाफ का नाम (जैसे: Rahul)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
-        '<input type="email" id="mlsNewStaffEmailInp" placeholder="स्टाफ का ईमेल (जैसे: rahul@gmail.com)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
+        '<input type="text" id="mlsNewStaffNameInp" placeholder="1. स्टाफ का नाम (जैसे: Rahul)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
+        '<input type="email" id="mlsNewStaffEmailInp" placeholder="2. स्टाफ का ईमेल (जैसे: rahul@gmail.com)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
+        '<input type="tel" id="mlsNewStaffPhoneInp" placeholder="3. मोबाइल नंबर (जैसे: 9876543210)" style="width:100%;box-sizing:border-box;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:9px;font-size:14px;margin-bottom:6px;">' +
+        '<label style="display:flex;align-items:center;justify-content:center;gap:8px;background:#1e293b;color:#38bdf8;border:1px dashed #38bdf8;border-radius:8px;padding:9px;font-size:13px;font-weight:800;margin-bottom:8px;cursor:pointer;">' +
+          '<span>📷</span><span id="mlsNewStaffPhotoLbl">4. स्टाफ की फ़ोटो चुनें (कैमरा / गैलरी)</span>' +
+          '<input type="file" accept="image/*" onchange="onMlsNewStaffPhotoPick(this)" style="display:none;">' +
+        '</label>' +
         '<button type="button" id="mlsAddStaffSubmitBtn" onclick="submitAddNewStaffFromUI()" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:900;font-size:14px;">✅ स्टाफ जोड़ें</button>' +
       '</div>' +
       '<div style="padding:6px 4px;background:#090d16;border-bottom:1px solid #1e293b;flex-shrink:0;">' +
-        '<input type="text" id="mlsMyStaffSearchInp" oninput="filterMlsStaffCardsUI()" placeholder="🔍 स्टाफ का नाम या ईमेल खोजें..." style="width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border:1.5px solid #334155;border-radius:8px;padding:9px 10px;font-size:14px;outline:none;">' +
+        '<input type="text" id="mlsMyStaffSearchInp" oninput="filterMlsStaffCardsUI()" placeholder="🔍 स्टाफ का नाम, नंबर या ईमेल खोजें..." style="width:100%;box-sizing:border-box;background:#0f172a;color:#fff;border:1.5px solid #334155;border-radius:8px;padding:9px 10px;font-size:14px;outline:none;">' +
       '</div>' +
       '<div id="mlsMyStaffListBody" style="flex:1;overflow-y:auto;padding:6px 3px 40px;color:#94a3b8;text-align:center;">⏳ लोड हो रहा है...</div>';
 
