@@ -123,18 +123,34 @@
       return false;
     }
 
-    window.addEventListener("popstate", function(e) {
-      if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+     window.addEventListener("popstate", function(e) {
+    if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
 
-      var eb = document.getElementById("mlsExitBox");
-      if (eb && isOpen("mlsExitBox")) {
-        eb.style.display = "none";
-        return;
-      }
+    var stfModal = document.getElementById("mlsMyStaffModal");
+    if (stfModal && stfModal.style.display === "flex") {
+      stfModal.style.display = "none";
+      return;
+    }
 
-      if (closeOneStep()) {
-        return;
-      }
+    var eb = document.getElementById("mlsExitBox");
+    if (eb && isOpen("mlsExitBox")) {
+      eb.style.display = "none";
+      return;
+    }
+
+    if (closeOneStep()) {
+      return;
+    }
+
+    if (window.MLS_STAFF_FILTER && window.MLS_BACK_TO_STAFF_LIST) {
+      window.MLS_BACK_TO_STAFF_LIST = false;
+      window.MLS_STAFF_FILTER = null;
+      if (typeof renderDailyList === "function") renderDailyList();
+      if (typeof renderHistoryList === "function") renderHistoryList();
+      if (typeof openDrawerMyStaffPanel === "function") openDrawerMyStaffPanel();
+      return;
+    }
+
 
       if (eb) {
         eb.style.setProperty("display", "flex", "important");
