@@ -4739,6 +4739,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       openDrawerMyStaffPanel();
     }
   };
+  function callMlsPostApi(payloadObj, onDone) {
+    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    payloadObj.userEmail = reqEm;
+    payloadObj.viewEmail = viewEm;
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payloadObj)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) { if (onDone) onDone(res); })
+    .catch(function(err) { if (onDone) onDone({ ok: false, error: String(err) }); });
+  }
 
   window.mlsDeleteCardEntry = function(sheetName, rowIdx) {
     var oldDlg = document.getElementById('mlsRedDeleteModal');
