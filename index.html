@@ -4127,15 +4127,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   function getSavedSession() {
     try {
       const raw = localStorage.getItem(LIC_KEY);
-      if (raw) return JSON.parse(raw);
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        const v = localStorage.getItem(k) || '';
-        if (v.includes(ADMIN_EMAIL)) return JSON.parse(v);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.email) return parsed;
       }
     } catch (e) {}
     return null;
   }
+
 
    function findTopAdminPill() {
     const els = document.querySelectorAll('button, a, div, span');
