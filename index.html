@@ -4692,8 +4692,22 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
 
-  // केवल सुपर एडमिन को Admin Users + मालिक को मेरा स्टाफ पैनल + कार्ड डिलीट + पीले बैज में असली नाम
+   // केवल सुपर एडमिन को Admin Users + मालिक को मेरा स्टाफ पैनल + स्टैंडर्ड लाल डिलीट पॉप-अप + पीले बैज में असली नाम
   window.MLS_STAFF_FILTER = null;
+
+  function callMlsPostApi(payloadObj, onDone) {
+    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    payloadObj.userEmail = reqEm;
+    payloadObj.viewEmail = viewEm;
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payloadObj)
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(res) { if (onDone) onDone(res); })
+    .catch(function(err) { if (onDone) onDone({ ok: false, error: String(err) }); });
+  }
 
   window.filterByMlsStaff = function(staffEmail, staffName) {
     window.MLS_STAFF_FILTER = { email: staffEmail, name: staffName };
@@ -4710,17 +4724,45 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   };
 
   window.mlsDeleteCardEntry = function(sheetName, rowIdx) {
-    if (!confirm('क्या आप वाकई इस एंट्री को हमेशा के लिए डिलीट करना चाहते हैं?')) return;
-    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
-    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
-    google.script.run.withSuccessHandler(function(res) {
-      if (res && res.ok) {
-        alert('✅ एंट्री सफलतापूर्वक डिलीट हो गई!');
-        if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
-      } else {
-        alert('❌ डिलीट नहीं हुआ: ' + (res ? res.error : 'त्रुटि'));
-      }
-    }).deleteEntryFromMobile(sheetName, rowIdx, reqEm, viewEm);
+    var oldDlg = document.getElementById('mlsRedDeleteModal');
+    if (oldDlg) oldDlg.remove();
+
+    var dlg = document.createElement('div');
+    dlg.id = 'mlsRedDeleteModal';
+    dlg.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.88);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
+    dlg.innerHTML =
+      '<div style="width:100%;max-width:340px;background:linear-gradient(180deg,#1e0b0b 0%,#0f172a 100%);border:2px solid #ef4444;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(239,68,68,0.35);text-align:center;">' +
+        '<div style="width:48px;height:48px;margin:0 auto 10px;background:#7f1d1d;border:1px solid #f87171;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;">🗑️</div>' +
+        '<div style="color:#fca5a5;font-size:17px;font-weight:900;">एंट्री हमेशा के लिए डिलीट करें?</div>' +
+        '<div style="color:#cbd5e1;font-size:12px;margin-top:6px;line-height:1.5;">यह रिकॉर्ड Google Sheet से स्थायी रूप से हट जाएगा और वापस नहीं आएगा।</div>' +
+        '<div id="mlsRedDelStatus" style="color:#facc15;font-size:12px;font-weight:800;margin-top:10px;display:none;">⏳ डिलीट हो रहा है...</div>' +
+        '<div id="mlsRedDelBtns" style="display:flex;gap:10px;margin-top:18px;">' +
+          '<button type="button" onclick="document.getElementById(\'mlsRedDeleteModal\').remove()" style="flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #475569;border-radius:10px;padding:10px;font-weight:800;font-size:13px;cursor:pointer;">रद्द करें</button>' +
+          '<button type="button" id="mlsConfirmDelBtn" style="flex:1;background:linear-gradient(135deg,#dc2626,#991b1b);color:#fff;border:1px solid #f87171;border-radius:10px;padding:10px;font-weight:900;font-size:13px;cursor:pointer;">🗑️ हाँ, डिलीट करें</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+
+    document.getElementById('mlsConfirmDelBtn').onclick = function() {
+      document.getElementById('mlsRedDelBtns').style.display = 'none';
+      var stEl = document.getElementById('mlsRedDelStatus');
+      stEl.style.display = 'block';
+      callMlsPostApi({ type: 'DELETE_CARD_ENTRY', sheetName: sheetName, rowIdx: rowIdx }, function(res) {
+        if (res && res.ok) {
+          stEl.style.color = '#4ade80';
+          stEl.innerText = '✅ एंट्री सफलतापूर्वक डिलीट हो गई!';
+          setTimeout(function() {
+            var m = document.getElementById('mlsRedDeleteModal');
+            if (m) m.remove();
+            if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
+          }, 700);
+        } else {
+          stEl.style.color = '#f87171';
+          stEl.innerText = '❌ त्रुटि: ' + (res ? res.error : 'डिलीट नहीं हुआ');
+          document.getElementById('mlsRedDelBtns').style.display = 'flex';
+        }
+      });
+    };
   };
 
   window.openDrawerMyStaffPanel = function() {
@@ -4738,9 +4780,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       '<button type="button" onclick="document.getElementById(\'mlsMyStaffModal\').style.display=\'none\'" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-weight:800;">✕ बंद करें</button>' +
     '</div><div id="mlsMyStaffListBody" style="color:#94a3b8;text-align:center;padding:20px;">⏳ स्टाफ लिस्ट लोड हो रही है...</div>';
 
-    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
-    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
-    google.script.run.withSuccessHandler(function(res) {
+    callMlsPostApi({ type: 'GET_MY_STAFF' }, function(res) {
       var body = document.getElementById('mlsMyStaffListBody');
       if (!body) return;
       if (!res || !res.ok) {
@@ -4777,16 +4817,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
             '<label><input type="checkbox" id="st_mc_' + st.rowIdx + '" ' + (st.missedCallAccess ? 'checked' : '') + '> Missed Call</label>' +
             '<label style="color:#f87171;"><input type="checkbox" id="st_blk_' + st.rowIdx + '" ' + (isBlk ? 'checked' : '') + '> 🚫 Block Staff</label>' +
           '</div>' +
-          '<button type="button" onclick="saveMlsStaffRowPerms(' + st.rowIdx + ')" style="margin-top:10px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;font-size:12px;cursor:pointer;">💾 परमिशन सेव करें</button>' +
+          '<button type="button" id="st_save_btn_' + st.rowIdx + '" onclick="saveMlsStaffRowPerms(' + st.rowIdx + ')" style="margin-top:10px;width:100%;background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px;font-weight:800;font-size:12px;cursor:pointer;">💾 परमिशन सेव करें</button>' +
         '</div>';
       });
       body.innerHTML = h;
-    }).getMyStaffList(reqEm, viewEm);
+    });
   };
 
   window.saveMlsStaffRowPerms = function(rowIdx) {
-    var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
-    var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
+    var btn = document.getElementById('st_save_btn_' + rowIdx);
+    if (btn) { btn.innerText = '⏳ सेव हो रहा है...'; btn.disabled = true; }
     var payload = {
       rowIdx: rowIdx,
       status: document.getElementById('st_blk_' + rowIdx).checked ? 'BLOCKED' : 'ACTIVE',
@@ -4798,14 +4838,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       mktHistAccess: document.getElementById('st_mh_' + rowIdx).checked,
       missedCallAccess: document.getElementById('st_mc_' + rowIdx).checked
     };
-    google.script.run.withSuccessHandler(function(res) {
+    callMlsPostApi({ type: 'UPDATE_STAFF_PERMS', payload: payload }, function(res) {
+      if (btn) { btn.innerText = '💾 परमिशन सेव करें'; btn.disabled = false; }
       if (res && res.ok) {
         alert('✅ स्टाफ की परमिशन सेव हो गई!');
         if (typeof fetchLiveAppData === 'function') fetchLiveAppData();
       } else {
         alert('❌ सेव नहीं हुआ: ' + (res ? res.error : 'त्रुटि'));
       }
-    }).updateStaffPermissionsFromApp(payload, reqEm, viewEm);
+    });
   };
 
   window.mlsLogoutAccount = function() {
