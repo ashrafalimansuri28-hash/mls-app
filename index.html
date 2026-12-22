@@ -4963,18 +4963,36 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
                var topRow = mkEl('div', 'display:flex;justify-content:space-between;align-items:center;gap:10px;');
         var leftWrap = mkEl('div', 'display:flex;align-items:center;gap:10px;min-width:0;flex:1;');
-        if (st.photo) {
+              if (st.photo) {
           var avImg = document.createElement('img');
           avImg.src = st.photo;
-          avImg.style.cssText = 'width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;';
+          avImg.style.cssText = 'width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8;flex-shrink:0;cursor:pointer;';
+          avImg.onclick = function() {
+            var oldPv = document.getElementById('mlsStaffPhotoZoomModal');
+            if (oldPv) oldPv.remove();
+            var pv = document.createElement('div');
+            pv.id = 'mlsStaffPhotoZoomModal';
+            pv.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.94);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;';
+            pv.onclick = function() { pv.remove(); };
+            var bigImg = document.createElement('img');
+            bigImg.src = st.photo;
+            bigImg.style.cssText = 'max-width:92vw;max-height:75vh;border-radius:16px;border:2px solid #38bdf8;box-shadow:0 20px 50px rgba(0,0,0,0.8);';
+            var cap = mkEl('div', 'color:#facc15;font-size:16px;font-weight:900;margin-top:12px;', '👷 ' + (st.name || 'स्टाफ') + ' (बंद करने के लिए कहीं भी टैप करें)');
+            pv.appendChild(bigImg);
+            pv.appendChild(cap);
+            document.body.appendChild(pv);
+          };
           leftWrap.appendChild(avImg);
         } else {
           var ini = String(st.name || 'S').trim().charAt(0).toUpperCase();
-          leftWrap.appendChild(mkEl('div', 'width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:2px solid #60a5fa;color:#fff;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;', ini));
+          leftWrap.appendChild(mkEl('div', 'width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:2px solid #60a5fa;color:#fff;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;', ini));
         }
 
         var infoBox = mkEl('div', 'min-width:0;flex:1;');
         infoBox.appendChild(mkEl('div', 'color:#fff;font-weight:900;font-size:17px;', (st.name || 'स्टाफ')));
+        if (st.note) {
+          infoBox.appendChild(mkEl('span', 'display:inline-block;background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:800;margin-top:3px;', '🏷️ ' + st.note));
+        }
         infoBox.appendChild(mkEl('div', 'color:#38bdf8;font-size:12px;word-break:break-all;margin-top:2px;', st.email));
         if (st.phone) {
           infoBox.appendChild(mkEl('div', 'color:#a7f3d0;font-size:12px;font-weight:800;margin-top:2px;', '📱 ' + st.phone));
@@ -4993,9 +5011,22 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         topRow.appendChild(rightBox);
         card.appendChild(topRow);
 
-                var cleanPh = String(st.phone || '').replace(/\D/g, '');
+        var cleanPh = String(st.phone || '').replace(/\D/g, '');
         var waPh = cleanPh.length === 10 ? ('91' + cleanPh) : cleanPh;
-        var waMsg = encodeURIComponent('नमस्ते ' + (st.name || '') + ',\nआज इश्यू: ' + todayIss + ' | आज जमा: ' + todayRet + '\nकुल पेंडिंग बैटरी: ' + totalPend + '\n- Musharraf Lighting');
+        var todayStr = new Date().toLocaleDateString('en-IN');
+        var waMsg = encodeURIComponent(
+          '⚡ *MUSHARRAF LIGHTING SERVICE* ⚡\n' +
+          '━━━━━━━━━━━━━━━━━━\n' +
+          '👷 *स्टाफ:* ' + (st.name || '') + (st.note ? ' (' + st.note + ')' : '') + '\n' +
+          '📅 *दिनांक:* ' + todayStr + '\n' +
+          '━━━━━━━━━━━━━━━━━━\n' +
+          '🔋 *आज इश्यू बैटरी:* ' + todayIss + '\n' +
+          '✅ *आज जमा बैटरी:* ' + todayRet + '\n' +
+          '🚨 *कुल पेंडिंग बैटरी:* ' + totalPend + '\n' +
+          '📦 *कुल जमा रिकॉर्ड:* ' + totalRet + '\n' +
+          '━━━━━━━━━━━━━━━━━━\n' +
+          '📲 कृपया आज का हिसाब समय पर अपडेट करें। धन्यवाद! 🙏'
+        );
 
         var commRow = mkEl('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px;');
         var callBtn = mkEl('a', 'display:flex;align-items:center;justify-content:center;gap:4px;background:' + (cleanPh ? '#1e3a8a' : '#1e293b') + ';color:' + (cleanPh ? '#fff' : '#64748b') + ';border:1px solid ' + (cleanPh ? '#3b82f6' : '#334155') + ';border-radius:9px;padding:9px 4px;font-size:12px;font-weight:900;text-decoration:none;', '📞 Call');
