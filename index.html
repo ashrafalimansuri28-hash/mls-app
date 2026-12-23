@@ -647,11 +647,12 @@ function applyMlsRolePermissions(profile) {
 }
 
 
-function onDataReady(res) {
-  if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
-  STATE = res;
-  document.getElementById('loadingBox').classList.add('hidden');
-               var licSaved = {};
+    function onDataReady(res) {
+      if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
+      STATE = res;
+      document.getElementById('loadingBox').classList.add('hidden');
+      if (typeof organizeCleanLayout === 'function') organizeCleanLayout();
+
         try { licSaved = JSON.parse(localStorage.getItem('MLS_LIC_V1') || '{}'); } catch(e) {}
         var isLicClient = !!(licSaved && licSaved.email);
         var isDenied = (!isLicClient && res.profile && res.profile.role === 'STAFF' && res.profile.isBlocked === true && res.profile.name && res.profile.name !== 'Guest' && res.profile.name !== 'Staff');
