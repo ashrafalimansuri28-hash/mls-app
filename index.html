@@ -4875,14 +4875,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     };
 
-    window.exitMlsViewAsUser = function() {
-      localStorage.removeItem('MLS_VIEW_AS_EMAIL');
-      localStorage.removeItem('MLS_VIEW_AS_NAME');
-      sessionStorage.removeItem('MLS_VIEW_AS_EMAIL');
+       window.exitMlsViewAsUser = function() {
+      sessionStorage.removeItem('mls_admin_view_email');
+      sessionStorage.removeItem('mls_admin_view_name');
       var bar = document.getElementById('mlsViewAsBanner');
       if (bar) bar.remove();
-      if (typeof fetchAppData === 'function') {
-        fetchAppData();
+      if (typeof fetchLiveAppData === 'function') {
+        fetchLiveAppData();
       } else {
         location.reload();
       }
@@ -4891,9 +4890,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.mlsViewAsUser = function(targetEmail, targetName) {
       var em = String(targetEmail || '').trim().toLowerCase();
       if (!em) return alert("⚠️ इस यूज़र का ईमेल उपलब्ध नहीं है!");
-      localStorage.setItem('MLS_VIEW_AS_EMAIL', em);
-      localStorage.setItem('MLS_VIEW_AS_NAME', targetName || em);
-      sessionStorage.setItem('MLS_VIEW_AS_EMAIL', em);
+      sessionStorage.setItem('mls_admin_view_email', em);
+      sessionStorage.setItem('mls_admin_view_name', targetName || em);
       if (typeof modal !== 'undefined' && modal) modal.style.display = 'none';
 
       var oldBar = document.getElementById('mlsViewAsBanner');
@@ -4906,8 +4904,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         '<button type="button" onclick="window.exitMlsViewAsUser()" style="background:#fff;color:#b91c1c;border:none;border-radius:8px;padding:6px 12px;font-weight:900;font-size:12px;cursor:pointer;">🔙 वापस Admin पर आएं</button>';
       document.body.appendChild(bar);
 
-      if (typeof fetchAppData === 'function') {
-        fetchAppData();
+      if (typeof fetchLiveAppData === 'function') {
+        fetchLiveAppData();
       } else {
         location.reload();
       }
