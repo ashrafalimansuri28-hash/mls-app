@@ -570,7 +570,10 @@ function onDataReady(res) {
   if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
   STATE = res;
   document.getElementById('loadingBox').classList.add('hidden');
-              var isDenied = (res.profile && res.profile.role === 'STAFF' && res.profile.isBlocked === true);
+               var licSaved = {};
+        try { licSaved = JSON.parse(localStorage.getItem('MLS_LIC_V1') || '{}'); } catch(e) {}
+        var isLicClient = !!(licSaved && licSaved.email);
+        var isDenied = (!isLicClient && res.profile && res.profile.role === 'STAFF' && res.profile.isBlocked === true && res.profile.name && res.profile.name !== 'Guest' && res.profile.name !== 'Staff');
         var lockOv = document.getElementById('mlsNoAccessOverlay');
         if (isDenied) {
           if (!lockOv) {
@@ -585,6 +588,7 @@ function onDataReady(res) {
         } else if (lockOv) {
           lockOv.remove();
         }
+
 
 
   applyMlsRolePermissions(res.profile);
