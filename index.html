@@ -4006,9 +4006,10 @@ setInterval(function() {
          var s=u||JSON.parse(localStorage.getItem(K)||'{}');
       var waNum=String(ADMIN_WA||'8898203778').replace(/\D/g,'');
       if(waNum.length===10) waNum='91'+waNum;
-      var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
-      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + waTxt;
+           var waRaw='हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन | मुझे अपना MLS-APP रिचार्ज / चालू करवाना है | नाम: '+(s.name||'')+' | मोबाइल: '+(s.mobile||'')+' | ईमेल: '+(s.email||'')+' | मैंने पेमेंट कर दिया है, कृपया मेरा अकाउंट एक्टिव कर दें।';
+      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + encodeURIComponent(waRaw);
       mlsWaPayBtn.onclick = function(ev){ ev.preventDefault(); window.location.href = this.href; };
+
     };
     setTimeout(()=>{
       var bEx=document.getElementById('btnExistingLogin');
