@@ -3931,24 +3931,14 @@ setInterval(function() {
       <div id="mlsRechargeBox" style="display:none;margin-top:12px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;">
         <div style="font-size:14px;font-weight:bold;color:#fbbf24;margin-bottom:10px;text-align:center;">💳 रिचार्ज प्लान पर टैप करके सीधे पेमेंट करें</div>
 
-        <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=99&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;">
+               <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=99&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;">
           <span><b>24 घंटे (1 दिन)</b> <small style="color:#94a3b8;">(₹99/दिन)</small></span>
           <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹99 पे करें →</span>
         </a>
 
-        <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=1299&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;">
-          <span><b>15 दिन</b> <small style="color:#4ade80;">(₹86/दिन • बचत ₹186)</small></span>
-          <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹1,299 पे करें →</span>
-        </a>
-
-        <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=2399&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;">
-          <span><b>1 महीना (30 दिन)</b> <small style="color:#4ade80;">(₹80/दिन • बचत ₹571)</small></span>
-          <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹2,399 पे करें →</span>
-        </a>
-
-        <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=24999&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;background:linear-gradient(90deg,#1e293b,#312e81);border:1px solid #6366f1;border-radius:8px;color:#fff;text-decoration:none;">
-          <span><b>1 साल (365 दिन)</b> <small style="color:#4ade80;">(₹68/दिन • बचत ₹11,136)</small></span>
-          <span style="background:#d97706;padding:4px 10px;border-radius:6px;font-weight:bold;">₹24,999 पे करें →</span>
+        <a href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=1999&cu=INR" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;background:linear-gradient(90deg,#1e293b,#312e81);border:1px solid #6366f1;border-radius:8px;color:#fff;text-decoration:none;">
+          <span><b>1 महीना (30 दिन)</b> <small style="color:#4ade80;">(₹67/दिन • बचत ₹971)</small></span>
+          <span style="background:#d97706;padding:4px 10px;border-radius:6px;font-weight:bold;">₹1,999 पे करें →</span>
         </a>
 
         <div id="mlsUpiCopy" style="font-size:12px;color:#94a3b8;text-align:center;margin-bottom:10px;cursor:pointer;">
@@ -4006,9 +3996,9 @@ setInterval(function() {
          var s=u||JSON.parse(localStorage.getItem(K)||'{}');
       var waNum=String(ADMIN_WA||'8898203778').replace(/\D/g,'');
       if(waNum.length===10) waNum='91'+waNum;
-           var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
-      mlsWaPayBtn.href = 'https://whatsapp.com' + waNum + '&text=' + waTxt;
-      mlsWaPayBtn.onclick = function(ev){ ev.preventDefault(); window.open(this.href, '_blank'); };
+         var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
+      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + waTxt;
+      mlsWaPayBtn.onclick = null;
     };
     setTimeout(()=>{
       var bEx=document.getElementById('btnExistingLogin');
