@@ -4070,15 +4070,10 @@ setInterval(function() {
         if(!em || !em.includes('@')){ lMsg.style.color='#fca5a5'; lMsg.textContent='कृपया सही ईमेल ID दर्ज करें।'; return; }
         lMsg.style.color='#86efac'; lMsg.textContent='⏳ खाता जाँचा जा रहा है...';
         try{
-                localStorage.setItem('MLS_ACCOUNT_EMAIL',em);
-          if(window.STATE&&window.STATE.profile){window.STATE.profile.email=em;}
-          var initRes=await post('GET_INIT_DATA',{email:em});
-          if(initRes&&initRes.profile){
-            if(!window.STATE) window.STATE={};
-            window.STATE.profile=initRes.profile;
-          }
-          var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-          if(rType==='STAFF'||rType==='ADMIN'||em==='ashrafalimansuri28@gmail.com'){
+                  localStorage.setItem('MLS_ACCOUNT_EMAIL',em);
+          var r=await post('CHECK_LICENSE_STATUS',{email:em});
+          var st=String((r&&r.status)||'').toUpperCase();
+          if(st==='STAFF_ACTIVE' || (r&&r.role==='STAFF') || em==='ashrafalimansuri28@gmail.com'){
             localStorage.setItem('MLS_VERIFIED_STAFF_EMAIL',em);
             window._MLS_UNLOCKED=true;
             mlsLicBox.removeAttribute('data-locked');
@@ -4088,8 +4083,6 @@ setInterval(function() {
             return;
           }
 
-
-          var r=await post('CHECK_LICENSE_STATUS',{email:em});
           var st=String((r&&r.status)||'').toUpperCase();
           if(st==='NOT_FOUND'){ localStorage.removeItem('MLS_ACCOUNT_EMAIL'); lMsg.style.color='#fca5a5'; lMsg.textContent='❌ यह ईमेल रजिस्टर्ड नहीं है। कृपया ऊपर से नया रजिस्ट्रेशन करें।'; return; }
           var u={name:(r&&r.name)||lName.value.trim()||'User',email:em,mobile:(r&&r.mobile)||lMob.value.trim()||'',expiryMs:(r&&r.expiryMs)||0};
