@@ -3931,12 +3931,12 @@ setInterval(function() {
       <div id="mlsRechargeBox" style="display:none;margin-top:12px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;">
         <div style="font-size:14px;font-weight:bold;color:#fbbf24;margin-bottom:10px;text-align:center;">💳 रिचार्ज प्लान पर टैप करके सीधे पेमेंट करें</div>
 
-               <a id="mlsPlan99" href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=99&cu=INR" onclick="window.mlsPickPlan('24 घंटे (1 दिन) — ₹99','₹99',this)" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;">
+         <a id="mlsPlan99" href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=99&cu=INR" onclick="window.mlsPickPlan('24 घंटे (1 दिन) — ₹99','99',this)" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#fff;text-decoration:none;transition:0.1s;">
           <span><b>24 घंटे (1 दिन)</b> <small style="color:#94a3b8;">(₹99/दिन)</small></span>
           <span style="background:#2563eb;padding:4px 10px;border-radius:6px;font-weight:bold;">₹99 पे करें →</span>
         </a>
 
-        <a id="mlsPlan1999" href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=1999&cu=INR" onclick="window.mlsPickPlan('1 महीना (30 दिन) — ₹1,999','₹1,999',this)" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;background:linear-gradient(90deg,#1e293b,#312e81);border:1px solid #6366f1;border-radius:8px;color:#fff;text-decoration:none;">
+        <a id="mlsPlan1999" href="upi://pay?pa=8898203778@ybl&pn=Musharraf%20Lighting%20Solution&am=1999&cu=INR" onclick="window.mlsPickPlan('1 महीना (30 दिन) — ₹1,999','1999',this)" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;background:linear-gradient(90deg,#1e293b,#312e81);border:1px solid #6366f1;border-radius:8px;color:#fff;text-decoration:none;transition:0.1s;">
           <span><b>1 महीना (30 दिन)</b> <small style="color:#4ade80;">(₹67/दिन • बचत ₹971)</small></span>
           <span style="background:#d97706;padding:4px 10px;border-radius:6px;font-weight:bold;">₹1,999 पे करें →</span>
         </a>
@@ -3947,58 +3947,51 @@ setInterval(function() {
 
         <div id="mlsPlanHint" style="font-size:12px;color:#fbbf24;text-align:center;margin-bottom:6px;">👆 WhatsApp भेजने के लिए पहले ऊपर कोई एक प्लान चुनें</div>
 
-        <button id="mlsWaPayBtn" type="button" onclick="window.mlsSendReceiptCard()" style="display:none;width:100%;padding:12px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;text-align:center;font-size:14px;cursor:pointer;">
-          📲 WhatsApp पर रिचार्ज कार्ड फोटो भेजें
-        </button>
+        <a id="mlsWaPayBtn" href="#" onclick="return window.mlsFastWaGo(event)" style="display:none;width:100%;padding:12px;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;text-align:center;text-decoration:none;font-size:14px;">
+          📲 WhatsApp पर रिचार्ज जानकारी भेजें
+        </a>
       </div>
       <script>
         window._mlsSelectedPlan=null;
+        window.mlsBuildWaLink=function(){
+          var pl=window._mlsSelectedPlan;
+          var waNum=window._mlsAdminWa||'918898203778';
+          if(!pl) return 'whatsapp://send?phone='+waNum;
+          var u=window._mlsCurUser||JSON.parse(localStorage.getItem('MLS_LIC_V1')||'{}');
+          var vCode='MLS-'+pl.amt+'-'+(String(u.mobile||'7860').slice(-4));
+          var msg='✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n'
+                 +'📦 *प्लान:* '+pl.name+'\n'
+                 +'👤 *नाम:* '+(u.name||'-')+'\n'
+                 +'📱 *मोबाइल:* '+(u.mobile||'-')+'\n'
+                 +'📧 *ईमेल:* '+(u.email||'-')+'\n'
+                 +'🔐 *कोड:* #'+vCode+'\n'
+                 +'💳 मैंने पेमेंट कर दिया है, कृपया अकाउंट चालू करें। 🙏';
+          return 'whatsapp://send?phone='+waNum+'&text='+encodeURIComponent(msg);
+        };
         window.mlsPickPlan=function(planName,amt,el){
           window._mlsSelectedPlan={name:planName,amt:amt};
           ['mlsPlan99','mlsPlan1999'].forEach(function(id){
             var b=document.getElementById(id);
             if(b){b.style.border='1px solid #334155';b.style.boxShadow='none';}
           });
-          if(el){el.style.border='2px solid #22c55e';el.style.boxShadow='0 0 12px rgba(34,197,94,0.45)';}
+          if(el){el.style.border='2px solid #22c55e';el.style.boxShadow='0 0 12px rgba(34,197,94,0.5)';}
           var h=document.getElementById('mlsPlanHint'); if(h) h.style.display='none';
-          var w=document.getElementById('mlsWaPayBtn'); if(w) w.style.display='block';
+          var w=document.getElementById('mlsWaPayBtn');
+          if(w){
+            w.style.display='block';
+            w.textContent='📲 ₹'+amt+' प्लान चुना गया — WhatsApp भेजें';
+            w.href=window.mlsBuildWaLink();
+          }
         };
-        window.mlsSendReceiptCard=async function(){
-          if(!window._mlsSelectedPlan){alert('कृपया पहले कोई एक रिचार्ज प्लान चुनें!');return;}
-          var u=window._mlsCurUser||JSON.parse(localStorage.getItem('MLS_LIC_V1')||'{}');
-          var pl=window._mlsSelectedPlan;
-          var dt=new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-          var c=document.createElement('canvas'); c.width=720; c.height=460;
-          var x=c.getContext('2d');
-          var g=x.createLinearGradient(0,0,720,460); g.addColorStop(0,'#090d16'); g.addColorStop(1,'#1e293b');
-          x.fillStyle=g; x.fillRect(0,0,720,460);
-          x.strokeStyle='#eab308'; x.lineWidth=6; x.strokeRect(14,14,692,432);
-          x.fillStyle='#facc15'; x.font='bold 28px Arial'; x.fillText('MUSHARRAF LIGHTING SOLUTION',36,64);
-          x.fillStyle='#38bdf8'; x.font='bold 18px Arial'; x.fillText('OFFICIAL RECHARGE REQUEST CARD (NON-EDITABLE)',36,94);
-          x.strokeStyle='#334155'; x.lineWidth=2; x.beginPath(); x.moveTo(36,112); x.lineTo(684,112); x.stroke();
-          x.fillStyle='#f8fafc'; x.font='bold 22px Arial';
-          x.fillText('Name   : '+(u.name||'User'),40,156);
-          x.fillText('Mobile : '+(u.mobile||'-'),40,198);
-          x.fillText('Email  : '+(u.email||'-'),40,240);
-          x.fillStyle='#4ade80'; x.font='bold 25px Arial';
-          x.fillText('Plan   : '+pl.name,40,292);
-          x.fillStyle='#cbd5e1'; x.font='18px Arial';
-          x.fillText('Time   : '+dt+'   |   UPI: 8898203778@ybl',40,342);
-          x.fillStyle='#fbbf24'; x.font='bold 18px Arial';
-          x.fillText('Status : PAYMENT DONE - PLEASE ACTIVATE ACCOUNT',40,398);
-          var waNum=window._mlsAdminWa||'918898203778';
-          var cap='✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡ | प्लान: *'+pl.name+'* | नाम: '+(u.name||'')+' | मोबाइल: '+(u.mobile||'')+' | ईमेल: '+(u.email||'');
-          c.toBlob(async function(blob){
-            try{
-              var file=new File([blob],'MLS_Recharge_Card.png',{type:'image/png'});
-              if(navigator.canShare && navigator.canShare({files:[file]})){
-                await navigator.share({files:[file],title:'MLS Recharge Card',text:cap});
-                return;
-              }
-            }catch(e){}
-            var a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='MLS_Recharge_Card.png'; a.click();
-            setTimeout(function(){ window.location.href='whatsapp://send?phone='+waNum+'&text='+encodeURIComponent(cap); },500);
-          },'image/png');
+        window.mlsFastWaGo=function(ev){
+          if(!window._mlsSelectedPlan){
+            if(ev) ev.preventDefault();
+            alert('कृपया पहले ऊपर ₹99 या ₹1,999 प्लान चुनें!');
+            return false;
+          }
+          var w=document.getElementById('mlsWaPayBtn');
+          if(w) w.href=window.mlsBuildWaLink();
+          return true;
         };
       </script>
 
