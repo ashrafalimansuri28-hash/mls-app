@@ -3987,84 +3987,106 @@ setInterval(function() {
 
   mlsUpiCopy.onclick=()=>{navigator.clipboard.writeText(UPI_ID);mlsCopyTag.textContent='✔ कॉपी हो गया!';mlsCopyTag.style.color='#4ade80';};
 
-       var lock=(m, u)=>{
-        mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;padding:16px !important;overflow-y:auto !important;opacity:1 !important;visibility:visible !important;';
-        mlsStep1.style.setProperty('display','none','important');
-        mlsStep2.style.setProperty('display','none','important');
-        mlsRechargeBox.style.setProperty('display','block','important');
-        btnChk.style.setProperty('display','block','important');
-        btnSw.style.setProperty('display','inline-block','important');
-        lMsg.style.setProperty('display','block','important');
-        lMsg.style.color='#fca5a5';
-        lMsg.textContent=m || '⛔ आपका अकाउंट एडमिन द्वारा LOCK है। कृपया एडमिन से संपर्क करें या रिचार्ज करें।';
-
+          window._MLS_UNLOCKED = false;
+    var lock=(m, u)=>{
+      window._MLS_UNLOCKED = false;
+      mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;';
+      mlsStep1.style.setProperty('display','none','important');
+      mlsStep2.style.setProperty('display','none','important');
+      mlsRechargeBox.style.setProperty('display','block','important');
+      btnChk.style.setProperty('display','block','important');
+      btnSw.style.setProperty('display','inline-block','important');
+      lMsg.style.setProperty('display','block','important');
+      lMsg.style.color='#fca5a5';
+      lMsg.textContent=m || '⛔ आपका अकाउंट एडमिन द्वारा LOCK है। कृपया एडमिन से संपर्क करें या रिचार्ज करें।';
       var s=u||JSON.parse(localStorage.getItem(K)||'{}');
       var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
-      mlsWaPayBtn.href = 'https://wa.me' + String.fromCharCode(47) + ADMIN_WA + '?text=' + waTxt;
-      };
+      mlsWaPayBtn.href = 'https://wa.me' + ADMIN_WA + '?text=' + waTxt;
+    };
 
     var open=(u)=>{
       var st=String((u&&u.status)||'').toUpperCase();
       var exp=Number((u&&u.expiryMs)||0);
-      if(st==='LOCKED' || st==='BLOCKED' || st==='EXPIRED' || (st!=='ACTIVE' && u&&u.active!==true && exp<=Date.now())){
+      if(st==='LOCKED' || st==='BLOCKED' || st==='EXPIRED' || (st!=='ACTIVE' && !(u&&u.active===true) && exp<=Date.now())){
         lock((u&&u.message)?u.message:'⛔ आपका अकाउंट एडमिन द्वारा LOCK है या रिचार्ज समाप्त हो गया है!',u);
         return;
       }
+      window._MLS_UNLOCKED = true;
       mlsLicBox.style.setProperty('display','none','important');
       expMs=exp;
     };
 
-  btnOtp.onclick=async function(){
-    var n=lName.value.trim(),e=lEmail.value.trim(),m=lMob.value.replace(/\D/g,'');
-    if(!n||!e||m.length!==10){lMsg.style.color='#fca5a5';return lMsg.textContent='कृपया सही नाम, ईमेल और 10 अंकों का मोबाइल नंबर भरें।';}
-    this.disabled=true; this.textContent='⏳ OTP भेजा जा रहा है...';
-    try{
-      var r=await post('SEND_LICENSE_OTP',{name:n,email:e,mobile:m});
-      lMsg.style.color=r.success?'#86efac':'#fca5a5'; lMsg.textContent=r.message;
-      if(r.success){mlsStep1.style.display='none';mlsStep2.style.display='block';}
-    }catch(err){lMsg.style.color='#fca5a5';lMsg.textContent='नेटवर्क एरर: इंटरनेट जाँचें।';}
-    this.disabled=false; this.textContent='📩 मोबाइल और ईमेल पर OTP भेजें';
-  };
+    new MutationObserver(()=>{
+      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
+      if(rType==='ADMIN'||rType==='STAFF') return;
+      if(!window._MLS_UNLOCKED && mlsLicBox.getAttribute('data-locked')==='1'){
+        if(mlsLicBox.style.display!=='flex'){
+          mlsLicBox.style.setProperty('display','flex','important');
+        }
+      }
+    }).observe(mlsLicBox,{attributes:true,attributeFilter:['style','class','hidden']});
 
-  btnVer.onclick=async function(){
-    var u={name:lName.value.trim(),email:lEmail.value.trim(),mobile:lMob.value.replace(/\D/g,''),otp:lOtp.value.trim()};
-    if(u.otp.length<4){lMsg.style.color='#fca5a5';return lMsg.textContent='कृपया 4 अंकों का OTP दर्ज करें।';}
-    this.disabled=true; this.textContent='⏳ जाँच हो रही है...';
-    try{
-      var r=await post('VERIFY_LICENSE_OTP',u);
-      if(r.status==='INVALID_OTP'){lMsg.style.color='#fca5a5';lMsg.textContent=r.message;this.disabled=false;this.textContent='✅ OTP वेरिफाई करें';return;}
-      u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u));
-      r.success?open(r):lock(r.message, u);
-    }catch(err){lMsg.textContent='नेटवर्क एरर: दोबारा प्रयास करें।';}
-    this.disabled=false; this.textContent='✅ OTP वेरिफाई करें';
-  };
+    btnOtp.onclick=async function(){
+      var n=lName.value.trim(),e=lEmail.value.trim(),m=lMob.value.replace(/\D/g,'');
+      if(!n||!e||m.length!==10){lMsg.style.color='#fca5a5';return lMsg.textContent='कृपया सही नाम, ईमेल और 10 अंकों का मोबाइल नंबर भरें।';}
+      this.disabled=true; this.textContent='⏳ OTP भेजा जा रहा है...';
+      try{
+        var r=await post('SEND_LICENSE_OTP',{name:n,email:e,mobile:m});
+        lMsg.style.color=r.success?'#86efac':'#fca5a5'; lMsg.textContent=r.message;
+        if(r.success){mlsStep1.style.display='none';mlsStep2.style.display='block';}
+      }catch(err){lMsg.style.color='#fca5a5';lMsg.textContent='नेटवर्क एरर: इंटरनेट जाँचें।';}
+      this.disabled=false; this.textContent='📩 मोबाइल और ईमेल पर OTP भेजें';
+    };
+
+    btnVer.onclick=async function(){
+      var u={name:lName.value.trim(),email:lEmail.value.trim(),mobile:lMob.value.replace(/\D/g,''),otp:lOtp.value.trim()};
+      if(u.otp.length<4){lMsg.style.color='#fca5a5';return lMsg.textContent='कृपया 4 अंकों का OTP दर्ज करें।';}
+      this.disabled=true; this.textContent='⏳ जाँच हो रही है...';
+      try{
+        var r=await post('VERIFY_LICENSE_OTP',u);
+        if(r.status==='INVALID_OTP'){lMsg.style.color='#fca5a5';lMsg.textContent=r.message;this.disabled=false;this.textContent='✅ OTP वेरिफ़ाई करें';return;}
+        u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u));
+        mlsLicBox.setAttribute('data-locked','1');
+        r.success?open(r):lock(r.message, u);
+      }catch(err){lMsg.textContent='नेटवर्क एरर: दोबारा प्रयास करें।';}
+      this.disabled=false; this.textContent='✅ OTP वेरिफ़ाई करें';
+    };
 
     var mlsFirstBoot=true;
+    var mlsCheckBusy=false;
     btnBack1.onclick=()=>{mlsStep2.style.display='none';mlsStep1.style.display='block';lMsg.textContent='';};
     btnChk.onclick=()=>{
+      if(mlsCheckBusy) return;
+      mlsCheckBusy=true;
       btnChk.disabled=true;
       btnChk.textContent='⏳ जांच हो रही है...';
       lMsg.style.color='#86efac';
       lMsg.textContent='⏳ सर्वर से स्टेटस जांचा जा रहा है...';
       checkSaved(true).finally(()=>{
+        mlsCheckBusy=false;
         btnChk.disabled=false;
         btnChk.textContent='🔄 पेमेंट के बाद स्टेटस चेक करें';
       });
     };
-    btnSw.onclick=()=>{localStorage.removeItem(K);location.reload();};
+    btnSw.onclick=()=>{window._MLS_UNLOCKED=false;mlsLicBox.removeAttribute('data-locked');localStorage.removeItem(K);location.reload();};
 
     async function checkSaved(isManual){
       if(mlsFirstBoot && !isManual){
         mlsFirstBoot=false;
-        await new Promise(res=>setTimeout(res,2200));
+        await new Promise(res=>setTimeout(res,2600));
       }
+      var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
       var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-      if(rType==='ADMIN'||rType==='STAFF'){
+      if(rType==='ADMIN'||rType==='STAFF'||savedAcc==='ashrafalimansuri28@gmail.com'){
+        window._MLS_UNLOCKED=true;
+        mlsLicBox.removeAttribute('data-locked');
         mlsLicBox.style.setProperty('display','none','important');
         return;
       }
       var s=JSON.parse(localStorage.getItem(K)||'null');
+      mlsLicBox.setAttribute('data-locked','1');
       if(!s || !s.email){
+        window._MLS_UNLOCKED=false;
         mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;';
         mlsStep1.style.display='block';
         mlsStep2.style.display='none';
@@ -4072,7 +4094,8 @@ setInterval(function() {
         lMsg.textContent='';
         return;
       }
-      lock('⏳ स्टेटस जांचा जा रहा है...',s);
+      if(!isManual) lock('⏳ स्टेटस जांचा जा रहा है...',s);
+
       try{
         if(!getUrl()){await new Promise(res=>setTimeout(res,600));}
         var r=await post('CHECK_LICENSE_STATUS',s);
