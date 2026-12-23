@@ -1383,21 +1383,35 @@ function onSelectCustomerForIssue() {
                 window._mlsLastFrameCode = code;
                                      window._mlsLastFrameTs = nowFrameTs;
 
-                        var isBatOkForCam = true;
-                        var curCamEm = (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL') || '').trim().toLowerCase();
-                        var isAdmCam = (typeof ADMIN_EMAIL !== 'undefined' && curCamEm === String(ADMIN_EMAIL).trim().toLowerCase()) || (window._MLS_IS_ADMIN_STAFF === true);
-                        if (!isAdmCam) {
-                          if (typeof isBatAllowedForCurUser === 'function') {
+                                          var isBatOkForCam = false;
+                        var curCamEm = (typeof getMlsLoggedEmail === 'function')
+                          ? getMlsLoggedEmail()
+                          : (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL') || '').trim().toLowerCase();
+                        var admLower = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).trim().toLowerCase() : 'ashrafalimansuri28@gmail.com';
+                        var isAdmCam = (curCamEm === admLower) || (window._MLS_IS_ADMIN_STAFF === true) || (typeof STATE !== 'undefined' && STATE && (STATE.isAdmin === true || String(STATE.activeOwner || '').trim().toLowerCase() === admLower));
+
+                        if (isAdmCam) {
+                          isBatOkForCam = true;
+                        } else {
+                          var uRng = String((typeof STATE !== 'undefined' && STATE && STATE.userRange) || '').trim().toUpperCase();
+                          if (uRng === 'ALL' || uRng === '*') {
+                            isBatOkForCam = true;
+                          } else if (uRng && uRng !== 'NONE' && typeof isBatAllowedForCurUser === 'function') {
                             isBatOkForCam = isBatAllowedForCurUser(code);
-                          } else if (typeof STATE !== 'undefined' && STATE && Array.isArray(STATE.batteries)) {
-                            isBatOkForCam = STATE.batteries.some(function(bt) { return String(bt.id || '').trim().toUpperCase() === code; });
+                          } else if (typeof STATE !== 'undefined' && STATE && Array.isArray(STATE.batteries) && STATE.batteries.length > 0) {
+                            isBatOkForCam = STATE.batteries.some(function(bt) {
+                              return String((bt && (bt.id || bt.code || bt)) || '').trim().toUpperCase() === code;
+                            });
                           }
                         }
+
                         if (!isBatOkForCam) {
                           if (isSameContinuousFrame) return;
-                          triggerMlsDupAlert("🚫 इनवैलिड बैटरी (<b>" + code + "</b>)! यह आपकी रेंज में नहीं है!");
+                          var showRng = (typeof STATE !== 'undefined' && STATE && STATE.userRange && STATE.userRange !== 'NONE') ? STATE.userRange : 'आवंटित रेंज';
+                          triggerMlsDupAlert("🚫 इनवैलिड बैटरी (<b>" + code + "</b>)! यह आपकी रेंज (" + showRng + ") में नहीं है!");
                           return;
                         }
+
 
                         if (QR_MODE === "ISSUE") {
                             if (SELECTED_BATS.indexOf(code) !== -1) {
