@@ -4016,9 +4016,13 @@ setInterval(function() {
       expMs=exp;
     };
 
-    new MutationObserver(()=>{
+      new MutationObserver(()=>{
+      var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
+      var profEmail=String((window.STATE&&STATE.profile&&STATE.profile.email)||'').toLowerCase().trim();
+      var profName=String((window.STATE&&STATE.profile&&STATE.profile.name)||'').trim();
       var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-      if(rType==='ADMIN'||rType==='STAFF') return;
+      var isVerifiedStaff=(rType==='STAFF' && (profEmail.includes('@') || (profName && profName!=='Guest' && profName!=='Staff')));
+      if(rType==='ADMIN'||savedAcc==='ashrafalimansuri28@gmail.com'||profEmail==='ashrafalimansuri28@gmail.com'||isVerifiedStaff) return;
       if(!window._MLS_UNLOCKED && mlsLicBox.getAttribute('data-locked')==='1'){
         if(mlsLicBox.style.display!=='flex'){
           mlsLicBox.style.setProperty('display','flex','important');
@@ -4075,14 +4079,18 @@ setInterval(function() {
         mlsFirstBoot=false;
         await new Promise(res=>setTimeout(res,2600));
       }
-      var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
-      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-      if(rType==='ADMIN'||rType==='STAFF'||savedAcc==='ashrafalimansuri28@gmail.com'){
+        var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
+      var profEmail=String((window.STATE&&STATE.profile&&STATE.profile.email)||'').toLowerCase().trim();
+      var profName=String((window.STATE&&STATE.profile&&STATE.profile.name)||'').trim();
+      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(window.STATE.profile.role).toUpperCase():'';
+      var isVerifiedStaff=(rType==='STAFF' && (profEmail.includes('@') || (profName && profName!=='Guest' && profName!=='Staff')));
+      if(rType==='ADMIN'||savedAcc==='ashrafalimansuri28@gmail.com'||profEmail==='ashrafalimansuri28@gmail.com'||isVerifiedStaff){
         window._MLS_UNLOCKED=true;
         mlsLicBox.removeAttribute('data-locked');
         mlsLicBox.style.setProperty('display','none','important');
         return;
       }
+
       var s=JSON.parse(localStorage.getItem(K)||'null');
       mlsLicBox.setAttribute('data-locked','1');
       if(!s || !s.email){
