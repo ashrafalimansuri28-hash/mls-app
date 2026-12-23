@@ -2523,11 +2523,20 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
             document.getElementById("mlsNewCustForm").style.display = "block";
           }
           box.innerHTML = html;
-        } else {
-          st.innerText = "✅ नया चेहरा! नीचे नाम और मोबाइल नंबर भरकर सेव करें:";
-          box.innerHTML = "";
-          document.getElementById("mlsNewCustForm").style.display = "block";
-        }
+          } else {
+            st.innerHTML =
+              '<div style="color:#4ade80;font-weight:800;font-size:15px;margin-bottom:8px;">✅ नया चेहरा! नीचे यही फ़ोटो सेव होगी — जांच लें:</div>' +
+              (capturedPhotoB64
+                ? '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 4px 0;">' +
+                    '<img src="' + capturedPhotoB64 + '" onclick="openMlsFullScreenFacePhoto(event, this.src, \'कैप्चर फ़ोटो\')" style="width:165px;height:165px;object-fit:cover;border-radius:16px;border:3px solid #22c55e;box-shadow:0 6px 18px rgba(0,0,0,0.45);cursor:pointer;" title="ज़ूम करने के लिए टच करें" />' +
+                    '<div style="font-size:11px;color:#cbd5e1;">🔍 फ़ोटो बड़ी करके देखने के लिए फ़ोटो पर टच करें</div>' +
+                    '<button type="button" onclick="rescanFaceNow()" style="background:#f59e0b;color:#111827;border:none;border-radius:10px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;">🔄 फ़ोटो खराब है? दोबारा खींचें (Re-capture)</button>' +
+                  '</div>'
+                : '');
+            box.innerHTML = "";
+            document.getElementById("mlsNewCustForm").style.display = "block";
+          }
+
       });
   }
 
