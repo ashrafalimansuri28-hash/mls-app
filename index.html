@@ -3947,29 +3947,43 @@ setInterval(function() {
 
         <div id="mlsPlanHint" style="font-size:12px;color:#fbbf24;text-align:center;margin-bottom:6px;">👆 WhatsApp भेजने के लिए पहले ऊपर कोई एक प्लान चुनें</div>
 
-        <a id="mlsWaPayBtn" href="#" onclick="return window.mlsFastWaGo(event)" style="display:none;width:100%;padding:12px;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;text-align:center;text-decoration:none;font-size:14px;">
-          📲 WhatsApp पर रिचार्ज जानकारी भेजें
-        </a>
+            <button id="mlsWaPayBtn" type="button" onclick="window.mlsFastPhotoShare()" style="display:none;width:100%;padding:12px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:bold;text-align:center;font-size:14px;cursor:pointer;">
+          📲 WhatsApp पर रिचार्ज कार्ड फोटो भेजें
+        </button>
       </div>
       <script>
         window._mlsSelectedPlan=null;
-        window.mlsBuildWaLink=function(){
-          var pl=window._mlsSelectedPlan;
-          var waNum=window._mlsAdminWa||'918898203778';
-          if(!pl) return 'whatsapp://send?phone='+waNum;
+        window._mlsReadyFile=null;
+        window._mlsReadyDataUrl=null;
+        window.mlsPreBuildCard=function(pl){
           var u=window._mlsCurUser||JSON.parse(localStorage.getItem('MLS_LIC_V1')||'{}');
-          var vCode='MLS-'+pl.amt+'-'+(String(u.mobile||'7860').slice(-4));
-          var msg='✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n'
-                 +'📦 *प्लान:* '+pl.name+'\n'
-                 +'👤 *नाम:* '+(u.name||'-')+'\n'
-                 +'📱 *मोबाइल:* '+(u.mobile||'-')+'\n'
-                 +'📧 *ईमेल:* '+(u.email||'-')+'\n'
-                 +'🔐 *कोड:* #'+vCode+'\n'
-                 +'💳 मैंने पेमेंट कर दिया है, कृपया अकाउंट चालू करें। 🙏';
-          return 'whatsapp://send?phone='+waNum+'&text='+encodeURIComponent(msg);
+          var dt=new Date().toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+          var c=document.createElement('canvas'); c.width=720; c.height=440;
+          var x=c.getContext('2d');
+          var g=x.createLinearGradient(0,0,720,440); g.addColorStop(0,'#090d16'); g.addColorStop(1,'#1e293b');
+          x.fillStyle=g; x.fillRect(0,0,720,440);
+          x.strokeStyle='#eab308'; x.lineWidth=6; x.strokeRect(14,14,692,412);
+          x.fillStyle='#facc15'; x.font='bold 27px Arial'; x.fillText('MUSHARRAF LIGHTING SOLUTION',36,62);
+          x.fillStyle='#38bdf8'; x.font='bold 17px Arial'; x.fillText('NON-EDITABLE RECHARGE PLAN CARD',36,90);
+          x.strokeStyle='#334155'; x.lineWidth=2; x.beginPath(); x.moveTo(36,108); x.lineTo(684,108); x.stroke();
+          x.fillStyle='#f8fafc'; x.font='bold 22px Arial';
+          x.fillText('Name   : '+(u.name||'User'),40,152);
+          x.fillText('Mobile : '+(u.mobile||'-'),40,192);
+          x.fillText('Email  : '+(u.email||'-'),40,232);
+          x.fillStyle='#4ade80'; x.font='bold 26px Arial';
+          x.fillText('Plan   : '+pl.name,40,284);
+          x.fillStyle='#cbd5e1'; x.font='17px Arial';
+          x.fillText('Time   : '+dt+'   |   UPI: 8898203778@ybl',40,332);
+          x.fillStyle='#fbbf24'; x.font='bold 17px Arial';
+          x.fillText('VERIFY CODE: #MLS-'+pl.amt+'-'+(String(u.mobile||'7860').slice(-4)),40,384);
+          window._mlsReadyDataUrl=c.toDataURL('image/png');
+          c.toBlob(function(blob){
+            if(blob) window._mlsReadyFile=new File([blob],'MLS_Plan_'+pl.amt+'.png',{type:'image/png'});
+          },'image/png');
         };
         window.mlsPickPlan=function(planName,amt,el){
           window._mlsSelectedPlan={name:planName,amt:amt};
+          window.mlsPreBuildCard(window._mlsSelectedPlan);
           ['mlsPlan99','mlsPlan1999'].forEach(function(id){
             var b=document.getElementById(id);
             if(b){b.style.border='1px solid #334155';b.style.boxShadow='none';}
@@ -3979,19 +3993,20 @@ setInterval(function() {
           var w=document.getElementById('mlsWaPayBtn');
           if(w){
             w.style.display='block';
-            w.textContent='📲 ₹'+amt+' प्लान चुना गया — WhatsApp भेजें';
-            w.href=window.mlsBuildWaLink();
+            w.textContent='📲 ₹'+amt+' कार्ड फोटो तैयार — WhatsApp पर भेजें';
           }
         };
-        window.mlsFastWaGo=function(ev){
-          if(!window._mlsSelectedPlan){
-            if(ev) ev.preventDefault();
-            alert('कृपया पहले ऊपर ₹99 या ₹1,999 प्लान चुनें!');
-            return false;
+        window.mlsFastPhotoShare=async function(){
+          if(!window._mlsSelectedPlan){alert('कृपया पहले ऊपर ₹99 या ₹1,999 प्लान चुनें!');return;}
+          if(!window._mlsReadyFile) window.mlsPreBuildCard(window._mlsSelectedPlan);
+          var waNum=window._mlsAdminWa||'918898203778';
+          if(window._mlsReadyFile && navigator.canShare && navigator.canShare({files:[window._mlsReadyFile]})){
+            try{ await navigator.share({files:[window._mlsReadyFile],title:'MLS Recharge Card'}); return; }catch(e){}
           }
-          var w=document.getElementById('mlsWaPayBtn');
-          if(w) w.href=window.mlsBuildWaLink();
-          return true;
+          if(window._mlsReadyDataUrl){
+            var a=document.createElement('a'); a.href=window._mlsReadyDataUrl; a.download='MLS_Plan_'+window._mlsSelectedPlan.amt+'.png'; a.click();
+          }
+          window.location.href='whatsapp://send?phone='+waNum;
         };
       </script>
 
