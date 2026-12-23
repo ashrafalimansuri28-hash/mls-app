@@ -4063,16 +4063,26 @@ setInterval(function() {
       mlsWaPayBtn.href='whatsapp://send?phone='+waNum;
     };
 
-    setTimeout(()=>{
+      setTimeout(()=>{
       var bEx=document.getElementById('btnExistingLogin');
       if(bEx) bEx.onclick=async function(){
         var em=(lEmail.value||prompt('अपना रजिस्टर्ड ईमेल ID दर्ज करें:')||'').trim().toLowerCase();
         if(!em || !em.includes('@')){ lMsg.style.color='#fca5a5'; lMsg.textContent='कृपया सही ईमेल ID दर्ज करें।'; return; }
-        lMsg.style.color='#86efac'; lMsg.textContent='⏳ आपका पुराना खाता खोजा जा रहा है...';
+        lMsg.style.color='#86efac'; lMsg.textContent='⏳ खाता जाँचा जा रहा है...';
         try{
+          localStorage.setItem('MLS_ACCOUNT_EMAIL',em);
+          if(typeof fetchLiveAppData==='function'){ await fetchLiveAppData(); }
+          var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
+          if(rType==='STAFF'||rType==='ADMIN'||em==='ashrafalimansuri28@gmail.com'){
+            window._MLS_UNLOCKED=true;
+            mlsLicBox.removeAttribute('data-locked');
+            mlsLicBox.style.setProperty('display','none','important');
+            if(typeof renderAll==='function') renderAll();
+            return;
+          }
           var r=await post('CHECK_LICENSE_STATUS',{email:em});
           var st=String((r&&r.status)||'').toUpperCase();
-          if(st==='NOT_FOUND'){ lMsg.style.color='#fca5a5'; lMsg.textContent='❌ यह ईमेल रजिस्टर्ड नहीं है। कृपया ऊपर से नया रजिस्ट्रेशन करें।'; return; }
+          if(st==='NOT_FOUND'){ localStorage.removeItem('MLS_ACCOUNT_EMAIL'); lMsg.style.color='#fca5a5'; lMsg.textContent='❌ यह ईमेल रजिस्टर्ड नहीं है। कृपया ऊपर से नया रजिस्ट्रेशन करें।'; return; }
           var u={name:(r&&r.name)||lName.value.trim()||'User',email:em,mobile:(r&&r.mobile)||lMob.value.trim()||'',expiryMs:(r&&r.expiryMs)||0};
           localStorage.setItem(K,JSON.stringify(u));
           try{ if(window.PasswordCredential){ await navigator.credentials.store(new PasswordCredential({id:em,password:u.mobile||'mls2026',name:u.name})); } }catch(ce){}
@@ -4081,6 +4091,7 @@ setInterval(function() {
         }catch(err){ lMsg.style.color='#fca5a5'; lMsg.textContent='नेटवर्क एरर: इंटरनेट जाँचें।'; }
       };
     },300);
+
 
 
 
