@@ -4151,7 +4151,8 @@ setInterval(function() {
       try{
         var r=await post('VERIFY_LICENSE_OTP',u);
         if(r.status==='INVALID_OTP'){lMsg.style.color='#fca5a5';lMsg.textContent=r.message;this.disabled=false;this.textContent='✅ OTP वेरिफ़ाई करें';return;}
-          u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u));
+               u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u)); localStorage.setItem('MLS_ACCOUNT_EMAIL',u.email);
+
         try{ if(window.PasswordCredential){ await navigator.credentials.store(new PasswordCredential({id:u.email,password:u.mobile||'mls2026',name:u.name})); } }catch(ce){}
         mlsLicBox.setAttribute('data-locked','1');
         r.success?open(r):lock(r.message, u);
