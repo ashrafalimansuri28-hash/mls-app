@@ -548,20 +548,21 @@ function applyMlsRolePermissions(profile) {
   var fabs = document.getElementById('fabButtons');
   if (fabs) fabs.style.display = p.daily ? '' : 'none';
 
-  var lockOverlay = document.getElementById('mlsNoAccessOverlay');
-  if (!firstAllowed) {
-    if (!lockOverlay) {
-      lockOverlay = document.createElement('div');
-      lockOverlay.id = 'mlsNoAccessOverlay';
-      lockOverlay.style.cssText = 'position:fixed;inset:0;background:#020617;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f87171;text-align:center;padding:24px;font-weight:800;font-size:18px;';
-      lockOverlay.innerHTML = '🔒 आपकी सभी सेवाएँ अभी बंद हैं।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया अपने एडमिन से संपर्क करें।</span>';
-      document.body.appendChild(lockOverlay);
-    }
-    lockOverlay.style.display = 'flex';
-  } else {
-    if (lockOverlay) lockOverlay.style.display = 'none';
-    if (typeof switchMainTab === 'function') switchMainTab(firstAllowed);
-  }
+        var lockOverlay = document.getElementById('mlsNoAccessOverlay');
+        if (!firstAllowed && profile && profile.isBlocked === true) {
+          if (!lockOverlay) {
+            lockOverlay = document.createElement('div');
+            lockOverlay.id = 'mlsNoAccessOverlay';
+            lockOverlay.style.cssText = 'position:fixed;inset:0;background:#020617;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f87171;text-align:center;padding:24px;font-weight:800;font-size:18px;';
+            document.body.appendChild(lockOverlay);
+          }
+          lockOverlay.innerHTML = '🔒 आपका अकाउंट एडमिन द्वारा बंद (BLOCKED) कर दिया गया है।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया अपने एडमिन से संपर्क करें।</span>';
+          lockOverlay.style.display = 'flex';
+        } else {
+          if (lockOverlay) lockOverlay.style.display = 'none';
+          if (firstAllowed && typeof switchMainTab === 'function') switchMainTab(firstAllowed);
+        }
+
 }
 
 
