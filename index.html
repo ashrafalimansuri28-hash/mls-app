@@ -4007,10 +4007,8 @@ setInterval(function() {
       var waNum=String(ADMIN_WA||'8898203778').replace(/\D/g,'');
       if(waNum.length===10) waNum='91'+waNum;
            var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
-      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + waTxt;
-      mlsWaPayBtn.onclick = function(ev){ ev.preventDefault(); window.location.href = this.href; };
-
-
+      mlsWaPayBtn.href = 'https://whatsapp.com' + waNum + '&text=' + waTxt;
+      mlsWaPayBtn.onclick = function(ev){ ev.preventDefault(); window.open(this.href, '_blank'); };
     };
     setTimeout(()=>{
       var bEx=document.getElementById('btnExistingLogin');
@@ -4024,11 +4022,13 @@ setInterval(function() {
           if(st==='NOT_FOUND'){ lMsg.style.color='#fca5a5'; lMsg.textContent='❌ यह ईमेल रजिस्टर्ड नहीं है। कृपया ऊपर से नया रजिस्ट्रेशन करें।'; return; }
           var u={name:(r&&r.name)||lName.value.trim()||'User',email:em,mobile:(r&&r.mobile)||lMob.value.trim()||'',expiryMs:(r&&r.expiryMs)||0};
           localStorage.setItem(K,JSON.stringify(u));
+          try{ if(window.PasswordCredential){ await navigator.credentials.store(new PasswordCredential({id:em,password:u.mobile||'mls2026',name:u.name})); } }catch(ce){}
           mlsLicBox.setAttribute('data-locked','1');
           (st==='ACTIVE'||(r&&r.active===true)) ? open(r) : lock((r&&r.message)||'⛔ आपका अकाउंट LOCK है या रिचार्ज समाप्त है। कृपया रिचार्ज करें।', u);
         }catch(err){ lMsg.style.color='#fca5a5'; lMsg.textContent='नेटवर्क एरर: इंटरनेट जाँचें।'; }
       };
     },300);
+
 
 
     var open=(u)=>{
@@ -4076,9 +4076,11 @@ setInterval(function() {
       try{
         var r=await post('VERIFY_LICENSE_OTP',u);
         if(r.status==='INVALID_OTP'){lMsg.style.color='#fca5a5';lMsg.textContent=r.message;this.disabled=false;this.textContent='✅ OTP वेरिफ़ाई करें';return;}
-        u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u));
+          u.expiryMs=r.expiryMs||0; localStorage.setItem(K,JSON.stringify(u));
+        try{ if(window.PasswordCredential){ await navigator.credentials.store(new PasswordCredential({id:u.email,password:u.mobile||'mls2026',name:u.name})); } }catch(ce){}
         mlsLicBox.setAttribute('data-locked','1');
         r.success?open(r):lock(r.message, u);
+
       }catch(err){lMsg.textContent='नेटवर्क एरर: दोबारा प्रयास करें।';}
       this.disabled=false; this.textContent='✅ OTP वेरिफ़ाई करें';
     };
