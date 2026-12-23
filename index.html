@@ -496,30 +496,111 @@
     return String(sessionStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
   }
 
-  function fetchLiveAppData() {
-    var uEm = encodeURIComponent(getMlsLoggedEmail());
-    var vEm = encodeURIComponent(getMlsViewEmail());
-    var lb = document.getElementById('loadingBox');
-    if (lb) { lb.innerText = "⏳ लाइव डेटा लोड हो रहा है..."; lb.classList.remove('hidden'); }
-    fetch(API_URL + "?action=api&userEmail=" + uEm + "&viewEmail=" + vEm + "&_t=" + Date.now())
-      .then(function(r) { return r.json(); })
-      .then(onDataReady)
-      .catch(function(err) { if (lb) lb.innerText = "❌ त्रुटि: " + err.message; });
-  }
-
-  function postApiData(bodyObj, cb) {
-    bodyObj = bodyObj || {};
-    bodyObj.userEmail = getMlsLoggedEmail();
-    bodyObj.viewEmail = getMlsViewEmail();
-    if (bodyObj.payload) {
-      bodyObj.payload.userEmail = bodyObj.userEmail;
-      bodyObj.payload.viewEmail = bodyObj.viewEmail;
+    function getMlsCacheKey() {
+      var u = getMlsLoggedEmail() || "guest";
+      var v = getMlsViewEmail() || "self";
+      return "MLS_INSTANT_CACHE_V1_" + u + "_" + v;
     }
-    fetch(API_URL, { method: "POST", body: JSON.stringify(bodyObj) })
-      .then(function(r) { return r.json(); })
-      .then(function(res) { if (cb) cb(res); else onDataReady(res); })
-      .catch(function(err) { alert("सेव करने में त्रुटि: " + err.message); });
-  }
+
+    function flushMlsOfflineQueue() {
+      var q = [];
+      try { q = JSON.parse(localStorage.getItem("MLS_OFFLINE_QUEUE_V1") || "[]"); } catch(e) { q = []; }
+      if (!q.length || !navigator.onLine) return;
+      var nextItem = q[0];
+      fetch(API_URL, { method: "POST", body: JSON.stringify(nextItem) })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          q.shift();
+          localStorage.setItem("MLS_OFFLINE_QUEUE_V1", JSON.stringify(q));
+          if (q.length > 0) {
+            flushMlsOfflineQueue();
+          } else {
+            fetchLiveAppData(true);
+          }
+        })
+        .catch(function() {});
+    }
+
+    window.addEventListener("online", flushMlsOfflineQueue);
+
+    function fetchLiveAppData(silentBg) {
+      var uEm = encodeURIComponent(getMlsLoggedEmail());
+      var vEm = encodeURIComponent(getMlsViewEmail());
+      var lb = document.getElementById('loadingBox');
+      var cKey = getMlsCacheKey();
+      var hasCached = false;
+
+      if (!silentBg) {
+        try {
+          var rawCache = localStorage.getItem(cKey);
+          if (rawCache) {
+            var parsedCache = JSON.parse(rawCache);
+            if (parsedCache && parsedCache.ok) {
+              hasCached = true;
+              onDataReady(parsedCache);
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (lb && !hasCached && !silentBg) {
+        lb.innerText = "⏳ लाइव डेटा लोड हो रहा है...";
+        lb.classList.remove('hidden');
+      }
+
+      fetch(API_URL + "?action=api&userEmail=" + uEm + "&viewEmail=" + vEm + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok) {
+            try { localStorage.setItem(cKey, JSON.stringify(res)); } catch (e) {}
+          }
+          onDataReady(res);
+          flushMlsOfflineQueue();
+        })
+        .catch(function(err) {
+          if (lb && !hasCached && !STATE) {
+            lb.innerText = "📴 ऑफ़लाइन मोड — इंटरनेट मिलते ही सिंक होगा";
+          }
+        });
+    }
+
+    function postApiData(bodyObj, cb) {
+      bodyObj = bodyObj || {};
+      bodyObj.userEmail = getMlsLoggedEmail();
+      bodyObj.viewEmail = getMlsViewEmail();
+      if (bodyObj.payload) {
+        bodyObj.payload.userEmail = bodyObj.userEmail;
+        bodyObj.payload.viewEmail = bodyObj.viewEmail;
+      }
+
+      if (!navigator.onLine) {
+        var q = [];
+        try { q = JSON.parse(localStorage.getItem("MLS_OFFLINE_QUEUE_V1") || "[]"); } catch(e) { q = []; }
+        q.push(bodyObj);
+        localStorage.setItem("MLS_OFFLINE_QUEUE_V1", JSON.stringify(q));
+        alert("📴 इंटरनेट बंद है! एंट्री फोन में सुरक्षित सेव हो गई है—नेट आते ही अपने-आप शीट में चली जाएगी।");
+        if (cb && STATE) cb(STATE);
+        return;
+      }
+
+      fetch(API_URL, { method: "POST", body: JSON.stringify(bodyObj) })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok) {
+            try { localStorage.setItem(getMlsCacheKey(), JSON.stringify(res)); } catch (e) {}
+          }
+          if (cb) cb(res); else onDataReady(res);
+        })
+        .catch(function(err) {
+          var q = [];
+          try { q = JSON.parse(localStorage.getItem("MLS_OFFLINE_QUEUE_V1") || "[]"); } catch(e) { q = []; }
+          q.push(bodyObj);
+          localStorage.setItem("MLS_OFFLINE_QUEUE_V1", JSON.stringify(q));
+          alert("📴 नेटवर्क धीमा/बंद होने से एंट्री ऑफ़लाइन कतार में सेव कर ली गई है—नेट मिलते ही अपने-आप अपडेट हो जाएगी!");
+          if (cb && STATE) cb(STATE);
+        });
+    }
+
 
 function applyMlsRolePermissions(profile) {
   var loggedEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
@@ -657,30 +738,54 @@ function onDataReady(res) {
         renderStaffTab(tab);
       }
     }
-  function buildCardHtml(item, idx, listType) {
-  var isRed = item.pendingCount > 0;
-  var cardCls = isRed ? "tx-card is-red" : "tx-card is-green";
-  var titleCls = isRed ? "c-title-red" : "c-title-green";
-  var countCls = isRed ? "bat-count-red" : "bat-count-green";
-  var firstChar = (item.custName || "G").charAt(0).toUpperCase();
-  var canDel = !!(window.STATE && STATE.profile && STATE.profile.perms && STATE.profile.perms.deleteAllow);
-  var delBtnHtml = canDel
-    ? '<button type="button" onclick="event.stopPropagation();mlsDeleteCardEntry(\'' + (item.sheet || 'Daily_Transactions') + '\',' + Number(item.rowIdx || 0) + ')" style="margin-top:6px;background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;">🗑️ डिलीट</button>'
-    : '';
-  return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
-    '<div style="display:flex;align-items:center;flex:1;min-width:0;">' +
-      '<div class="c-pic">' + firstChar + '</div>' +
-      '<div style="min-width:0;">' +
-        '<div class="' + titleCls + '">' + item.custId + ' - ' + item.custName + '</div>' +
-        '<div class="c-sub">👷 ' + (item.staff || 'Admin') + ' | 🏪 ' + (item.market || '-') + '</div>' +
-        '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🔋 ' + item.issued + '</div>' +
-      '</div></div>' +
-    '<div style="text-align:right;margin-left:8px;">' +
-      '<div class="' + countCls + '">🔋 ' + item.pendingCount + '</div>' +
-      '<div style="font-size:11px;color:' + (isRed ? '#f87171' : '#4ade80') + ';font-weight:700;">' + (isRed ? 'बाकी है' : 'जमा ✅') + '</div>' +
-      delBtnHtml +
-    '</div></div>';
-}
+     window.MLS_SELECTED_CARDS = window.MLS_SELECTED_CARDS || {};
+
+    function isMlsSuperAdminUser() {
+      var em = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
+      var adm = (typeof ADMIN_EMAIL !== 'undefined') ? String(ADMIN_EMAIL).trim().toLowerCase() : 'ashrafalimansuri28@gmail.com';
+      return (em === adm) || !!(window.STATE && STATE.isAdmin === true);
+    }
+
+    window.toggleMlsCardSelect = function(ev, key) {
+      if (ev) ev.stopPropagation();
+      if (window.MLS_SELECTED_CARDS[key]) {
+        delete window.MLS_SELECTED_CARDS[key];
+      } else {
+        window.MLS_SELECTED_CARDS[key] = true;
+      }
+      updateMlsTopBulkBar();
+    };
+
+    function buildCardHtml(item, idx, listType) {
+      var isRed = item.pendingCount > 0;
+      var cardCls = isRed ? "tx-card is-red" : "tx-card is-green";
+      var titleCls = isRed ? "c-title-red" : "c-title-green";
+      var countCls = isRed ? "bat-count-red" : "bat-count-green";
+      var firstChar = (item.custName || "G").charAt(0).toUpperCase();
+      var canDel = !!(window.STATE && STATE.profile && STATE.profile.perms && STATE.profile.perms.deleteAllow);
+      var delBtnHtml = canDel
+        ? '<button type="button" onclick="event.stopPropagation();mlsDeleteCardEntry(\'' + (item.sheet || 'Daily_Transactions') + '\',' + Number(item.row || 0) + ')" style="margin-top:4px;background:#dc2626;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;">🗑️ डिलीट</button>'
+        : '';
+      var cardKey = (item.sheet || 'Daily_Transactions') + ':' + Number(item.row || 0);
+      var chkHtml = (listType === 'DAILY' && isMlsSuperAdminUser())
+        ? '<input type="checkbox" ' + (window.MLS_SELECTED_CARDS[cardKey] ? 'checked' : '') + ' onclick="toggleMlsCardSelect(event,\'' + cardKey + '\')" style="width:18px;height:18px;margin-right:8px;accent-color:#22c55e;cursor:pointer;flex-shrink:0;" />'
+        : '';
+      return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
+        '<div style="display:flex;align-items:center;flex:1;min-width:0;">' +
+          chkHtml +
+          '<div class="c-pic">' + firstChar + '</div>' +
+          '<div style="min-width:0;">' +
+            '<div class="' + titleCls + '">' + item.custId + ' - ' + item.custName + '</div>' +
+            '<div class="c-sub">👤 ' + (item.staff || 'Admin') + ' | 🏪 ' + (item.market || '-') + '</div>' +
+            '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🔋 ' + item.issued + '</div>' +
+          '</div></div>' +
+        '<div style="text-align:right;margin-left:8px;">' +
+          '<div class="' + countCls + '">🔋 ' + item.pendingCount + '</div>' +
+          '<div style="font-size:11px;color:' + (isRed ? '#f87171' : '#4ade80') + ';font-weight:700;">' + (isRed ? 'बाकी है' : 'जमा ✅') + '</div>' +
+          delBtnHtml +
+        '</div></div>';
+    }
+
 
 function mlsMatchesSelectedStaff(it) {
   var stf = window.MLS_STAFF_FILTER;
@@ -5268,17 +5373,85 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   };
 
 
-  function organizeCleanLayout() {
-    var topbar = document.querySelector('.topbar');
-    if (topbar && !document.getElementById('mlsHamburgerBtn')) {
-      var hBtn = document.createElement('button');
-      hBtn.id = 'mlsHamburgerBtn';
-      hBtn.type = 'button';
-      hBtn.innerHTML = '☰ मेनू';
-      hBtn.style.cssText = 'background:#0f172a;color:#38bdf8;border:1.5px solid #38bdf8;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:6px;';
-      hBtn.onclick = openMlsSideDrawer;
-      topbar.insertBefore(hBtn, topbar.firstChild);
+    window.selectMlsCardsByType = function(mode) {
+      var list = (window.STATE && STATE.dailyList) || [];
+      if (mode === 'CLEAR') {
+        window.MLS_SELECTED_CARDS = {};
+      } else if (mode === 'ALL') {
+        var allSelected = list.length > 0 && list.every(function(it) {
+          return !!window.MLS_SELECTED_CARDS[(it.sheet || 'Daily_Transactions') + ':' + Number(it.row || 0)];
+        });
+        window.MLS_SELECTED_CARDS = {};
+        if (!allSelected) {
+          list.forEach(function(it) {
+            window.MLS_SELECTED_CARDS[(it.sheet || 'Daily_Transactions') + ':' + Number(it.row || 0)] = true;
+          });
+        }
+      } else {
+        window.MLS_SELECTED_CARDS = {};
+        list.forEach(function(it) {
+          var isRed = it.pendingCount > 0;
+          if ((mode === 'GREEN' && !isRed) || (mode === 'RED' && isRed)) {
+            window.MLS_SELECTED_CARDS[(it.sheet || 'Daily_Transactions') + ':' + Number(it.row || 0)] = true;
+          }
+        });
+      }
+      if (typeof renderDailyList === 'function') renderDailyList();
+      updateMlsTopBulkBar();
+    };
+
+    window.deleteSelectedMlsCards = function() {
+      var keys = Object.keys(window.MLS_SELECTED_CARDS || {});
+      if (!keys.length) return alert("⚠️ कृपया पहले कोई कार्ड चुनें!");
+      if (!confirm("🗑️ क्या आप चुनी हुई " + keys.length + " एंट्री डिलीट करना चाहते हैं?")) return;
+      var items = keys.map(function(k) {
+        var p = k.split(':');
+        return { sheet: p[0], row: Number(p[1]) };
+      });
+      window.MLS_SELECTED_CARDS = {};
+      updateMlsTopBulkBar();
+      postApiData({ type: "BULK_DELETE_ENTRIES", payload: { items: items } }, function(res) {
+        onDataReady(res);
+      });
+    };
+
+    function updateMlsTopBulkBar() {
+      var box = document.getElementById('mlsTopBulkSelectBox');
+      if (!box) return;
+      box.style.display = isMlsSuperAdminUser() ? 'flex' : 'none';
+      var cnt = Object.keys(window.MLS_SELECTED_CARDS || {}).length;
+      var delB = document.getElementById('mlsTopBulkDelBtn');
+      if (delB) {
+        delB.style.display = cnt > 0 ? 'inline-flex' : 'none';
+        delB.innerText = '🗑️ ' + cnt;
+      }
     }
+
+    function organizeCleanLayout() {
+      var topbar = document.querySelector('.topbar');
+      if (topbar && !document.getElementById('mlsHamburgerBtn')) {
+        var hBtn = document.createElement('button');
+        hBtn.id = 'mlsHamburgerBtn';
+        hBtn.type = 'button';
+        hBtn.innerHTML = '☰ मेनू';
+        hBtn.style.cssText = 'background:#0f172a;color:#38bdf8;border:1.5px solid #38bdf8;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;';
+        hBtn.onclick = openMlsSideDrawer;
+        topbar.insertBefore(hBtn, topbar.firstChild);
+      }
+      if (topbar && !document.getElementById('mlsTopBulkSelectBox')) {
+        var bBox = document.createElement('div');
+        bBox.id = 'mlsTopBulkSelectBox';
+        bBox.style.cssText = 'display:none;align-items:center;gap:5px;margin:0 auto;';
+        bBox.innerHTML =
+          '<button type="button" onclick="selectMlsCardsByType(\'GREEN\')" title="सभी जमा चुनें" style="background:#065f46;color:#6ee7b7;border:1.5px solid #10b981;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;cursor:pointer;">🟢</button>' +
+          '<button type="button" onclick="selectMlsCardsByType(\'RED\')" title="सभी बाकी चुनें" style="background:#7f1d1d;color:#fca5a5;border:1.5px solid #ef4444;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;cursor:pointer;">🔴</button>' +
+          '<button type="button" onclick="selectMlsCardsByType(\'ALL\')" title="सभी चुनें" style="background:#1e293b;color:#e2e8f0;border:1.5px solid #94a3b8;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;cursor:pointer;">⚪</button>' +
+          '<button type="button" id="mlsTopBulkDelBtn" onclick="deleteSelectedMlsCards()" style="display:none;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:900;cursor:pointer;">🗑️ 0</button>';
+        topbar.insertBefore(bBox, topbar.children[1] || null);
+      }
+      updateMlsTopBulkBar();
+    }
+
 
   window.MLS_BACK_TO_STAFF_LIST = false;
 
