@@ -2162,17 +2162,18 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
     position: fixed; inset: 0; background: #0f172a; z-index: 999995;
     display: none; flex-direction: column; padding: 14px; overflow-y: auto;
   }
-  #mlsFaceVideoBox {
-    position: relative; width: 100%; max-width: 340px; height: 280px; margin: 0 auto;
-    border-radius: 16px; overflow: hidden; border: 3px solid #38bdf8; background: #000;
-  }
+    #mlsFaceVideoBox {
+      position: relative; width: 100%; max-width: 350px; height: 340px; margin: 0 auto;
+      border-radius: 16px; overflow: hidden; border: 3px solid #38bdf8; background: #000;
+    }
     #mlsFaceVideo { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s; }
     #mlsFaceTrackCircle {
       position: absolute;
       left: 50%; top: 50%;
-      width: 210px; height: 210px;
+      width: 265px; height: 265px;
       transform: translate(-50%, -50%);
       border: 4px dashed #38bdf8;
+
       border-radius: 50%;
       box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.48), 0 0 22px rgba(56, 189, 248, 0.65);
       pointer-events: none;
@@ -2200,12 +2201,13 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
     <div id="mlsFaceTrackCircle"></div>
   </div>
   <div id="mlsFaceStatus" style="text-align:center;color:#fbbf24;font-size:13px;font-weight:700;margin:10px 0;">⏳ AI मॉडल तैयार हो रहा है...</div>
-  <div style="display:flex;gap:6px;max-width:360px;width:100%;margin:0 auto;">
-    <button onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:800;">🔄 कैमरा</button>
-    <button onclick="rescanFaceNow()" style="flex:1.15;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:900;">🔁 फिर से स्कैन</button>
-    <button onclick="document.getElementById('mlsGalleryInput').click()" style="flex:1.35;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-size:13px;font-weight:800;">📁 गैलरी फ़ोटो</button>
-    <input id="mlsGalleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFaceUpload(event)">
-  </div>
+     <div style="display:flex;flex-wrap:wrap;gap:6px;max-width:360px;width:100%;margin:0 auto;">
+      <button type="button" onclick="mlsManualScanNow()" style="flex:1 1 100%;background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff;border:none;border-radius:10px;padding:12px;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 12px rgba(34,197,94,0.4);">📸 अब चेहरा स्कैन करें</button>
+      <button type="button" onclick="switchFaceCam()" style="flex:1;background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-weight:700;font-size:12px;cursor:pointer;">🔄 कैमरा बदलें</button>
+      <button type="button" onclick="rescanFaceNow()" style="flex:1;background:#f59e0b;color:#0f172a;border:none;border-radius:10px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer;">🔁 फिर से कैमरे पर आएं</button>
+      <button type="button" onclick="document.getElementById('mlsGalleryInput').click()" style="flex:1.2;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:10px 6px;font-weight:800;font-size:12px;cursor:pointer;">🖼️ गैलरी फ़ोटो</button>
+      <input id="mlsGalleryInput" type="file" accept="image/*" style="display:none;" onchange="handleGalleryFaceUpload(event)">
+    </div>
 
   <div id="mlsFaceMatchesBox" style="max-width:380px;width:100%;margin:12px auto;"></div>
   <div id="mlsNewCustForm" style="display:none;max-width:380px;width:100%;margin:10px auto;background:#1e293b;padding:14px;border-radius:12px;border:1px solid #22c55e;">
@@ -2240,8 +2242,8 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
   }
 
   function fetchAllFaces(cb) {
-    if (allFacesCache) { cb(allFacesCache); return; }
-    fetch(API_URL + "?action=faces")
+    var uEm = (typeof getMlsLoggedEmail === "function") ? getMlsLoggedEmail() : "";
+    fetch(API_URL + "?action=faces&userEmail=" + encodeURIComponent(uEm))
       .then(function(r) { return r.json(); })
       .then(function(list) { allFacesCache = Array.isArray(list) ? list : new Array(); cb(allFacesCache); })
       .catch(function() { cb(new Array()); });
@@ -2254,9 +2256,10 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
     ring.classList.remove("locked");
     ring.style.left = "50%";
     ring.style.top = "50%";
-    ring.style.width = "210px";
-    ring.style.height = "210px";
+    ring.style.width = "265px";
+    ring.style.height = "265px";
   }
+
 
   function updateTrackCircle(box, mediaW, mediaH, isFront) {
     var ring = document.getElementById("mlsFaceTrackCircle");
@@ -2338,17 +2341,44 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         faceStream = stream;
         video.srcObject = stream;
         video.play();
-        if (faceApiLoaded) startAutoScanLoop();
+        document.getElementById("mlsFaceStatus").innerText = "🎯 चेहरा गोल घेरे में सेट करें और नीचे '📸 अब चेहरा स्कैन करें' दबाएं";
       })
-      .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति दें या नीचे 'गैलरी से फ़ोटो चुनें' दबाएं।"; });
+      .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति दें या नीचे 'गैलरी से फ़ोटो चुनें' दबाएं!"; });
   }
+
+  window.mlsManualScanNow = function() {
+    var st = document.getElementById("mlsFaceStatus");
+    if (!faceApiLoaded) { st.innerText = "⏳ AI मॉडल लोड हो रहा है, 2 सेकंड रुकें..."; return; }
+    var video = document.getElementById("mlsFaceVideo");
+    if (!video || video.style.display === "none" || video.readyState < 2) { st.innerText = "⚠️ पहले कैमरा चालू होने दें!"; return; }
+    st.innerText = "🔍 चेहरा स्कैन और मैच किया जा रहा है...";
+    var opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+    faceapi.detectSingleFace(video, opts).withFaceLandmarks().withFaceDescriptor()
+      .then(function(res) {
+        if (!res) { st.innerText = "❌ चेहरा साफ़ नहीं दिखा! घेरे में सीधा रखकर फिर दबाएं।"; return; }
+        updateTrackCircle(res.detection.box, video.videoWidth, video.videoHeight, useFrontCam);
+        stopAutoScanLoop();
+        capturedDescriptor = Array.from(res.descriptor);
+        var c = document.createElement("canvas"); c.width = 240; c.height = 240;
+        var ctx = c.getContext("2d");
+        if (useFrontCam) { ctx.translate(240, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(video, 0, 0, 240, 240);
+        capturedPhotoB64 = c.toDataURL("image/jpeg", 0.78);
+        if (faceStream) { try { faceStream.getTracks().forEach(function(t) { t.stop(); }); } catch(e){} faceStream = null; }
+        video.style.display = "none";
+        var prev = document.getElementById("mlsFaceGalleryPreview");
+        if (prev) { prev.src = capturedPhotoB64; prev.style.display = "block"; }
+        fetchAllFaces(function() { runFaceMatchAndRender(); });
+      })
+      .catch(function() { st.innerText = "⚠️ स्कैन एरर, कृपया दोबारा दबाएं।"; });
+  };
 
   window.rescanFaceNow = function() {
     capturedDescriptor = null;
     capturedPhotoB64 = "";
     document.getElementById("mlsFaceMatchesBox").innerHTML = "";
     document.getElementById("mlsNewCustForm").style.display = "none";
-    document.getElementById("mlsFaceStatus").innerText = "🎯 दोबारा स्कैन चालू! चेहरे को कैमरे के सामने लाएं...";
+    document.getElementById("mlsFaceStatus").innerText = "🎯 चेहरा गोल घेरे में सेट करें और '📸 अब चेहरा स्कैन करें' दबाएं";
     startFaceCamera();
   };
 
