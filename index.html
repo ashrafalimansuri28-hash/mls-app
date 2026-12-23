@@ -475,22 +475,22 @@
     window.onload = function() { fetchLiveAppData(); };
 
       function getMlsLoggedEmail() {
-    try {
-      var keys = ["mls_license_v1", "mls_lic_session", "mls_lic_user", "mls_session"];
-      for (var i = 0; i < keys.length; i++) {
-        var raw = localStorage.getItem(keys[i]);
-        if (raw) {
-          var obj = JSON.parse(raw);
-          if (obj && obj.email && String(obj.email).indexOf("@") !== -1) {
-            return String(obj.email).trim().toLowerCase();
-          }
+     try {
+    var keys = ["MLS_LIC_V1", "mls_license_v1", "mls_lic_session", "mls_lic_user", "mls_session"];
+    for (var i = 0; i < keys.length; i++) {
+      var raw = localStorage.getItem(keys[i]);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && obj.email && String(obj.email).indexOf("@") !== -1) {
+          return String(obj.email).trim().toLowerCase();
         }
       }
-      var em2 = String(localStorage.getItem("mls_user_email") || "").trim().toLowerCase();
-      if (em2 && em2.indexOf("@") !== -1) return em2;
-      return "";
-    } catch (e) { return ""; }
-  }
+    }
+    var em2 = String(localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("mls_user_email") || "").trim().toLowerCase();
+    if (em2 && em2.indexOf("@") !== -1) return em2;
+    return "";
+  } catch (e) { return ""; }
+}
 
   function getMlsViewEmail() {
     return String(sessionStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
