@@ -4073,13 +4073,15 @@ setInterval(function() {
           localStorage.setItem('MLS_ACCOUNT_EMAIL',em);
           if(typeof fetchLiveAppData==='function'){ await fetchLiveAppData(); }
           var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-          if(rType==='STAFF'||rType==='ADMIN'||em==='ashrafalimansuri28@gmail.com'){
+                  if(rType==='STAFF'||rType==='ADMIN'||em==='ashrafalimansuri28@gmail.com'){
+            localStorage.setItem('MLS_VERIFIED_STAFF_EMAIL',em);
             window._MLS_UNLOCKED=true;
             mlsLicBox.removeAttribute('data-locked');
             mlsLicBox.style.setProperty('display','none','important');
             if(typeof renderAll==='function') renderAll();
             return;
           }
+
           var r=await post('CHECK_LICENSE_STATUS',{email:em});
           var st=String((r&&r.status)||'').toUpperCase();
           if(st==='NOT_FOUND'){ localStorage.removeItem('MLS_ACCOUNT_EMAIL'); lMsg.style.color='#fca5a5'; lMsg.textContent='❌ यह ईमेल रजिस्टर्ड नहीं है। कृपया ऊपर से नया रजिस्ट्रेशन करें।'; return; }
@@ -4180,10 +4182,12 @@ setInterval(function() {
       var profEmail=String((window.STATE&&STATE.profile&&STATE.profile.email)||'').toLowerCase().trim();
       var profName=String((window.STATE&&STATE.profile&&STATE.profile.name)||'').trim();
       rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
-      var isVerifiedStaff=(rType==='STAFF' && (profEmail.includes('@') || (profName && profName!=='Guest' && profName!=='Staff')));
+        var vStaff=String(localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL')||'').toLowerCase().trim();
+      var isVerifiedStaff=(rType==='STAFF' && (profEmail.includes('@') || (profName && profName!=='Guest' && profName!=='Staff'))) || (savedAcc && vStaff && savedAcc===vStaff);
       if(rType==='ADMIN'||savedAcc==='ashrafalimansuri28@gmail.com'||profEmail==='ashrafalimansuri28@gmail.com'||isVerifiedStaff){
         window._MLS_UNLOCKED=true;
         mlsLicBox.removeAttribute('data-locked');
+
 
         mlsLicBox.removeAttribute('data-locked');
         mlsLicBox.style.setProperty('display','none','important');
