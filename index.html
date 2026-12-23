@@ -4167,18 +4167,24 @@ setInterval(function() {
     };
     btnSw.onclick=()=>{window._MLS_UNLOCKED=false;mlsLicBox.removeAttribute('data-locked');localStorage.removeItem(K);location.reload();};
 
-    async function checkSaved(isManual){
+     async function checkSaved(isManual){
       if(mlsFirstBoot && !isManual){
         mlsFirstBoot=false;
         await new Promise(res=>setTimeout(res,2600));
       }
-        var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
+      var savedAcc=String(localStorage.getItem('MLS_ACCOUNT_EMAIL')||'').toLowerCase().trim();
+      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
+      if(savedAcc && !rType && typeof fetchLiveAppData==='function'){
+        try{ await fetchLiveAppData(); }catch(e){}
+      }
       var profEmail=String((window.STATE&&STATE.profile&&STATE.profile.email)||'').toLowerCase().trim();
       var profName=String((window.STATE&&STATE.profile&&STATE.profile.name)||'').trim();
-      var rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(window.STATE.profile.role).toUpperCase():'';
+      rType=(window.STATE&&STATE.profile&&STATE.profile.role)?String(STATE.profile.role).toUpperCase():'';
       var isVerifiedStaff=(rType==='STAFF' && (profEmail.includes('@') || (profName && profName!=='Guest' && profName!=='Staff')));
       if(rType==='ADMIN'||savedAcc==='ashrafalimansuri28@gmail.com'||profEmail==='ashrafalimansuri28@gmail.com'||isVerifiedStaff){
         window._MLS_UNLOCKED=true;
+        mlsLicBox.removeAttribute('data-locked');
+
         mlsLicBox.removeAttribute('data-locked');
         mlsLicBox.style.setProperty('display','none','important');
         return;
