@@ -2260,27 +2260,30 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
       ring.style.height = "265px";
     }
 
-    function updateTrackCircle(box, mediaW, mediaH, isFront) {
+     function updateTrackCircle(box, mediaW, mediaH, isFront) {
       var ring = document.getElementById("mlsFaceTrackCircle");
       var container = document.getElementById("mlsFaceVideoBox");
       if (!ring || !container || !mediaW || !mediaH) return;
       var cw = container.clientWidth || 340;
-      var ch = container.clientHeight || 280;
+      var ch = container.clientHeight || 300;
       var scale = Math.max(cw / mediaW, ch / mediaH);
       var offsetX = (cw - mediaW * scale) / 2;
       var offsetY = (ch - mediaH * scale) / 2;
 
-      var cx = (box.x + box.width / 2) * scale + offsetX;
+      var cx = (box.x + box.width * 0.5) * scale + offsetX;
       if (isFront) cx = cw - cx;
-      var cy = (box.y + box.height / 2) * scale + offsetY;
-      var dia = Math.max(box.width, box.height) * scale * 1.35;
-      dia = Math.max(130, Math.min(255, dia));
+      var cy = (box.y + box.height * 0.44) * scale + offsetY;
+      var dia = Math.max(box.width, box.height) * scale * 1.65;
+      dia = Math.max(195, Math.min(315, dia));
 
+      ring.style.transition = "all 0.14s cubic-bezier(0.22, 1, 0.36, 1)";
       ring.style.display = "block";
-      ring.style.left = cx + "px";
-      ring.style.top = cy + "px";
-      ring.style.width = dia + "px";
-      ring.style.height = dia + "px";
+      ring.style.left = Math.round(cx) + "px";
+      ring.style.top = Math.round(cy) + "px";
+      ring.style.width = Math.round(dia) + "px";
+      ring.style.height = Math.round(dia) + "px";
+      ring.style.borderColor = "#00ff66";
+      ring.style.boxShadow = "0 0 22px rgba(0, 255, 102, 0.85), inset 0 0 14px rgba(0, 255, 102, 0.45)";
       ring.classList.add("locked");
     }
 
@@ -2299,11 +2302,16 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         if (!video || video.style.display === "none" || video.readyState < 2 || !video.videoWidth) return;
 
         autoScanBusy = true;
-        var opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.35 });
+        var opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.35 });
         faceapi.detectSingleFace(video, opts)
           .then(function(det) {
             if (!det || autoScanDone) {
               stableHits = 0;
+              var r = document.getElementById("mlsFaceTrackCircle");
+              if (r) {
+                r.style.borderColor = "";
+                r.style.boxShadow = "";
+              }
               resetTrackCircle();
               autoScanBusy = false;
               return;
@@ -2311,7 +2319,7 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
             updateTrackCircle(det.box, video.videoWidth, video.videoHeight, useFrontCam);
             stableHits++;
             var st = document.getElementById("mlsFaceStatus");
-            if (st) st.innerText = "🎯 चेहरा मिल गया! फोटो कैप्चर हो रहा है... (" + stableHits + "/2)";
+            if (st) st.innerText = "⚡ चेहरा लॉक! स्कैन हो रहा है... (" + stableHits + "/2)";
 
             if (stableHits >= 2) {
               autoScanDone = true;
@@ -2322,7 +2330,7 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
             }
           })
           .catch(function() { autoScanBusy = false; });
-      }, 350);
+      }, 180);
     }
 
     function startFaceCamera() {
@@ -2336,7 +2344,7 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         video.style.transform = useFrontCam ? "scaleX(-1)" : "none";
       }
       resetTrackCircle();
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: useFrontCam ? "user" : "environment", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: useFrontCam ? "user" : "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false })
         .then(function(stream) {
           faceStream = stream;
           video.srcObject = stream;
@@ -2344,10 +2352,11 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
             video.play();
             startAutoScanLoop();
           };
-          document.getElementById("mlsFaceStatus").innerText = "🎯 चेहरा गोल घेरे में रखें — ऑटो या नीचे बटन से स्कैन करें";
+          document.getElementById("mlsFaceStatus").innerText = "🎯 चेहरा बड़े गोल घेरे में रखें — सुपरफास्ट स्कैन चालू";
         })
         .catch(function() { document.getElementById("mlsFaceStatus").innerText = "⚠️ कैमरा अनुमति दें या नीचे 'गैलरी फ़ोटो' चुनें!"; });
     }
+
 
     window.mlsManualScanNow = function() {
       var st = document.getElementById("mlsFaceStatus");
