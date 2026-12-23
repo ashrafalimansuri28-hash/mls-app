@@ -1242,15 +1242,59 @@ function onSelectCustomerForIssue() {
       });
     }
 
+      function isBatAllowedForCurUser(batCode) {
+      var b = String(batCode || '').trim().toUpperCase();
+      if (!b) return false;
+      var curEm = (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL') || '').trim().toLowerCase();
+      if (typeof ADMIN_EMAIL !== 'undefined' && curEm === String(ADMIN_EMAIL).trim().toLowerCase()) return true;
+      if (window._MLS_IS_ADMIN_STAFF === true) return true;
+      var rng = String((typeof STATE !== 'undefined' && STATE && STATE.userRange) || '').trim().toUpperCase();
+      if (!rng || rng === 'ALL' || rng === '*') return true;
+      if (rng === 'NONE') return false;
+      if (typeof parseMlsBatIdx === 'function' && typeof parseRangeBounds === 'function') {
+        var bIdx = parseMlsBatIdx(b);
+        var parts = rng.split(/[,;\n]+/).map(function(x) { return x.trim(); }).filter(Boolean);
+        for (var i = 0; i < parts.length; i++) {
+          var rb = parseRangeBounds(parts[i]);
+          if (rb && bIdx >= rb.minI && bIdx <= rb.maxI) return true;
+        }
+        return false;
+      }
+      return true;
+    }
+
     function addBatteryFromPicker() {
       var inp = document.getElementById('batPickerInput'), val = inp.value.trim().toUpperCase();
       if (!val) return;
-      val.split(",").forEach(function(v) { var c = v.trim(); if (c && SELECTED_BATS.indexOf(c) === -1) SELECTED_BATS.push(c); });
-      inp.value = ""; renderSelectedBatChips();
+      var invalidList = [];
+      val.split(",").forEach(function(v) {
+        var c = v.trim();
+        if (!c) return;
+        if (!isBatAllowedForCurUser(c)) {
+          invalidList.push(c);
+          return;
+        }
+        if (SELECTED_BATS.indexOf(c) === -1) SELECTED_BATS.push(c);
+      });
+      inp.value = "";
+      renderSelectedBatChips();
+      if (invalidList.length > 0) {
+        var allowedTxt = (typeof STATE !== 'undefined' && STATE && STATE.userRange && STATE.userRange !== 'NONE') ? STATE.userRange : 'कोई रेंज आवंटित नहीं';
+        alert("🚫 इनवैलिड बैटरी (" + invalidList.join(", ") + ")!\nयह बैटरी आपकी आवंटित रेंज (" + allowedTxt + ") में नहीं है।");
+      }
     }
     function removeBatChip(code) { SELECTED_BATS = SELECTED_BATS.filter(function(b) { return b !== code; }); renderSelectedBatChips(); }
     function renderSelectedBatChips() {
-      document.getElementById('selectedBatChips').innerHTML = SELECTED_BATS.map(function(b) { return '<span class="bat-tag">🔋 ' + b + ' <span onclick="removeBatChip(\'' + b + '\')">×</span></span>'; }).join('');
+      var bad = [];
+      SELECTED_BATS = (SELECTED_BATS || []).filter(function(b) {
+        if (!isBatAllowedForCurUser(b)) { bad.push(b); return false; }
+        return true;
+      });
+      if (bad.length > 0) {
+        var allowedTxt = (typeof STATE !== 'undefined' && STATE && STATE.userRange && STATE.userRange !== 'NONE') ? STATE.userRange : 'कोई रेंज आवंटित नहीं';
+        alert("🚫 इनवैलिड बैटरी (" + bad.join(", ") + ")!\nयह बैटरी आपकी आवंटित रेंज (" + allowedTxt + ") में नहीं है।");
+      }
+      document.getElementById('selectedBatChips').innerHTML = SELECTED_BATS.map(function(b) { return '<span class="bat-tag">🔋 ' + b + ' <b onclick="removeBatChip(\'' + b + '\')" style="cursor:pointer;margin-left:4px;">×</b></span>'; }).join('');
     }
 
     function submitBatteryIssue() {
@@ -1259,12 +1303,13 @@ function onSelectCustomerForIssue() {
       addBatteryFromPicker();
       if (SELECTED_BATS.length === 0) return alert("कृपया कम से कम एक बैटरी चुनें या स्कैन करें!");
       var btn = document.getElementById('btnIssueSubmit'); btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
-      postApiData({ type: "ISSUE_BATTERY", payload: { custId: ISSUE_CUST.id, custName: ISSUE_CUST.name, custPhone: ISSUE_CUST.phone, custPhoto: ISSUE_CUST.photo, dayName: document.getElementById('fDaySelect').value, batteryStr: SELECTED_BATS.join(" , "), marketName: document.getElementById('marketSelect').value, staffName: "Admin" } }, function(res) {
+      postApiData({ type: "ISSUE_BATTERY", payload: { custId: ISSUE_CUST.id, custName: ISSUE_CUST.name, custPhone: ISSUE_CUST.phone, custMarket: document.getElementById('marketSelect').value, batteries: SELECTED_BATS } }, function(res) {
         btn.disabled = false; btn.innerText = "✅ Save (बैटरी इश्यू सेव करें)";
         onDataReady(res);
         switchMainTab("DAILY");
       });
     }
+
 
     function quickReturnBat(s, r, c) { postApiData({ type: "RETURN_BATTERY", sheetName: s, rowIdx: r, batteryCode: c }); }
     function toggleDetailCustomerBlock() {
