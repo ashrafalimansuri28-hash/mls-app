@@ -2475,27 +2475,41 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         if (sourceEl.tagName === "VIDEO") {
           updateTrackCircle(det.detection.box, srcW, srcH, useFrontCam);
         }
-        capturedDescriptor = Array.from(det.descriptor);
-        var cvs = document.createElement("canvas");
-        cvs.width = 360; cvs.height = 360;
-        cvs.getContext("2d").drawImage(sourceEl, 0, 0, 360, 360);
-        capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.78);
-
-        var matches = new Array();
-        (allFacesCache || new Array()).forEach(function(c) {
-          if (!c.face) return;
-          var parts = c.face.split(",").map(Number);
-          if (parts.length === 128) {
-            var dist = calcDistance(capturedDescriptor, parts);
-            if (dist < 0.52) matches.push({ cust: c, dist: dist });
+             capturedDescriptor = Array.from(det.descriptor);
+          var maxSide = 640;
+          var rScale = Math.min(1, maxSide / Math.max(srcW || 640, srcH || 480));
+          var cw = Math.round((srcW || 640) * rScale);
+          var ch = Math.round((srcH || 480) * rScale);
+          var cvs = document.createElement("canvas");
+          cvs.width = cw;
+          cvs.height = ch;
+          var ctx = cvs.getContext("2d");
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          if (sourceEl.tagName === "VIDEO" && useFrontCam) {
+            ctx.translate(cw, 0);
+            ctx.scale(-1, 1);
           }
-        });
-        matches.sort(function(a, b) { return a.dist - b.dist; });
+          ctx.drawImage(sourceEl, 0, 0, cw, ch);
+          capturedPhotoB64 = cvs.toDataURL("image/jpeg", 0.92);
 
-        var box = document.getElementById("mlsFaceMatchesBox");
-        if (matches.length > 0) {
-          st.innerText = "✅ इस चेहरे से " + matches.length + " आईडी मिली हैं (फ़ोटो पर टच कर बड़ा देखें):";
-          var html = "";
+          var matches = new Array();
+          (allFacesCache || new Array()).forEach(function(c) {
+            if (!c.face) return;
+            var parts = c.face.split(",").map(Number);
+            if (parts.length === 128) {
+              var dist = calcDistance(capturedDescriptor, parts);
+              if (dist < 0.42) matches.push({ cust: c, dist: dist });
+            }
+          });
+          matches.sort(function(a, b) { return a.dist - b.dist; });
+
+          var box = document.getElementById("mlsFaceMatchesBox");
+          if (matches.length > 0) {
+            var topPct = Math.max(60, Math.min(99, Math.round((1 - matches[0].dist) * 100)));
+            st.innerText = "✅ " + topPct + "% सटीक मैच! " + matches.length + " आईडी मिली (फ़ोटो पर टच कर बड़ा देखें):";
+            var html = "";
+
           matches.forEach(function(m) {
             var c = m.cust;
             var isBlk = c.status && c.status.indexOf("BLOCKED") !== -1;
