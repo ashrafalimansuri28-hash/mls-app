@@ -4849,6 +4849,69 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     } catch (e) {}
     await loadUsers();
   };
+    window.mlsAdmSaveRange = async function(row, userName) {
+      const inp = document.getElementById('mlsRangeInp_' + row);
+      const val = inp ? String(inp.value || '').trim().toUpperCase() : '';
+      if (val && typeof parseRangeBounds === 'function') {
+        const nb = parseRangeBounds(val);
+        if (nb) {
+          const clash = (allUsers || []).find(u => {
+            if (u.row === row || (u.email || '').toLowerCase() === ADMIN_EMAIL) return false;
+            const ob = parseRangeBounds(u.range);
+            return ob && !(nb.maxI < ob.minI || nb.minI > ob.maxI);
+          });
+          if (clash) {
+            const goAhead = confirm("⚠️ सावधान! रेंज (" + val + ") का हिस्सा पहले से '" + (clash.name || clash.email) + "' (" + clash.range + ") को दिया जा चुका है!\n\nक्या आप फिर भी सेव करना चाहते हैं?");
+            if (!goAhead) return;
+          }
+        }
+      }
+      listEl.innerHTML = '<div style="text-align:center;color:#38bdf8;padding:24px;">🔋 ' + userName + ' की बैटरी रेंज सेव हो रही है...</div>';
+      try {
+        await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_BATTERY_RANGE', range: val });
+        await loadUsers();
+      } catch (e) {
+        await loadUsers();
+      }
+    };
+
+    window.exitMlsViewAsUser = function() {
+      localStorage.removeItem('MLS_VIEW_AS_EMAIL');
+      localStorage.removeItem('MLS_VIEW_AS_NAME');
+      sessionStorage.removeItem('MLS_VIEW_AS_EMAIL');
+      var bar = document.getElementById('mlsViewAsBanner');
+      if (bar) bar.remove();
+      if (typeof fetchAppData === 'function') {
+        fetchAppData();
+      } else {
+        location.reload();
+      }
+    };
+
+    window.mlsViewAsUser = function(targetEmail, targetName) {
+      var em = String(targetEmail || '').trim().toLowerCase();
+      if (!em) return alert("⚠️ इस यूज़र का ईमेल उपलब्ध नहीं है!");
+      localStorage.setItem('MLS_VIEW_AS_EMAIL', em);
+      localStorage.setItem('MLS_VIEW_AS_NAME', targetName || em);
+      sessionStorage.setItem('MLS_VIEW_AS_EMAIL', em);
+      if (typeof modal !== 'undefined' && modal) modal.style.display = 'none';
+
+      var oldBar = document.getElementById('mlsViewAsBanner');
+      if (oldBar) oldBar.remove();
+      var bar = document.createElement('div');
+      bar.id = 'mlsViewAsBanner';
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999999;background:linear-gradient(90deg,#b45309,#dc2626);color:#fff;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,0.55);';
+      bar.innerHTML =
+        '<span>👁️ लाइव व्यू: ' + (targetName || em) + '</span>' +
+        '<button type="button" onclick="window.exitMlsViewAsUser()" style="background:#fff;color:#b91c1c;border:none;border-radius:8px;padding:6px 12px;font-weight:900;font-size:12px;cursor:pointer;">🔙 वापस Admin पर आएं</button>';
+      document.body.appendChild(bar);
+
+      if (typeof fetchAppData === 'function') {
+        fetchAppData();
+      } else {
+        location.reload();
+      }
+    };
 
 
   document.getElementById('mlsAdmClose').onclick = () => { modal.style.display = 'none'; };
