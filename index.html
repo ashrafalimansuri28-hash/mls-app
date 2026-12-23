@@ -3996,21 +3996,21 @@ setInterval(function() {
             w.textContent='📲 ₹'+amt+' कार्ड फोटो तैयार — WhatsApp पर भेजें';
           }
         };
-        window.mlsFastPhotoShare=async function(){
+             window.mlsFastPhotoShare=function(){
           if(!window._mlsSelectedPlan){alert('कृपया पहले ऊपर ₹99 या ₹1,999 प्लान चुनें!');return;}
-          if(!window._mlsReadyFile) window.mlsPreBuildCard(window._mlsSelectedPlan);
+          var pl=window._mlsSelectedPlan;
           var waNum=window._mlsAdminWa||'918898203778';
-          if(window._mlsReadyFile && navigator.canShare && navigator.canShare({files:[window._mlsReadyFile]})){
-            try{ await navigator.share({files:[window._mlsReadyFile],title:'MLS Recharge Card'}); return; }catch(e){}
-          }
-          if(window._mlsReadyDataUrl){
-            var a=document.createElement('a'); a.href=window._mlsReadyDataUrl; a.download='MLS_Plan_'+window._mlsSelectedPlan.amt+'.png'; a.click();
-          }
-          window.location.href='whatsapp://send?phone='+waNum;
+          var u=window._mlsCurUser||JSON.parse(localStorage.getItem('MLS_LIC_V1')||'{}');
+          var vCode='MLS-'+pl.amt+'-'+(String(u.mobile||'7860').slice(-4));
+          var msg='✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n'
+                 +'📦 *प्लान:* '+pl.name+'\n'
+                 +'👤 *नाम:* '+(u.name||'-')+'\n'
+                 +'📱 *मोबाइल:* '+(u.mobile||'-')+'\n'
+                 +'📧 *ईमेल:* '+(u.email||'-')+'\n'
+                 +'🔐 *कोड:* #'+vCode+'\n'
+                 +'💳 मैंने पेमेंट कर दिया है, कृपया अकाउंट चालू करें। 🙏';
+          window.location.href='whatsapp://send?phone='+waNum+'&text='+encodeURIComponent(msg);
         };
-      </script>
-
-
 
     <button id="btnChk" style="display:none;width:100%;padding:13px;margin-top:10px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-weight:bold;font-size:15px;cursor:pointer;">🔄 पेमेंट के बाद स्टेटस चेक करें</button>
     <button id="btnSw" style="display:none;background:none;border:none;color:#94a3b8;font-size:12.5px;margin-top:10px;text-decoration:underline;cursor:pointer;">दूसरे नंबर से लॉगिन करें</button>
