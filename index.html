@@ -6105,23 +6105,24 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       hBtn.onclick = function() { if (typeof openMlsSideDrawer === 'function') openMlsSideDrawer(); };
       topbar.insertBefore(hBtn, topbar.firstChild);
     }
+       if (topbar) topbar.style.position = 'relative';
     if (topbar && !document.getElementById('mlsTopBulkSelectBox')) {
       var bBox = document.createElement('div');
       bBox.id = 'mlsTopBulkSelectBox';
-      bBox.style.cssText = 'display:none;flex:1;align-items:center;justify-content:center;gap:10px;';
+      bBox.style.cssText = 'display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);align-items:center;justify-content:center;gap:10px;z-index:10;';
       bBox.innerHTML =
-        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'GREEN\')" title="सभी जमा चुनें" style="background:#065f46;color:#6ee7b7;border:1.5px solid #10b981;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:800;cursor:pointer;">🟢</button>' +
-        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'RED\')" title="सभी बाकी चुनें" style="background:#7f1d1d;color:#fca5a5;border:1.5px solid #ef4444;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:800;cursor:pointer;">🔴</button>' +
-        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'ALL\')" title="सभी चुनें" style="background:#1e293b;color:#e2e8f0;border:1.5px solid #94a3b8;border-radius:8px;padding:5px 10px;font-size:13px;font-weight:800;cursor:pointer;">⚪</button>' +
-        '<button type="button" class="mls-bulk-btn" id="mlsTopBulkDelBtn" onclick="if(window.deleteSelectedMlsCards)deleteSelectedMlsCards()" style="display:none;background:#dc2626;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:13px;font-weight:900;cursor:pointer;">🗑️ 0</button>';
-      topbar.insertBefore(bBox, topbar.children[1] || null);
+        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'GREEN\')" title="सभी जमा चुनें" style="background:#065f46;color:#6ee7b7;border:1.5px solid #10b981;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">🟢</button>' +
+        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'RED\')" title="सभी बाकी चुनें" style="background:#7f1d1d;color:#fca5a5;border:1.5px solid #ef4444;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">🔴</button>' +
+        '<button type="button" class="mls-bulk-btn" onclick="if(window.selectMlsCardsByType)selectMlsCardsByType(\'ALL\')" title="सभी चुनें" style="background:#1e293b;color:#e2e8f0;border:1.5px solid #94a3b8;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">⚪</button>' +
+        '<button type="button" class="mls-bulk-btn" id="mlsTopBulkDelBtn" onclick="if(window.deleteSelectedMlsCards)deleteSelectedMlsCards()" style="display:none;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:900;cursor:pointer;">🗑️ 0</button>';
+      topbar.appendChild(bBox);
     }
-
     var box = document.getElementById('mlsTopBulkSelectBox');
     if (box) {
       var isAdm = (typeof isMlsSuperAdminUser === 'function') ? isMlsSuperAdminUser() : false;
       box.style.display = isAdm ? 'flex' : 'none';
     }
+
   }
   setTimeout(ensureMlsTopHeaderAndBulkBtns, 200);
   setInterval(ensureMlsTopHeaderAndBulkBtns, 1200);
