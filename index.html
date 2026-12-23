@@ -570,7 +570,7 @@ function onDataReady(res) {
   if (!res || !res.ok) { document.getElementById('loadingBox').innerText = "❌ त्रुटि: " + (res ? res.error : "डेटा नहीं मिला"); return; }
   STATE = res;
   document.getElementById('loadingBox').classList.add('hidden');
-         var isDenied = (res.profile && res.profile.isBlocked === true);
+              var isDenied = (res.profile && res.profile.role === 'STAFF' && res.profile.isBlocked === true);
         var lockOv = document.getElementById('mlsNoAccessOverlay');
         if (isDenied) {
           if (!lockOv) {
@@ -579,12 +579,13 @@ function onDataReady(res) {
             lockOv.style.cssText = 'position:fixed;inset:0;background:#020617;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f87171;text-align:center;padding:24px;font-weight:800;font-size:18px;';
             document.body.appendChild(lockOv);
           }
-          lockOv.innerHTML = '🔒 आपका अकाउंट एडमिन द्वारा बंद (BLOCKED) कर दिया गया है।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया एडमिन से संपर्क करें या सही ईमेल से लॉगिन करें।</span><button type="button" onclick="mlsLogoutAccount()" style="margin-top:18px;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13px;cursor:pointer;">🔑 दूसरा ईमेल डालें</button>';
+          lockOv.innerHTML = '🔒 आपका स्टाफ अकाउंट एडमिन द्वारा बंद (BLOCKED) कर दिया गया है।<br><span style="font-size:13px;color:#94a3b8;font-weight:500;margin-top:8px;">कृपया अपने एडमिन से संपर्क करें।</span><button type="button" onclick="mlsLogoutAccount()" style="margin-top:18px;background:#ef4444;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:800;font-size:13px;cursor:pointer;">🔑 दूसरा ईमेल डालें</button>';
           lockOv.style.display = 'flex';
           return;
         } else if (lockOv) {
-          lockOv.style.display = 'none';
+          lockOv.remove();
         }
+
 
   applyMlsRolePermissions(res.profile);
 
