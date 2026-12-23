@@ -4006,9 +4006,10 @@ setInterval(function() {
          var s=u||JSON.parse(localStorage.getItem(K)||'{}');
       var waNum=String(ADMIN_WA||'8898203778').replace(/\D/g,'');
       if(waNum.length===10) waNum='91'+waNum;
-           var waRaw='हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन | मुझे अपना MLS-APP रिचार्ज / चालू करवाना है | नाम: '+(s.name||'')+' | मोबाइल: '+(s.mobile||'')+' | ईमेल: '+(s.email||'')+' | मैंने पेमेंट कर दिया है, कृपया मेरा अकाउंट एक्टिव कर दें।';
-      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + encodeURIComponent(waRaw);
+           var waTxt=encodeURIComponent('✨ *हैलो मुशर्रफ़ लाइटिंग सॉल्यूशन* ⚡\n\n🔋 मुझे अपना *MLS-APP* रिचार्ज / चालू करवाना है:\n\n👤 *नाम:* '+(s.name||'')+'\n📱 *मोबाइल:* '+(s.mobile||'')+'\n📧 *ईमेल:* '+(s.email||'')+'\n\n💳 मैंने पेमेंट कर दिया है / प्लान चुन लिया है, कृपया मेरा अकाउंट एक्टिव कर दें। 🙏');
+      mlsWaPayBtn.href = 'whatsapp://send?phone=' + waNum + '&text=' + waTxt;
       mlsWaPayBtn.onclick = function(ev){ ev.preventDefault(); window.location.href = this.href; };
+
 
     };
     setTimeout(()=>{
@@ -4117,9 +4118,20 @@ setInterval(function() {
         return;
       }
 
-      var s=JSON.parse(localStorage.getItem(K)||'null');
+          var s=JSON.parse(localStorage.getItem(K)||'null');
       mlsLicBox.setAttribute('data-locked','1');
       if(!s || !s.email){
+        try{
+          if(!getUrl()){await new Promise(res=>setTimeout(res,600));}
+          var dr=await post('CHECK_LICENSE_STATUS',{});
+          var dst=String((dr&&dr.status)||'').toUpperCase();
+          if(dr && dst!=='NOT_FOUND' && dr.email){
+            s={name:dr.name||'User',email:dr.email,mobile:dr.mobile||'',expiryMs:dr.expiryMs||0};
+            localStorage.setItem(K,JSON.stringify(s));
+            (dst==='ACTIVE'||dr.active===true)?open(dr):lock((dr.message)||'⛔ आपका अकाउंट LOCK है या रिचार्ज समाप्त है। कृपया रिचार्ज करें।',s);
+            return;
+          }
+        }catch(e){}
         window._MLS_UNLOCKED=false;
         mlsLicBox.style.cssText='position:fixed !important;inset:0 !important;background:#0b1120 !important;z-index:2147483647 !important;display:flex !important;align-items:center !important;justify-content:center !important;';
         mlsStep1.style.display='block';
@@ -4128,7 +4140,7 @@ setInterval(function() {
         lMsg.textContent='';
         return;
       }
-      if(!isManual) lock('⏳ स्टेटस जांचा जा रहा है...',s);
+
 
       try{
         if(!getUrl()){await new Promise(res=>setTimeout(res,600));}
