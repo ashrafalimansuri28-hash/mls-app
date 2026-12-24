@@ -2534,8 +2534,12 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
   var faceMode = "SCAN", capturedDescriptor = null, capturedPhotoB64 = "";
   var autoScanTimer = null, autoScanBusy = false, autoScanDone = false, stableHits = 0;
 
+   var faceApiLoading = false, faceApiWaiters = [];
   function loadFaceApi(cb) {
-    if (faceApiLoaded && typeof faceapi !== "undefined") { cb(); return; }
+    if (faceApiLoaded && typeof faceapi !== "undefined") { if (cb) cb(); return; }
+    if (cb) faceApiWaiters.push(cb);
+    if (faceApiLoading) return;
+    faceApiLoading = true;
     var sc = document.createElement("script");
     var cdnBase = "https://" + "cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12";
     sc.src = cdnBase + "/dist/face-api.js";
@@ -2545,11 +2549,23 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
         faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
         faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
-      ]).then(function() { faceApiLoaded = true; cb(); })
-        .catch(function() { document.getElementById("mlsFaceStatus").innerText = "❌ AI मॉडल लोड नहीं हो सका, इंटरनेट जांचें।"; });
+      ]).then(function() {
+        faceApiLoaded = true;
+        faceApiLoading = false;
+        var q = faceApiWaiters.splice(0);
+        q.forEach(function(fn) { try { fn(); } catch(e) {} });
+      }).catch(function() {
+        faceApiLoading = false;
+        var st = document.getElementById("mlsFaceStatus");
+        if (st) st.innerText = "❌ AI मॉडल लोड नहीं हो सका, इंटरनेट जांचें।";
+      });
     };
+    sc.onerror = function() { faceApiLoading = false; };
     document.head.appendChild(sc);
   }
+  setTimeout(function() {
+    loadFaceApi(function() { fetchAllFaces(function() {}); });
+  }, 2000);
 
   function fetchAllFaces(cb) {
     var uEm = (typeof getMlsLoggedEmail === "function") ? getMlsLoggedEmail() : "";
