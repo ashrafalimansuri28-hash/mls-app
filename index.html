@@ -1104,23 +1104,23 @@ window.promptAddMlsMarket = function() {
       }
     }
   } catch (e) {}
-  var targetGasUrl = (typeof GAS_URL !== "undefined" && GAS_URL) ? GAS_URL : ((typeof API_URL !== "undefined" && API_URL) ? API_URL : "");
-  if (targetGasUrl) {
-    fetch(targetGasUrl, {
-      method: "POST",
-      body: JSON.stringify({
-        type: "ADD_MARKET",
-        action: "ADD_MARKET",
-        day: selDay,
-        name: newName,
-        userEmail: effEm,
-        viewEmail: vEm
-      })
-    }).then(function() {
+  var payloadObj = {
+    type: "ADD_MARKET",
+    action: "ADD_MARKET",
+    day: selDay,
+    name: newName,
+    userEmail: effEm,
+    viewEmail: vEm
+  };
+  if (typeof postApiData === "function") {
+    postApiData(payloadObj, function() {
       if (typeof fetchLiveAppData === "function") fetchLiveAppData(true);
-    }).catch(function(){});
+    });
+  } else if (typeof API_URL !== "undefined" && API_URL) {
+    fetch(API_URL, { method: "POST", body: JSON.stringify(payloadObj) }).catch(function(){});
   }
 };
+
 
 
 
