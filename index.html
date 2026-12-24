@@ -1104,26 +1104,28 @@ window.promptAddMlsMarket = function() {
       }
     }
   } catch (e) {}
-  var payloadObj = {
-    type: "ADD_MARKET",
-    action: "ADD_MARKET",
+  var mktData = {
     day: selDay,
     name: newName,
     userEmail: effEm,
     viewEmail: vEm
   };
   if (typeof postApiData === "function") {
-    postApiData(payloadObj, function() {
+    postApiData({
+      type: "ADD_MARKET",
+      action: "ADD_MARKET",
+      day: selDay,
+      name: newName,
+      userEmail: effEm,
+      viewEmail: vEm,
+      payload: mktData
+    }, function() {
       if (typeof fetchLiveAppData === "function") fetchLiveAppData(true);
     });
   } else if (typeof API_URL !== "undefined" && API_URL) {
-    fetch(API_URL, { method: "POST", body: JSON.stringify(payloadObj) }).catch(function(){});
+    fetch(API_URL, { method: "POST", body: JSON.stringify({ type: "ADD_MARKET", action: "ADD_MARKET", day: selDay, name: newName, userEmail: effEm, viewEmail: vEm, payload: mktData }) }).catch(function(){});
   }
 };
-
-
-
-
 
   var _mlsBatLimit = 120;
 
