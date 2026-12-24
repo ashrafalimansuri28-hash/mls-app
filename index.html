@@ -706,12 +706,15 @@ function applyMlsRolePermissions(profile) {
     if (res.todayDay) document.getElementById('fDaySelect').value = res.todayDay;
     if (typeof applyStaffPermissionsUI === "function") applyStaffPermissionsUI();
 
-    switchMainTab(ACTIVE_TAB);
-    if (ACTIVE_ENTRY) {
-      var updated = (res.dailyList || new Array()).concat(res.marketHistoryList || new Array()).find(function(x) { return x.sheet === ACTIVE_ENTRY.sheet && x.rowIdx === ACTIVE_ENTRY.rowIdx; });
-      if (updated) openEntryDetail(updated);
-    }
-  }
+  function switchMainTab(tab) {
+  var isIssueOpen = document.getElementById('issueFormScreen') && !document.getElementById('issueFormScreen').classList.contains('hidden');
+  if (isIssueOpen && tab === ACTIVE_TAB) return;
+  ACTIVE_TAB = tab;
+  ACTIVE_ENTRY = null;
+  document.getElementById('detailScreen').classList.add('hidden');
+  document.getElementById('issueFormScreen').classList.add('hidden');
+  document.getElementById('fabButtons').classList.remove('hidden');
+
 
     function switchMainTab(tab) {
       ACTIVE_TAB = tab;
