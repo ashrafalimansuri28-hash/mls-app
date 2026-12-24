@@ -2885,6 +2885,10 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
     var btn = document.getElementById("mlsSaveNewCustBtn");
     btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
 
+       var uEm = (localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("MLS_VERIFIED_STAFF_EMAIL") || "").trim().toLowerCase();
+    var vEm = (localStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
+    var effEm = vEm || uEm;
+
     fetch(API_URL, {
       method: "POST",
       body: JSON.stringify({
@@ -2892,6 +2896,8 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         name: name,
         phone: phone,
         agentName: "Admin",
+        userEmail: effEm,
+        viewEmail: vEm,
         photoBase64: capturedPhotoB64,
         faceData: capturedDescriptor.join(",")
       })
@@ -2901,8 +2907,20 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
         if (res && res.ok && res.customer) {
           allFacesCache = null;
           if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) STATE.customers.push(res.customer);
+          try {
+            var rawCache = localStorage.getItem("MLS_INSTANT_CACHE_V1");
+            if (rawCache) {
+              var parsedCache = JSON.parse(rawCache);
+              if (parsedCache && Array.isArray(parsedCache.customers)) {
+                parsedCache.customers.push(res.customer);
+                localStorage.setItem("MLS_INSTANT_CACHE_V1", JSON.stringify(parsedCache));
+              }
+            }
+          } catch (e) {}
           selectMatchedFaceCust(res.customer.id, res.customer.name, res.customer.phone);
+          if (typeof fetchLiveAppData === "function") fetchLiveAppData();
         } else {
+
           alert("❌ त्रुटि: " + (res && res.error ? res.error : "सेव नहीं हो सका"));
         }
       }).catch(function() {
