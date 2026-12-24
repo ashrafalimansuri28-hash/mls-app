@@ -5053,6 +5053,119 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
 
 
+      let activeAdminDetailRow = null;
+
+    window.formatMlsDialPhone = function(rawPhone) {
+      let d = String(rawPhone || '').replace(/\D/g, '');
+      if (!d) return { tel: '', wa: '' };
+      if (d.length === 10) {
+        d = /^(97|98)\d{8}$/.test(d) ? ('977' + d) : ('91' + d);
+      }
+      return { tel: '+' + d, wa: d };
+    };
+
+    window.closeMlsUserDetail = function() {
+      activeAdminDetailRow = null;
+      const ov = document.getElementById('mlsUserDetailOverlay');
+      if (ov) ov.remove();
+    };
+
+    window.openMlsUserDetail = function(row) {
+      const u = (allUsers || []).find(x => Number(x.row) === Number(row));
+      if (!u) return;
+      activeAdminDetailRow = Number(row);
+
+      let ov = document.getElementById('mlsUserDetailOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'mlsUserDetailOverlay';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#020617;display:flex;flex-direction:column;overflow:hidden;';
+        document.body.appendChild(ov);
+      }
+
+      const isAct = u.status === 'ACTIVE';
+      const badgeColor = isAct ? '#10b981' : '#ef4444';
+      const isSelf = (u.email || '').toLowerCase() === ADMIN_EMAIL;
+      const safeName = (u.name || 'यूज़र').replace(/'/g, "\\'");
+      const prettyExp = formatIndianDateTime(u.expiry);
+      const rInfo = isSelf ? null : parseRangeBounds(u.range);
+      const rangeBadge = isSelf
+        ? 'सभी (70,200)'
+        : (rInfo ? `${rInfo.label} (${rInfo.count} बैटरी)` : (u.range ? u.range : 'कोई नहीं'));
+      const ph = window.formatMlsDialPhone(u.mobile);
+
+      ov.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#0f172a;border-bottom:1.5px solid #1e293b;flex-shrink:0;">
+          <button type="button" onclick="window.closeMlsUserDetail()" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:8px 13px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;">← वापस</button>
+          <div style="flex:1;min-width:0;text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</div>
+          </div>
+          <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;flex-shrink:0;">${u.status || 'LOCKED'}</span>
+        </div>
+
+        <div style="flex:1;overflow-y:auto;padding:14px;box-sizing:border-box;">
+          <div style="max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:12px;">
+            
+            <div style="background:#0f172a;border:1.5px solid #1e293b;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="font-size:13px;color:#93c5fd;">📞 <b>${u.mobile || '-'}</b></div>
+                ${ph.tel ? `
+                  <div style="display:flex;gap:8px;">
+                    <a href="tel:${ph.tel}" style="width:32px;height:32px;border-radius:50%;background:#0284c7;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;">📞</a>
+                    <a href="whatsapp://send?phone=${ph.wa}" style="width:32px;height:32px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15px;">💬</a>
+                  </div>
+                ` : ''}
+              </div>
+              <div style="font-size:12.5px;color:#cbd5e1;word-break:break-all;">✉️ ${u.email || '-'}</div>
+              <div style="font-size:13px;color:#fde68a;margin-top:2px;">⏳ समाप्ति: <b>${prettyExp}</b></div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:#9ca3af;margin-top:2px;">
+                <span>📱 डिवाइस: <b style="color:#e2e8f0;">${u.devices ? 'रजिस्टर्ड' : 'खाली'}</b></span>
+                <span>🔋 रेंज: <b style="color:#38bdf8;">${rangeBadge}</b></span>
+              </div>
+            </div>
+
+            <div style="background:#0f172a;border:1.5px solid #1e293b;border-radius:14px;padding:14px;">
+              <div style="font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:10px;">⚡ वैलिडिटी और अकाउंट कंट्रोल</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24,'${safeName}')">+24 घंटे</button>
+                <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360,'${safeName}')">+15 दिन</button>
+                <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720,'${safeName}')">+1 महीना</button>
+                <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760,'${safeName}')">+1 साल</button>
+                ${isAct
+                  ? `<button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0,'${safeName}')">🔒 ब्लॉक करें</button>`
+                  : `<button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0,'${safeName}')">🔓 अनलॉक करें</button>`
+                }
+                <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:11px 8px;background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0,'${safeName}')">📱 डिवाइस रीसेट</button>
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:10px;width:100%;box-sizing:border-box;">
+                <input id="mlsExpPick_${u.row}" type="text" readonly placeholder="DD-MM-YYYY HH:MM" onclick="window.mlsOpenEmPicker(${u.row},'${safeName}')" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#020617;color:#fff;font-size:13px;cursor:pointer;" />
+                <button class="mls-adm-act" style="flex-shrink:0;box-sizing:border-box;background:#0d9488;padding:10px 14px;border-radius:10px;" onclick="window.mlsAdmSetCustom(${u.row},'${safeName}')">🕒 सेट करें</button>
+              </div>
+            </div>
+
+            ${!isSelf ? `
+              <div style="background:#0f172a;border:1.5px solid #1e293b;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:12px;font-weight:800;color:#38bdf8;">🔋 बैटरी रेंज आवंटन (A001–ZZ100)</div>
+                <div style="display:flex;gap:8px;width:100%;box-sizing:border-box;">
+                  <input id="mlsRangeSearch_${u.row}" type="text" oninput="window.filterMls100Blocks(${u.row}, this.value)" onfocus="window.filterMls100Blocks(${u.row}, this.value)" placeholder="🔍 रेंज खोजें (जैसे B, M, ZZ)" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #3b82f6;background:#020617;color:#fff;font-size:13px;text-transform:uppercase;" />
+                  <button type="button" onclick="window.voiceSearchMlsRange(${u.row})" title="बोलकर खोजें" style="flex-shrink:0;background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:10px;padding:0 14px;font-size:16px;cursor:pointer;">🎤</button>
+                </div>
+                <div id="mls100Picker_${u.row}" style="display:none;background:#1e293b;border:1px solid #3b82f6;border-radius:10px;padding:8px;"></div>
+                <div style="display:flex;gap:8px;width:100%;box-sizing:border-box;">
+                  <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 चुनी हुई रेंज (जैसे A001-A100)" style="flex:1;min-width:0;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #475569;background:#020617;color:#fff;font-size:13px;" />
+                  <button class="mls-adm-act" style="flex-shrink:0;box-sizing:border-box;background:#0284c7;padding:10px 14px;border-radius:10px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">💾 रेंज सेव</button>
+                </div>
+              </div>
+
+              <button class="mls-adm-act" style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-size:13.5px;font-weight:900;" onclick="window.closeMlsUserDetail(); window.mlsViewAsUser('${(u.email||'').replace(/'/g,"\\'")}','${safeName}')">👁️ इस यूज़र और इसके स्टाफ का लाइव डेटा देखें</button>
+            ` : ''}
+
+          </div>
+        </div>
+      `;
+    };
+
     function renderUsers(filterText) {
       const q = String(filterText || '').trim().toLowerCase();
       let maxUsedIdx = 0;
@@ -5067,7 +5180,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       });
       const nextFreeCode = idxToMlsBatCode(maxUsedIdx + 1);
       const summaryBanner = `
-        <div style="background:linear-gradient(135deg,#0f172a,#1e293b);border:1.5px solid #38bdf8;border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,#0f172a,#1e293b);border-top:1.5px solid #38bdf8;border-bottom:1.5px solid #38bdf8;border-left:none;border-right:none;border-radius:0;padding:10px;margin-bottom:6px;">
+      const summaryBanner = `
+        <div style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,#0f172a,#1e293b);border-top:1.5px solid #38bdf8;border-bottom:1.5px solid #38bdf8;border-left:none;border-right:none;border-radius:0;padding:10px;margin-bottom:6px;">
           <div style="font-size:13px;font-weight:800;color:#38bdf8;margin-bottom:4px;">🔋 बैटरी रेंज हिसाब (कुल 70,200: A001–ZZ100)</div>
           <div style="font-size:12px;color:#4ade80;font-weight:700;">✅ अगली खाली रेंज: ${nextFreeCode} से शुरू</div>
           <div style="font-size:11px;color:#cbd5e1;margin-top:4px;line-height:1.45;">
@@ -5075,6 +5190,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           </div>
         </div>
       `;
+
+      listEl.style.paddingLeft = '0px';
+      listEl.style.paddingRight = '0px';
 
       const filtered = allUsers.filter(u =>
         !q ||
@@ -5092,56 +5210,37 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         const isAct = u.status === 'ACTIVE';
         const badgeColor = isAct ? '#10b981' : '#ef4444';
         const isSelf = (u.email || '').toLowerCase() === ADMIN_EMAIL;
-        const safeName = (u.name || 'यूज़र').replace(/'/g, "\\'");
-        const prettyExp = formatIndianDateTime(u.expiry);
+        const expShort = formatIndianDateTime(u.expiry).split(' ')[0] || '-';
         const rInfo = isSelf ? null : parseRangeBounds(u.range);
         const rangeBadge = isSelf
-          ? 'सभी (70,200)'
-          : (rInfo ? `${rInfo.label} (${rInfo.count} बैटरी)` : (u.range ? u.range : 'कोई नहीं'));
+          ? 'सभी'
+          : (rInfo ? `${rInfo.label} (${rInfo.count})` : (u.range ? u.range : 'कोई नहीं'));
+        const ph = window.formatMlsDialPhone(u.mobile);
 
         return `
-          <div class="mls-adm-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-              <div>
-                <div style="font-weight:800;font-size:15px;color:#fff;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</div>
-                <div style="font-size:12px;color:#93c5fd;margin-top:2px;">📞 ${u.mobile || '-'} • ✉️ ${u.email || '-'}</div>
-                <div style="font-size:12.5px;color:#fde68a;margin-top:4px;">⏳ समाप्ति: <b>${prettyExp}</b></div>
-                <div style="font-size:11px;color:#9ca3af;margin-top:2px;">📱 डिवाइस: ${u.devices ? 'रजिस्टर्ड' : 'खाली'} &nbsp;|&nbsp; 🔋 रेंज: <b style="color:#38bdf8;">${rangeBadge}</b></div>
+          <div class="mls-adm-card" onclick="window.openMlsUserDetail(${u.row})" style="width:100%;box-sizing:border-box;cursor:pointer;padding:8px 10px;margin:0 0 4px 0;border-radius:0;border-left:none;border-right:none;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-weight:800;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.name || 'बिना नाम'} ${isSelf ? '👑' : ''}</span>
+                <span style="background:${badgeColor};color:#fff;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;flex-shrink:0;">${u.status || 'LOCKED'}</span>
               </div>
-              <span style="background:${badgeColor};color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;">${u.status || 'LOCKED'}</span>
+              <div style="font-size:11px;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <span style="color:#93c5fd;">${u.mobile || u.email || '-'}</span> • <span style="color:#38bdf8;font-weight:700;">🔋 ${rangeBadge}</span> • <span style="color:#fde68a;">⏳ ${expShort}</span>
+              </div>
             </div>
-            <div class="mls-adm-grid">
-              <button class="mls-adm-act" style="background:#059669;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',24,'${safeName}')">+24 घंटे</button>
-              <button class="mls-adm-act" style="background:#0284c7;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',360,'${safeName}')">+15 दिन</button>
-              <button class="mls-adm-act" style="background:#7c3aed;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',720,'${safeName}')">+1 महीना</button>
-              <button class="mls-adm-act" style="background:#d97706;" onclick="window.mlsAdmAct(${u.row},'ADD_HOURS',8760,'${safeName}')">+1 साल</button>
-              ${isAct
-                ? `<button class="mls-adm-act" style="background:#dc2626;" onclick="window.mlsAdmAct(${u.row},'BLOCK',0,'${safeName}')">🔒 ब्लॉक करें</button>`
-                : `<button class="mls-adm-act" style="background:#16a34a;" onclick="window.mlsAdmAct(${u.row},'UNBLOCK',0,'${safeName}')">🔓 अनलॉक करें</button>`
-              }
-              <button class="mls-adm-act" style="background:#4b5563;" onclick="window.mlsAdmAct(${u.row},'RESET_DEVICE',0,'${safeName}')">📱 डिवाइस रीसेट</button>
-              <div style="grid-column: span 2; display:flex; gap:6px; margin-top:4px;">
-                <input id="mlsExpPick_${u.row}" type="text" readonly placeholder="DD-MM-YYYY HH:MM" onclick="window.mlsOpenEmPicker(${u.row},'${safeName}')" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;cursor:pointer;" />
-                <button class="mls-adm-act" style="background:#0d9488; padding:8px 12px;" onclick="window.mlsAdmSetCustom(${u.row},'${safeName}')">🕒 सेट करें</button>
-              </div>
-              ${!isSelf ? `
-                          <div style="grid-column: span 2; display:flex; gap:5px; margin-top:4px;">
-                    <input id="mlsRangeSearch_${u.row}" type="text" oninput="window.filterMls100Blocks(${u.row}, this.value)" onfocus="window.filterMls100Blocks(${u.row}, this.value)" placeholder="🔍 रेंज खोजें (जैसे B, M, ZZ)" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #3b82f6;background:#0f172a;color:#fff;font-size:12px;text-transform:uppercase;" />
-                    <button type="button" onclick="window.voiceSearchMlsRange(${u.row})" title="बोलकर खोजें" style="background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:8px;padding:0 11px;font-size:14px;cursor:pointer;">🎤</button>
-                  </div>
-                  <div id="mls100Picker_${u.row}" style="display:none;grid-column: span 2;background:#1e293b;border:1px solid #3b82f6;border-radius:8px;padding:7px;margin-top:2px;"></div>
-                  <div style="grid-column: span 2; display:flex; gap:6px; margin-top:2px;">
-                    <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 चुनी हुई रेंज (जैसे A001-A100)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
-                    <button class="mls-adm-act" style="background:#0284c7; padding:8px 12px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">💾 रेंज सेव</button>
-                  </div>
-
-
-              <button class="mls-adm-act" style="grid-column: span 2; background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; font-weight:900;" onclick="window.mlsViewAsUser('${(u.email||'').replace(/'/g,"\\'")}','${safeName}')">👁️ इस यूज़र और इसके स्टाफ का लाइव डेटा देखें</button>
-              ` : ''}
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              ${ph.tel ? `
+                <a href="tel:${ph.tel}" onclick="event.stopPropagation()" title="कॉल करें" style="width:28px;height:28px;border-radius:50%;background:#0284c7;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;">📞</a>
+                <a href="whatsapp://send?phone=${ph.wa}" onclick="event.stopPropagation()" title="WhatsApp" style="width:28px;height:28px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:13px;">💬</a>
+              ` : '<span style="font-size:13px;color:#64748b;padding:0 4px;">›</span>'}
             </div>
           </div>
         `;
       }).join('');
+
+      if (activeAdminDetailRow !== null && document.getElementById('mlsUserDetailOverlay')) {
+        window.openMlsUserDetail(activeAdminDetailRow);
+      }
     }
 
   async function loadUsers() {
@@ -5158,6 +5257,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ' + e.message + '</div>';
     }
   }
+
 
   window.mlsAdmAct = async function(row, action, hours, userName) {
     const labelMap = {
