@@ -2851,12 +2851,15 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
                       '</div>' +
                     '</div>';
           });
-          if (faceMode === "NEW") {
-            html += '<div style="color:#fbbf24;font-size:12px;margin-top:8px;text-align:center;">यदि फिर भी नई आईडी बनानी है, तो नीचे नाम-नंबर भरें:</div>';
-            document.getElementById("mlsNewCustForm").style.display = "block";
-          }
-          box.innerHTML = html;
-          } else {
+        if (faceMode === "NEW") {
+          html += '<div style="color:#fbbf24;font-size:12px;margin-top:8px;text-align:center;">यदि फिर भी नई आईडी बनानी है, तो नीचे नाम-नंबर भरें:</div>';
+          document.getElementById("mlsNewCustForm").style.display = "block";
+        } else {
+          document.getElementById("mlsNewCustForm").style.display = "none";
+        }
+        box.innerHTML = html;
+      } else {
+
             st.innerHTML =
               '<div style="color:#4ade80;font-weight:800;font-size:15px;margin-bottom:8px;">✅ नया चेहरा! नीचे यही फ़ोटो सेव होगी — जांच लें:</div>' +
               (capturedPhotoB64
