@@ -4966,20 +4966,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     return null;
   };
 
-  window.toggleMls100BlockPicker = function(row, filterPrefix) {
+  window.filterMls100Blocks = function(row, filterPrefix) {
     const box = document.getElementById('mls100Picker_' + row);
     const inp = document.getElementById('mlsRangeInp_' + row);
     if (!box || !inp) return;
-    if (filterPrefix === undefined && box.style.display === 'block') { box.style.display = 'none'; return; }
-
-    const qPref = String(filterPrefix || '').trim().toUpperCase();
+    const qPref = String(filterPrefix || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const curParts = String(inp.value || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
-    let html = `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
-      <span style="font-size:11px;color:#93c5fd;font-weight:700;flex:1;">70,200 में से उपलब्ध 100-ब्लॉक चुनें:</span>
-      <input type="text" value="${qPref}" oninput="window.toggleMls100BlockPicker(${row}, this.value)" placeholder="🔍 अक्षर (जैसे B, M, AA)" style="width:125px;padding:4px 7px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:11px;text-transform:uppercase;" />
-    </div><div style="display:flex;flex-wrap:wrap;gap:5px;max-height:140px;overflow-y:auto;">`;
+    let html = '<div style="display:flex;flex-wrap:wrap;gap:5px;max-height:130px;overflow-y:auto;">';
     let shown = 0;
-    for (let bIdx = 0; bIdx < 702 && shown < 80; bIdx++) {
+    for (let bIdx = 0; bIdx < 702 && shown < 60; bIdx++) {
       const ownerU = window.getMlsBlockOwner(bIdx, row);
       if (ownerU) continue;
       const lbl = idxToMlsBatCode(bIdx * 100 + 1) + '-' + idxToMlsBatCode((bIdx + 1) * 100);
@@ -4988,10 +4983,35 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       html += `<button type="button" onclick="window.toggleMls100BlockItem(${row},'${lbl}',${bIdx})" style="padding:5px 8px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ${isSel ? '#22c55e' : '#475569'};background:${isSel ? '#14532d' : '#0f172a'};color:${isSel ? '#86efac' : '#e2e8f0'};">${isSel ? '✅ ' : '+ '}${lbl}</button>`;
       shown++;
     }
-    if (shown === 0) html += '<span style="font-size:11px;color:#9ca3af;">इस अक्षर का कोई खाली ब्लॉक नहीं मिला</span>';
+    if (shown === 0) {
+      html += '<span style="font-size:11px;color:#fca5a5;">🚫 इस अक्षर की कोई खाली रेंज उपलब्ध नहीं है (सभी सेट हो चुकी हैं)</span>';
+    }
     html += '</div>';
     box.innerHTML = html;
     box.style.display = 'block';
+  };
+
+  window.voiceSearchMlsRange = function(row) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return alert("⚠️ आपके ब्राउज़र में वॉइस सर्च सपोर्ट नहीं है। कृपया बॉक्स में अक्षर लिखें।");
+    const sInp = document.getElementById('mlsRangeSearch_' + row);
+    if (sInp) sInp.placeholder = "🎙️ बोलें (जैसे B, M, ZZ)...";
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = function(ev) {
+      const spoken = String((ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (sInp) {
+        sInp.value = spoken;
+        sInp.placeholder = "🔍 रेंज खोजें (जैसे B, M, ZZ)";
+      }
+      window.filterMls100Blocks(row, spoken);
+    };
+    rec.onerror = function() {
+      if (sInp) sInp.placeholder = "🔍 रेंज खोजें (जैसे B, M, ZZ)";
+    };
+    rec.start();
   };
 
   window.toggleMls100BlockItem = function(row, blockLabel, bIdx) {
@@ -5008,10 +5028,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       parts.push(blockLabel);
     }
     inp.value = parts.join(', ');
-    const box = document.getElementById('mls100Picker_' + row);
-    const sInp = box ? box.querySelector('input') : null;
-    window.toggleMls100BlockPicker(row, sInp ? sInp.value : '');
+    const sInp = document.getElementById('mlsRangeSearch_' + row);
+    window.filterMls100Blocks(row, sInp ? sInp.value : '');
   };
+
 
 
     function renderUsers(filterText) {
@@ -5086,17 +5106,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
                 <button class="mls-adm-act" style="background:#0d9488; padding:8px 12px;" onclick="window.mlsAdmSetCustom(${u.row},'${safeName}')">🕒 सेट करें</button>
               </div>
               ${!isSelf ? `
-              <div style="grid-column: span 2; display:flex; gap:6px; margin-top:4px;">
-                      <div style="grid-column: span 2; display:flex; gap:5px; margin-top:4px;">
-                    <button type="button" onclick="window.toggleMls100BlockPicker(${u.row})" style="flex:2;background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">📦 100-100 उपलब्ध रेंज चुनें</button>
-                    <button type="button" onclick="window.fillNextMlsRange(${u.row},100)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +100</button>
-                    <button type="button" onclick="window.fillNextMlsRange(${u.row},500)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +500</button>
+                          <div style="grid-column: span 2; display:flex; gap:5px; margin-top:4px;">
+                    <input id="mlsRangeSearch_${u.row}" type="text" oninput="window.filterMls100Blocks(${u.row}, this.value)" onfocus="window.filterMls100Blocks(${u.row}, this.value)" placeholder="🔍 रेंज खोजें (जैसे B, M, ZZ)" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid #3b82f6;background:#0f172a;color:#fff;font-size:12px;text-transform:uppercase;" />
+                    <button type="button" onclick="window.voiceSearchMlsRange(${u.row})" title="बोलकर खोजें" style="background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:8px;padding:0 11px;font-size:14px;cursor:pointer;">🎤</button>
                   </div>
-                  <div id="mls100Picker_${u.row}" style="display:none;grid-column: span 2;background:#1e293b;border:1px solid #3b82f6;border-radius:8px;padding:8px;margin-top:2px;"></div>
+                  <div id="mls100Picker_${u.row}" style="display:none;grid-column: span 2;background:#1e293b;border:1px solid #3b82f6;border-radius:8px;padding:7px;margin-top:2px;"></div>
                   <div style="grid-column: span 2; display:flex; gap:6px; margin-top:2px;">
-                    <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 रेंज (जैसे: A001-A100, C001-C100)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
+                    <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 चुनी हुई रेंज (जैसे A001-A100)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
                     <button class="mls-adm-act" style="background:#0284c7; padding:8px 12px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">💾 रेंज सेव</button>
                   </div>
+
 
               <button class="mls-adm-act" style="grid-column: span 2; background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; font-weight:900;" onclick="window.mlsViewAsUser('${(u.email||'').replace(/'/g,"\\'")}','${safeName}')">👁️ इस यूज़र और इसके स्टाफ का लाइव डेटा देखें</button>
               ` : ''}
