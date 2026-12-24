@@ -5179,9 +5179,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         }
       });
       const nextFreeCode = idxToMlsBatCode(maxUsedIdx + 1);
-      const summaryBanner = `
-        <div style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,#0f172a,#1e293b);border-top:1.5px solid #38bdf8;border-bottom:1.5px solid #38bdf8;border-left:none;border-right:none;border-radius:0;padding:10px;margin-bottom:6px;">
-      const summaryBanner = `
+   
+           const summaryBanner = `
         <div style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,#0f172a,#1e293b);border-top:1.5px solid #38bdf8;border-bottom:1.5px solid #38bdf8;border-left:none;border-right:none;border-radius:0;padding:10px;margin-bottom:6px;">
           <div style="font-size:13px;font-weight:800;color:#38bdf8;margin-bottom:4px;">🔋 बैटरी रेंज हिसाब (कुल 70,200: A001–ZZ100)</div>
           <div style="font-size:12px;color:#4ade80;font-weight:700;">✅ अगली खाली रेंज: ${nextFreeCode} से शुरू</div>
@@ -5190,6 +5189,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           </div>
         </div>
       `;
+
 
       listEl.style.paddingLeft = '0px';
       listEl.style.paddingRight = '0px';
