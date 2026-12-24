@@ -1464,9 +1464,12 @@ function onSelectCustomerForIssue() {
       }
 
       SELECTED_BATS = [];
-      renderSelectedBatChips();
-      onDataReady(STATE);
-      switchMainTab("DAILY");
+  renderSelectedBatChips();
+  if (document.getElementById('mlsCustPickerInput')) document.getElementById('mlsCustPickerInput').value = "";
+  if (document.getElementById('batPickerInput')) document.getElementById('batPickerInput').value = "";
+  document.getElementById('issueFormScreen').classList.add('hidden');
+  switchMainTab("DAILY");
+
 
       postApiData({
         type: "ISSUE_BATTERY",
