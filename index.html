@@ -4926,17 +4926,93 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     window.fillNextMlsRange = function(row, qty) {
-      let maxUsed = 0;
-      (allUsers || []).forEach(u => {
-        if ((u.email || '').toLowerCase() === ADMIN_EMAIL) return;
-        const b = parseRangeBounds(u.range);
-        if (b && b.maxI > maxUsed) maxUsed = b.maxI;
-      });
-      const startI = maxUsed + 1;
-      const endI = Math.min(70200, startI + qty - 1);
-      const inp = document.getElementById('mlsRangeInp_' + row);
-      if (inp) inp.value = idxToMlsBatCode(startI) + '-' + idxToMlsBatCode(endI);
-    };
+    let maxUsed = 0;
+    (allUsers || []).forEach(u => {
+      if ((u.email || '').toLowerCase() === ADMIN_EMAIL) return;
+      const b = parseRangeBounds(u.range);
+      if (b && b.maxI > maxUsed) maxUsed = b.maxI;
+    });
+    const startI = maxUsed + 1;
+    const endI = Math.min(70200, startI + qty - 1);
+    const inp = document.getElementById('mlsRangeInp_' + row);
+    if (inp) inp.value = idxToMlsBatCode(startI) + '-' + idxToMlsBatCode(endI);
+  };
+
+  window.getMlsBlockOwner = function(bIdx, excludeRow) {
+    const bStart = bIdx * 100 + 1;
+    const bEnd = (bIdx + 1) * 100;
+    for (let i = 0; i < (allUsers || []).length; i++) {
+      const u = allUsers[i];
+      if (Number(u.row) === Number(excludeRow) || (u.email || '').toLowerCase() === ADMIN_EMAIL) continue;
+      const parts = String(u.range || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+      for (let j = 0; j < parts.length; j++) {
+        const part = parts[j];
+        let sI = 0, eI = 0;
+        if (part.includes('-')) {
+          const b = part.split('-').map(x => x.trim());
+          sI = parseMlsBatIdx(/^[A-Z]{1,2}$/.test(b[0]) ? b[0] + '001' : b[0]);
+          eI = parseMlsBatIdx(/^[A-Z]{1,2}$/.test(b[1]) ? b[1] + '100' : b[1]);
+        } else if (/^[A-Z]{1,2}$/.test(part)) {
+          sI = parseMlsBatIdx(part + '001');
+          eI = parseMlsBatIdx(part + '100');
+        } else {
+          sI = eI = parseMlsBatIdx(part);
+        }
+        if (sI > 0 && eI >= sI && !(bEnd < sI || bStart > eI)) {
+          return u;
+        }
+      }
+    }
+    return null;
+  };
+
+  window.toggleMls100BlockPicker = function(row, filterPrefix) {
+    const box = document.getElementById('mls100Picker_' + row);
+    const inp = document.getElementById('mlsRangeInp_' + row);
+    if (!box || !inp) return;
+    if (filterPrefix === undefined && box.style.display === 'block') { box.style.display = 'none'; return; }
+
+    const qPref = String(filterPrefix || '').trim().toUpperCase();
+    const curParts = String(inp.value || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    let html = `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+      <span style="font-size:11px;color:#93c5fd;font-weight:700;flex:1;">70,200 में से उपलब्ध 100-ब्लॉक चुनें:</span>
+      <input type="text" value="${qPref}" oninput="window.toggleMls100BlockPicker(${row}, this.value)" placeholder="🔍 अक्षर (जैसे B, M, AA)" style="width:125px;padding:4px 7px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:11px;text-transform:uppercase;" />
+    </div><div style="display:flex;flex-wrap:wrap;gap:5px;max-height:140px;overflow-y:auto;">`;
+    let shown = 0;
+    for (let bIdx = 0; bIdx < 702 && shown < 80; bIdx++) {
+      const ownerU = window.getMlsBlockOwner(bIdx, row);
+      if (ownerU) continue;
+      const lbl = idxToMlsBatCode(bIdx * 100 + 1) + '-' + idxToMlsBatCode((bIdx + 1) * 100);
+      if (qPref && !lbl.startsWith(qPref)) continue;
+      const isSel = curParts.includes(lbl);
+      html += `<button type="button" onclick="window.toggleMls100BlockItem(${row},'${lbl}',${bIdx})" style="padding:5px 8px;border-radius:6px;font-size:11px;font-weight:800;cursor:pointer;border:1px solid ${isSel ? '#22c55e' : '#475569'};background:${isSel ? '#14532d' : '#0f172a'};color:${isSel ? '#86efac' : '#e2e8f0'};">${isSel ? '✅ ' : '+ '}${lbl}</button>`;
+      shown++;
+    }
+    if (shown === 0) html += '<span style="font-size:11px;color:#9ca3af;">इस अक्षर का कोई खाली ब्लॉक नहीं मिला</span>';
+    html += '</div>';
+    box.innerHTML = html;
+    box.style.display = 'block';
+  };
+
+  window.toggleMls100BlockItem = function(row, blockLabel, bIdx) {
+    const ownerU = window.getMlsBlockOwner(bIdx, row);
+    if (ownerU) {
+      return alert("🚫 एरर: यह रेंज (" + blockLabel + ") पहले से " + (ownerU.name || ownerU.email) + " (" + (ownerU.mobile || ownerU.email) + ") के नाम पर सेट हो चुकी है!");
+    }
+    const inp = document.getElementById('mlsRangeInp_' + row);
+    if (!inp) return;
+    let parts = String(inp.value || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    if (parts.includes(blockLabel)) {
+      parts = parts.filter(x => x !== blockLabel);
+    } else {
+      parts.push(blockLabel);
+    }
+    inp.value = parts.join(', ');
+    const box = document.getElementById('mls100Picker_' + row);
+    const sInp = box ? box.querySelector('input') : null;
+    window.toggleMls100BlockPicker(row, sInp ? sInp.value : '');
+  };
+
 
     function renderUsers(filterText) {
       const q = String(filterText || '').trim().toLowerCase();
@@ -5011,14 +5087,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
               </div>
               ${!isSelf ? `
               <div style="grid-column: span 2; display:flex; gap:6px; margin-top:4px;">
-                <button type="button" onclick="window.fillNextMlsRange(${u.row},100)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:5px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +100</button>
-                <button type="button" onclick="window.fillNextMlsRange(${u.row},500)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:5px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +500</button>
-                <button type="button" onclick="window.fillNextMlsRange(${u.row},1000)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:5px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +1000</button>
-              </div>
-              <div style="grid-column: span 2; display:flex; gap:6px; margin-top:2px;">
-                <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 रेंज (जैसे: A001-E100 या A-E)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
-                <button class="mls-adm-act" style="background:#0284c7; padding:8px 12px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">🔋 रेंज सेव</button>
-              </div>
+                      <div style="grid-column: span 2; display:flex; gap:5px; margin-top:4px;">
+                    <button type="button" onclick="window.toggleMls100BlockPicker(${u.row})" style="flex:2;background:#1e3a8a;color:#93c5fd;border:1px solid #3b82f6;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">📦 100-100 उपलब्ध रेंज चुनें</button>
+                    <button type="button" onclick="window.fillNextMlsRange(${u.row},100)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +100</button>
+                    <button type="button" onclick="window.fillNextMlsRange(${u.row},500)" style="flex:1;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:6px;font-size:11px;font-weight:800;cursor:pointer;">⚡ +500</button>
+                  </div>
+                  <div id="mls100Picker_${u.row}" style="display:none;grid-column: span 2;background:#1e293b;border:1px solid #3b82f6;border-radius:8px;padding:8px;margin-top:2px;"></div>
+                  <div style="grid-column: span 2; display:flex; gap:6px; margin-top:2px;">
+                    <input id="mlsRangeInp_${u.row}" type="text" value="${u.range || ''}" placeholder="🔋 रेंज (जैसे: A001-A100, C001-C100)" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12px;" />
+                    <button class="mls-adm-act" style="background:#0284c7; padding:8px 12px;" onclick="window.mlsAdmSaveRange(${u.row},'${safeName}')">💾 रेंज सेव</button>
+                  </div>
+
               <button class="mls-adm-act" style="grid-column: span 2; background:linear-gradient(135deg,#f59e0b,#d97706); color:#0f172a; font-weight:900;" onclick="window.mlsViewAsUser('${(u.email||'').replace(/'/g,"\\'")}','${safeName}')">👁️ इस यूज़र और इसके स्टाफ का लाइव डेटा देखें</button>
               ` : ''}
             </div>
@@ -5084,20 +5163,32 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.mlsAdmSaveRange = async function(row, userName) {
       const inp = document.getElementById('mlsRangeInp_' + row);
       const val = inp ? String(inp.value || '').trim().toUpperCase() : '';
-      if (val && typeof parseRangeBounds === 'function') {
-        const nb = parseRangeBounds(val);
-        if (nb) {
-          const clash = (allUsers || []).find(u => {
-            if (u.row === row || (u.email || '').toLowerCase() === ADMIN_EMAIL) return false;
-            const ob = parseRangeBounds(u.range);
-            return ob && !(nb.maxI < ob.minI || nb.minI > ob.maxI);
-          });
-          if (clash) {
-            const goAhead = confirm("⚠️ सावधान! रेंज (" + val + ") का हिस्सा पहले से '" + (clash.name || clash.email) + "' (" + clash.range + ") को दिया जा चुका है!\n\nक्या आप फिर भी सेव करना चाहते हैं?");
-            if (!goAhead) return;
+    if (val) {
+      const checkParts = val.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+      for (let i = 0; i < checkParts.length; i++) {
+        const part = checkParts[i];
+        let sI = 0, eI = 0;
+        if (part.includes('-')) {
+          const b = part.split('-').map(x => x.trim());
+          sI = parseMlsBatIdx(/^[A-Z]{1,2}$/.test(b[0]) ? b[0] + '001' : b[0]);
+          eI = parseMlsBatIdx(/^[A-Z]{1,2}$/.test(b[1]) ? b[1] + '100' : b[1]);
+        } else if (/^[A-Z]{1,2}$/.test(part)) {
+          sI = parseMlsBatIdx(part + '001');
+          eI = parseMlsBatIdx(part + '100');
+        } else {
+          sI = eI = parseMlsBatIdx(part);
+        }
+        if (sI > 0 && eI >= sI) {
+          for (let bIdx = Math.floor((sI - 1) / 100); bIdx <= Math.floor((eI - 1) / 100); bIdx++) {
+            const ownerU = typeof window.getMlsBlockOwner === 'function' ? window.getMlsBlockOwner(bIdx, row) : null;
+            if (ownerU) {
+              return alert("🚫 एरर: रेंज (" + part + ") उपलब्ध नहीं है! यह पहले से " + (ownerU.name || ownerU.email) + " (" + (ownerU.mobile || ownerU.email) + ") के नाम पर सेट हो चुकी है।");
+            }
           }
         }
       }
+    }
+
       listEl.innerHTML = '<div style="text-align:center;color:#38bdf8;padding:24px;">🔋 ' + userName + ' की बैटरी रेंज सेव हो रही है...</div>';
       try {
         await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_BATTERY_RANGE', range: val });
