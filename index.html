@@ -2921,54 +2921,57 @@ html, body, #detailScreen, #issueFormScreen, #tabDaily, #tabStaff, #tabHistory, 
     if (!name || !phone) { alert("कृपया ग्राहक का नाम और मोबाइल नंबर दोनों लिखें!"); return; }
     if (!capturedDescriptor) { alert("कृपया पहले चेहरा स्कैन करें!"); return; }
 
-    var btn = document.getElementById("mlsSaveNewCustBtn");
-    btn.disabled = true; btn.innerText = "⏳ सेव हो रहा है...";
-
-       var uEm = (typeof getMlsLoggedEmail === "function") ? getMlsLoggedEmail() : (localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("MLS_VERIFIED_STAFF_EMAIL") || "").trim().toLowerCase();
-    var vEm = (typeof getMlsViewEmail === "function") ? getMlsViewEmail() : (sessionStorage.getItem("mls_admin_view_email") || localStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
-    var effEm = vEm || uEm;
-
-    fetch(API_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        type: "REGISTER_FACE_CUSTOMER",
-        name: name,
-        phone: phone,
-        agentName: "Admin",
-        userEmail: effEm,
-        viewEmail: vEm,
-        photoBase64: capturedPhotoB64,
-        faceData: capturedDescriptor.join(",")
-      })
-    }).then(function(r) { return r.json(); })
-      .then(function(res) {
-        btn.disabled = false; btn.innerText = "✅ फ़ोटो और चेहरा सेव करें";
-        if (res && res.ok && res.customer) {
-          allFacesCache = null;
-          if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) STATE.customers.push(res.customer);
-          try {
-            var cKey = (typeof getMlsCacheKey === "function") ? getMlsCacheKey() : "MLS_INSTANT_CACHE_V1";
-            var rawCache = localStorage.getItem(cKey);
-            if (rawCache) {
-              var parsedCache = JSON.parse(rawCache);
-              if (parsedCache && Array.isArray(parsedCache.customers)) {
-                parsedCache.customers.push(res.customer);
-                localStorage.setItem(cKey, JSON.stringify(parsedCache));
-              }
-            }
-          } catch (e) {}
-          selectMatchedFaceCust(res.customer.id, res.customer.name, res.customer.phone);
-          if (typeof fetchLiveAppData === "function") fetchLiveAppData(true);
-        } else {
-
-
-          alert("❌ त्रुटि: " + (res && res.error ? res.error : "सेव नहीं हो सका"));
+      var tempId = "NEW_" + Date.now();
+      var tempCust = { id: tempId, name: name, phone: phone, photo: capturedPhotoB64 || "", status: "✅ ACTIVE" };
+      allFacesCache = null;
+      if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) STATE.customers.push(tempCust);
+      try {
+        var cKey = (typeof getMlsCacheKey === "function") ? getMlsCacheKey() : "MLS_INSTANT_CACHE_V1";
+        var rawCache = localStorage.getItem(cKey);
+        if (rawCache) {
+          var parsedCache = JSON.parse(rawCache);
+          if (parsedCache && Array.isArray(parsedCache.customers)) {
+            parsedCache.customers.push(tempCust);
+            localStorage.setItem(cKey, JSON.stringify(parsedCache));
+          }
         }
-      }).catch(function() {
-        btn.disabled = false; btn.innerText = "✅ फ़ोटो और चेहरा सेव करें";
-        alert("❌ नेटवर्क त्रुटि, दोबारा प्रयास करें।");
-      });
-  };
+      } catch (e) {}
+
+      selectMatchedFaceCust(tempId, name, phone);
+
+      var uEm = (typeof getMlsLoggedEmail === "function") ? getMlsLoggedEmail() : (localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("MLS_VERIFIED_STAFF_EMAIL") || "").trim().toLowerCase();
+      var vEm = (typeof getMlsViewEmail === "function") ? getMlsViewEmail() : (sessionStorage.getItem("mls_admin_view_email") || localStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
+      var effEm = vEm || uEm;
+
+      fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          type: "REGISTER_FACE_CUSTOMER",
+          name: name,
+          phone: phone,
+          agentName: "Admin",
+          userEmail: effEm,
+          viewEmail: vEm,
+          photoBase64: capturedPhotoB64,
+          faceData: capturedDescriptor.join(",")
+        })
+      }).then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok && res.customer) {
+            allFacesCache = null;
+            if (typeof STATE !== "undefined" && Array.isArray(STATE.customers)) {
+              STATE.customers = STATE.customers.map(function(c) { return c.id === tempId ? res.customer : c; });
+            }
+            if (typeof ISSUE_CUST !== "undefined" && ISSUE_CUST && ISSUE_CUST.id === tempId) {
+              ISSUE_CUST = res.customer;
+              var inp = document.getElementById("custPickerInput");
+              if (inp) inp.value = res.customer.id + " - " + res.customer.name + (res.customer.phone ? " (" + res.customer.phone + ")" : "");
+            }
+            if (typeof fetchLiveAppData === "function") fetchLiveAppData(true);
+          }
+        }).catch(function() {});
+    };
+
 
 
   function injectFaceButtons() {
