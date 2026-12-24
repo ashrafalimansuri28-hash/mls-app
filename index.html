@@ -102,11 +102,12 @@
 
 
 
-      if (isOpen("issueFormScreen")) {
-        if (typeof closeSubScreens === "function") closeSubScreens();
-        else document.getElementById("issueFormScreen").classList.add("hidden");
-        return true;
-      }
+       if (isOpen("issueFormScreen")) {
+      document.getElementById("issueFormScreen").classList.add("hidden");
+      if (document.getElementById("fabButtons")) document.getElementById("fabButtons").classList.remove("hidden");
+      return true;
+    }
+
 
       if (isOpen("mlsBlockSearchModal")) {
         if (typeof closeMlsBlockSearch === "function") closeMlsBlockSearch();
