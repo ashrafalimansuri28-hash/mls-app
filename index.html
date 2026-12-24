@@ -1082,7 +1082,19 @@ window.promptAddMlsMarket = function() {
   }
   pickMlsMarket(newName);
 
-  var uEm = (localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("MLS_VERIFIED_STAFF_EMAIL") || "").trim().toLowerCase();
+   var uEm = (localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("MLS_VERIFIED_STAFF_EMAIL") || "").trim().toLowerCase();
+  var vEm = (localStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
+  var effEm = vEm || uEm;
+  try {
+    var rawCache = localStorage.getItem("MLS_INSTANT_CACHE_V1");
+    if (rawCache) {
+      var parsedCache = JSON.parse(rawCache);
+      if (parsedCache && Array.isArray(parsedCache.markets)) {
+        parsedCache.markets = STATE.markets;
+        localStorage.setItem("MLS_INSTANT_CACHE_V1", JSON.stringify(parsedCache));
+      }
+    }
+  } catch (e) {}
   if (typeof API_URL !== "undefined" && API_URL) {
     fetch(API_URL, {
       method: "POST",
@@ -1090,11 +1102,15 @@ window.promptAddMlsMarket = function() {
         action: "ADD_MARKET",
         day: selDay,
         name: newName,
-        userEmail: uEm
+        userEmail: effEm,
+        viewEmail: vEm
       })
+    }).then(function() {
+      if (typeof fetchLiveAppData === "function") fetchLiveAppData();
     }).catch(function(){});
   }
 };
+
 
   var _mlsBatLimit = 120;
 
