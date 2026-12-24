@@ -101,10 +101,9 @@
     }
 
 
-
-       if (isOpen("issueFormScreen")) {
+    if (isOpen("issueFormScreen")) {
       document.getElementById("issueFormScreen").classList.add("hidden");
-      if (document.getElementById("fabButtons")) document.getElementById("fabButtons").classList.remove("hidden");
+      if (typeof switchMainTab === "function") switchMainTab(typeof ACTIVE_TAB !== "undefined" ? ACTIVE_TAB : "DAILY");
       return true;
     }
 
