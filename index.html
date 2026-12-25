@@ -5065,10 +5065,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     };
 
     window.closeMlsUserDetail = function(fromPopState) {
-      const wasOpen = !!document.getElementById('mlsUserDetailOverlay');
-      activeAdminDetailRow = null;
       const ov = document.getElementById('mlsUserDetailOverlay');
+      const wasOpen = !!ov;
+      activeAdminDetailRow = null;
       if (ov) ov.remove();
+      const admPanel = document.getElementById('mlsAdminUsersOverlay') || document.getElementById('adminUsersModal') || (typeof listEl !== 'undefined' && listEl ? listEl.parentElement : null);
+      if (admPanel) admPanel.style.visibility = 'visible';
       if (typeof listEl !== 'undefined' && listEl) listEl.style.display = 'block';
       if (wasOpen && !fromPopState && window.history && window.history.state && window.history.state.mlsUserDetail) {
         try { window.history.back(); } catch (e) {}
@@ -5076,9 +5078,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     };
 
     window.exitMlsAdminFull = function() {
-      window.closeMlsUserDetail(false);
-      const admOv = document.getElementById('mlsAdminUsersOverlay') || document.getElementById('adminUsersModal') || (listEl && listEl.closest('[id]'));
-      if (admOv && admOv.id !== 'dailyList') admOv.style.display = 'none';
+      activeAdminDetailRow = null;
+      const ov = document.getElementById('mlsUserDetailOverlay');
+      if (ov) ov.remove();
+      const admPanel = document.getElementById('mlsAdminUsersOverlay') || document.getElementById('adminUsersModal') || (typeof listEl !== 'undefined' && listEl ? listEl.parentElement : null);
+      if (admPanel) admPanel.style.visibility = 'visible';
+      const closeBtn = admPanel ? admPanel.querySelector('button') : null;
+      if (closeBtn && closeBtn.textContent.includes('बंद')) {
+        closeBtn.click();
+      } else if (admPanel) {
+        admPanel.style.display = 'none';
+      }
     };
 
     if (!window._mlsUserDetailBackBound) {
@@ -5095,13 +5105,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       if (!u) return;
       activeAdminDetailRow = Number(row);
 
-      if (typeof listEl !== 'undefined' && listEl) listEl.style.display = 'none';
+      const admPanel = document.getElementById('mlsAdminUsersOverlay') || document.getElementById('adminUsersModal') || (typeof listEl !== 'undefined' && listEl ? listEl.parentElement : null);
+      if (admPanel) admPanel.style.visibility = 'hidden';
 
       let ov = document.getElementById('mlsUserDetailOverlay');
       if (!ov) {
         ov = document.createElement('div');
         ov.id = 'mlsUserDetailOverlay';
-        ov.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:10050;background:#020617;display:flex;flex-direction:column;overflow:hidden;';
+        ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:999999;background:#020617;display:flex;flex-direction:column;overflow:hidden;';
         document.body.appendChild(ov);
         try {
           if (!window.history.state || !window.history.state.mlsUserDetail) {
