@@ -7096,16 +7096,21 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     <div class="mls-qr-body">
       <div class="mls-qr-card">
         <div id="mlsQrAllowedInfo" style="font-size:12px;font-weight:700;color:#38bdf8;background:#020617;padding:8px 10px;border-radius:8px;border:1px solid #1e293b;"></div>
+          <div id="mlsQrAdminSeriesRow" style="display:none;margin-top:10px;">
+          <label style="font-size:11px;color:#94a3b8;font-weight:700;">सीरीज चुनें (Admin: A से ZZ)</label>
+          <select id="mlsQrSeriesSel" onchange="onMlsQrSeriesChange()" class="mls-qr-input" style="margin-top:4px;"></select>
+        </div>
         <div class="mls-qr-row">
           <div>
             <label style="font-size:11px;color:#94a3b8;font-weight:700;">शुरुआती बैटरी (Start)</label>
-            <input id="mlsQrStartInp" class="mls-qr-input" placeholder="A001" maxlength="5">
+            <select id="mlsQrStartInp" onchange="onMlsQrStartChange()" class="mls-qr-input" style="margin-top:4px;"></select>
           </div>
           <div>
             <label style="font-size:11px;color:#94a3b8;font-weight:700;">आखिरी बैटरी (End)</label>
-            <input id="mlsQrEndInp" class="mls-qr-input" placeholder="A048" maxlength="5">
+            <select id="mlsQrEndInp" class="mls-qr-input" style="margin-top:4px;"></select>
           </div>
         </div>
+
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
           <button type="button" onclick="setMlsQrQuickCount(48)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+48 (1 पेज)</button>
           <button type="button" onclick="setMlsQrQuickCount(96)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+96 (2 पेज)</button>
@@ -7125,8 +7130,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   <div id="mlsQrPrintSheet" style="display:none;"></div>
 
   <script>
-    (function () {
+      (function () {
       var generatedStickers = [];
+
+      function ensureMlsQrLibLoaded() {
+        return new Promise(function (resolve) {
+          if (typeof window.QRCode !== 'undefined') return resolve(true);
+          var urls = [
+            'https://jsdelivr.net',
+            'https://cloudflare.com'
+          ];
+          var idx = 0;
+          function tryNext() {
+            if (typeof window.QRCode !== 'undefined') return resolve(true);
+            if (idx >= urls.length) return resolve(false);
+            var sc = document.createElement('script');
+            sc.src = urls[idx++];
+            sc.onload = function () { resolve(typeof window.QRCode !== 'undefined'); };
+            sc.onerror = tryNext;
+            document.head.appendChild(sc);
+          }
+          tryNext();
+        });
+      }
 
       function isMlsQrSuperOrStaff() {
         var curEm = (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL') || '').trim().toLowerCase();
@@ -7158,19 +7184,93 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         return { unlimited: false, minI: minI, maxI: maxI, label: 'आपकी अलॉटेड रेंज: ' + rng };
       }
 
+      function fillMlsQrDropdowns(minIdx, maxIdx) {
+        var sInp = document.getElementById('mlsQrStartInp');
+        var eInp = document.getElementById('mlsQrEndInp');
+        if (!sInp || !eInp || typeof idxToMlsBatCode !== 'function') return;
+        sInp.innerHTML = '';
+        eInp.innerHTML = '';
+        if (minIdx < 1 || maxIdx < minIdx) return;
+
+        var fragS = document.createDocumentFragment();
+        var fragE = document.createDocumentFragment();
+        for (var i = minIdx; i <= maxIdx; i++) {
+          var code = idxToMlsBatCode(i);
+          var op1 = document.createElement('option');
+          op1.value = code;
+          op1.textContent = code;
+          fragS.appendChild(op1);
+
+          var op2 = document.createElement('option');
+          op2.value = code;
+          op2.textContent = code;
+          fragE.appendChild(op2);
+        }
+        sInp.appendChild(fragS);
+        eInp.appendChild(fragE);
+        sInp.value = idxToMlsBatCode(minIdx);
+        eInp.value = idxToMlsBatCode(Math.min(maxIdx, minIdx + 47));
+      }
+
+      function buildAdminSeriesList() {
+        var serSel = document.getElementById('mlsQrSeriesSel');
+        if (!serSel || serSel.options.length > 0) return;
+        var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < 26; i++) {
+          var op = document.createElement('option');
+          op.value = String(i);
+          op.textContent = 'सीरीज ' + letters[i] + ' (' + letters[i] + '001 से ' + letters[i] + '100)';
+          frag.appendChild(op);
+        }
+        for (var a = 0; a < 26; a++) {
+          for (var b = 0; b < 26; b++) {
+            var idx = 26 + a * 26 + b;
+            var pfx = letters[a] + letters[b];
+            var op2 = document.createElement('option');
+            op2.value = String(idx);
+            op2.textContent = 'सीरीज ' + pfx + ' (' + pfx + '001 से ' + pfx + '100)';
+            frag.appendChild(op2);
+          }
+        }
+        serSel.appendChild(frag);
+      }
+
+      window.onMlsQrSeriesChange = function () {
+        var serSel = document.getElementById('mlsQrSeriesSel');
+        var sNum = Number(serSel.value || 0);
+        var minIdx = sNum * 100 + 1;
+        var maxIdx = Math.min(70200, minIdx + 99);
+        fillMlsQrDropdowns(minIdx, maxIdx);
+      };
+
+      window.onMlsQrStartChange = function () {
+        var sInp = document.getElementById('mlsQrStartInp');
+        var eInp = document.getElementById('mlsQrEndInp');
+        if (typeof parseMlsBatIdx !== 'function') return;
+        var sIdx = parseMlsBatIdx(sInp.value);
+        var eIdx = parseMlsBatIdx(eInp.value);
+        if (eIdx < sIdx) {
+          eInp.value = sInp.value;
+        }
+      };
+
       window.openMlsQrStickerModal = function () {
         if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
         var modal = document.getElementById('mlsQrModal');
         if (!modal) return;
         modal.style.display = 'flex';
+        ensureMlsQrLibLoaded();
         var b = getMlsQrAllowedBounds();
         document.getElementById('mlsQrAllowedInfo').innerText = b.label;
-        var sInp = document.getElementById('mlsQrStartInp');
-        var eInp = document.getElementById('mlsQrEndInp');
-        if (b.minI >= 1 && typeof idxToMlsBatCode === 'function') {
-          sInp.value = idxToMlsBatCode(b.minI);
-          var defaultEnd = Math.min(b.maxI, b.minI + 47);
-          eInp.value = idxToMlsBatCode(defaultEnd);
+        var adminRow = document.getElementById('mlsQrAdminSeriesRow');
+        if (b.unlimited) {
+          adminRow.style.display = 'block';
+          buildAdminSeriesList();
+          window.onMlsQrSeriesChange();
+        } else {
+          adminRow.style.display = 'none';
+          fillMlsQrDropdowns(b.minI, b.maxI);
         }
       };
 
@@ -7182,16 +7282,25 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       window.setMlsQrQuickCount = function (count) {
         if (typeof parseMlsBatIdx !== 'function' || typeof idxToMlsBatCode !== 'function') return;
         var b = getMlsQrAllowedBounds();
-        var sVal = document.getElementById('mlsQrStartInp').value.trim().toUpperCase();
-        var sIdx = parseMlsBatIdx(sVal);
+        var sInp = document.getElementById('mlsQrStartInp');
+        var eInp = document.getElementById('mlsQrEndInp');
+        var sIdx = parseMlsBatIdx(sInp.value);
         if (sIdx < 1) sIdx = (b.minI >= 1 ? b.minI : 1);
-        if (!b.unlimited && sIdx < b.minI) sIdx = b.minI;
         var eIdx = sIdx + count - 1;
         if (!b.unlimited && eIdx > b.maxI) eIdx = b.maxI;
         if (eIdx > 70200) eIdx = 70200;
-        document.getElementById('mlsQrStartInp').value = idxToMlsBatCode(sIdx);
-        document.getElementById('mlsQrEndInp').value = idxToMlsBatCode(eIdx);
+        var targetCode = idxToMlsBatCode(eIdx);
+        var found = false;
+        for (var i = 0; i < eInp.options.length; i++) {
+          if (eInp.options[i].value === targetCode) { found = true; break; }
+        }
+        if (!found && b.unlimited) {
+          fillMlsQrDropdowns(sIdx, eIdx);
+        }
+        sInp.value = idxToMlsBatCode(sIdx);
+        eInp.value = targetCode;
       };
+
 
       function buildSingleQrWithCenterLabel(codeText) {
         return new Promise(function (resolve) {
@@ -7252,15 +7361,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         });
       }
 
-      window.generateMlsQrStickers = async function () {
+       window.generateMlsQrStickers = async function () {
         var status = document.getElementById('mlsQrStatusMsg');
         var grid = document.getElementById('mlsQrPreviewGrid');
         var printBtn = document.getElementById('mlsQrPrintBtn');
 
-        if (typeof QRCode === 'undefined') {
-          status.innerText = '⚠️ QR लाइब्रेरी लोड नहीं हुई, कृपया इंटरनेट जांचें या ऐप रिफ्रेश करें।';
+        status.innerText = '⏳ QR इंजन तैयार हो रहा है...';
+        var libOk = await ensureMlsQrLibLoaded();
+        if (!libOk || typeof QRCode === 'undefined') {
+          status.innerText = '⚠️ QR लाइब्रेरी लोड नहीं हुई, कृपया इंटरनेट जांचें।';
           return;
         }
+
         if (typeof parseMlsBatIdx !== 'function' || typeof idxToMlsBatCode !== 'function') {
           status.innerText = '⚠️ बैटरी सीरीज इंजन तैयार नहीं है।';
           return;
