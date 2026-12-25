@@ -7133,6 +7133,27 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       (function () {
       var generatedStickers = [];
 
+      function parseMlsBatIdx(code) {
+        var s = String(code || '').trim().toUpperCase();
+        var m = s.match(/^([A-Z]{1,2})(\d{3})$/);
+        if (!m) return -1;
+        var p = m[1], n = parseInt(m[2], 10);
+        if (n < 1 || n > 100) return -1;
+        var block = (p.length === 1) ? (p.charCodeAt(0) - 65) : (26 + (p.charCodeAt(0) - 65) * 26 + (p.charCodeAt(1) - 65));
+        return block * 100 + n;
+      }
+
+      function idxToMlsBatCode(idx) {
+        var i = Number(idx);
+        if (!isFinite(i) || i < 1 || i > 70200) return '';
+        var block = Math.floor((i - 1) / 100);
+        var num = ((i - 1) % 100) + 1;
+        var pfx = (block < 26)
+          ? String.fromCharCode(65 + block)
+          : String.fromCharCode(65 + Math.floor((block - 26) / 26)) + String.fromCharCode(65 + ((block - 26) % 26));
+        return pfx + String(num).padStart(3, '0');
+      }
+
       function ensureMlsQrLibLoaded() {
         return new Promise(function (resolve) {
           if (typeof window.QRCode !== 'undefined') return resolve(true);
