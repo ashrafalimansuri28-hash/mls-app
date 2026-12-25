@@ -5305,6 +5305,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     }
   }
+  window.mlsAdmAct = async function(row, action, hours, userName) {
 
     const labelMap = {
       ADD_HOURS: '+' + (hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल') + ' रिचार्ज',
