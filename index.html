@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>मुशर्रफ़ लाइटिंग सॉल्यूशन</title>
-<script>
+  <script src="https://cloudflare.com"></script>
+  <script>
+
   // === 12-STEP PRE-LOADED HISTORY STACK (100% ANDROID / MEDIAN PROOF) ===
   (function() {
     var realPush = window.history.pushState.bind(window.history);
@@ -5749,6 +5751,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       <button type="button" id="mlsMenuBlockBtn" onclick="openDrawerBlockSearch()" style="display:flex;width:100%;text-align:left;background:#1e293b;color:#f87171;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
         <span>🚫</span><span>Block / Unblock ग्राहक</span>
       </button>
+      <button type="button" id="mlsMenuQrGenBtn" onclick="openMlsQrStickerModal()" style="display:flex;width:100%;text-align:left;background:#1e293b;color:#34d399;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
+        <span>🖨️</span><span>QR स्टीकर (A4 PDF / प्रिंट)</span>
+      </button>
 
       <button type="button" onclick="closeMlsSideDrawer();if(window.mlsDoForceRefresh)window.mlsDoForceRefresh();" style="display:flex;width:100%;text-align:left;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:12px;font-weight:800;font-size:13px;align-items:center;gap:10px;cursor:pointer;">
         <span>🔄</span><span>ऐप रिफ्रेश / अपडेट करें</span>
@@ -6925,6 +6930,429 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 
 </script>
+  <!-- === BATTERY SERIES QR STICKER GENERATOR (A4 6x8 = 48 STICKERS/PAGE) === -->
+  <style>
+    #mlsQrModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #020617;
+      z-index: 999999;
+      flex-direction: column;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .mls-qr-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+    }
+    .mls-qr-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+    .mls-qr-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .mls-qr-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .mls-qr-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: #020617;
+      color: #38bdf8;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .mls-qr-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #mlsQrPreviewGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .mls-qr-tile {
+      background: #ffffff;
+      border: 1.5px dashed #475569;
+      border-radius: 6px;
+      padding: 6px 4px 5px;
+      text-align: center;
+      color: #000000;
+    }
+    .mls-qr-tile img {
+      width: 100%;
+      max-width: 96px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .mls-qr-tile-lbl {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #000000;
+      margin-top: 3px;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 6mm;
+      }
+      body * {
+        visibility: hidden !important;
+      }
+      #mlsQrPrintSheet, #mlsQrPrintSheet * {
+        visibility: visible !important;
+      }
+      #mlsQrPrintSheet {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .mls-a4-page {
+        display: grid !important;
+        grid-template-columns: repeat(6, 1fr) !important;
+        grid-template-rows: repeat(8, 34.5mm) !important;
+        gap: 1.5mm !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        width: 100% !important;
+      }
+      .mls-a4-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .mls-a4-cell {
+        border: 1px solid #1e293b !important;
+        border-radius: 2mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 1.2mm !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+      }
+      .mls-a4-cell img {
+        width: 25.5mm !important;
+        height: 25.5mm !important;
+        object-fit: contain !important;
+        display: block !important;
+      }
+      .mls-a4-cell span {
+        font-size: 9.5pt !important;
+        font-weight: 900 !important;
+        color: #000000 !important;
+        line-height: 1.1 !important;
+        margin-top: 1mm !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+      }
+    }
+  </style>
+
+  <div id="mlsQrModal">
+    <div class="mls-qr-header">
+      <div>
+        <div style="font-size:16px;font-weight:900;color:#34d399;">🖨️ बैटरी QR स्टीकर जनरेटर</div>
+        <div style="font-size:11px;color:#94a3b8;">A4 शीट (6 × 8 = 48 स्टीकर/पेज) • High Error Correction</div>
+      </div>
+      <button type="button" onclick="closeMlsQrStickerModal()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer;">✕ बंद करें</button>
+    </div>
+
+    <div class="mls-qr-body">
+      <div class="mls-qr-card">
+        <div id="mlsQrAllowedInfo" style="font-size:12px;font-weight:700;color:#38bdf8;background:#020617;padding:8px 10px;border-radius:8px;border:1px solid #1e293b;"></div>
+        <div class="mls-qr-row">
+          <div>
+            <label style="font-size:11px;color:#94a3b8;font-weight:700;">शुरुआती बैटरी (Start)</label>
+            <input id="mlsQrStartInp" class="mls-qr-input" placeholder="A001" maxlength="5">
+          </div>
+          <div>
+            <label style="font-size:11px;color:#94a3b8;font-weight:700;">आखिरी बैटरी (End)</label>
+            <input id="mlsQrEndInp" class="mls-qr-input" placeholder="A048" maxlength="5">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <button type="button" onclick="setMlsQrQuickCount(48)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+48 (1 पेज)</button>
+          <button type="button" onclick="setMlsQrQuickCount(96)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+96 (2 पेज)</button>
+          <button type="button" onclick="setMlsQrQuickCount(240)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+240 (5 पेज)</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+          <button type="button" onclick="generateMlsQrStickers()" class="mls-qr-btn" style="background:#0284c7;color:#fff;">⚡ QR स्टीकर बनाएं</button>
+          <button type="button" id="mlsQrPrintBtn" onclick="printMlsQrA4Sheet()" class="mls-qr-btn" style="background:#16a34a;color:#fff;display:none;">📄 Print / Save PDF</button>
+        </div>
+        <div id="mlsQrStatusMsg" style="font-size:12px;color:#facc15;font-weight:700;margin-top:8px;"></div>
+      </div>
+
+      <div id="mlsQrPreviewGrid"></div>
+    </div>
+  </div>
+
+  <div id="mlsQrPrintSheet" style="display:none;"></div>
+
+  <script>
+    (function () {
+      var generatedStickers = [];
+
+      function isMlsQrSuperOrStaff() {
+        var curEm = (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('MLS_VERIFIED_STAFF_EMAIL') || '').trim().toLowerCase();
+        if (typeof ADMIN_EMAIL !== 'undefined' && curEm === String(ADMIN_EMAIL).trim().toLowerCase()) return true;
+        if (window._MLS_IS_ADMIN_STAFF === true) return true;
+        var rng = String((typeof STATE !== 'undefined' && STATE && STATE.userRange) || '').trim().toUpperCase();
+        if (!rng || rng === 'ALL' || rng === '*') return true;
+        return false;
+      }
+
+      function getMlsQrAllowedBounds() {
+        if (isMlsQrSuperOrStaff()) {
+          return { unlimited: true, minI: 1, maxI: 70200, label: 'Admin मोड: पूरी सीरीज (A001 से ZZ100) अनलॉक है' };
+        }
+        var rng = String((typeof STATE !== 'undefined' && STATE && STATE.userRange) || '').trim().toUpperCase();
+        if (!rng || rng === 'NONE' || typeof parseRangeBounds !== 'function') {
+          return { unlimited: false, minI: -1, maxI: -1, label: '⚠️ आपके खाते में कोई बैटरी रेंज अलॉट नहीं है' };
+        }
+        var parts = rng.split(/[,;\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var minI = 999999, maxI = -1;
+        for (var i = 0; i < parts.length; i++) {
+          var rb = parseRangeBounds(parts[i]);
+          if (rb) {
+            if (rb.minI < minI) minI = rb.minI;
+            if (rb.maxI > maxI) maxI = rb.maxI;
+          }
+        }
+        if (maxI < 1) return { unlimited: false, minI: -1, maxI: -1, label: '⚠️ अमान्य रेंज: ' + rng };
+        return { unlimited: false, minI: minI, maxI: maxI, label: 'आपकी अलॉटेड रेंज: ' + rng };
+      }
+
+      window.openMlsQrStickerModal = function () {
+        if (typeof closeMlsSideDrawer === 'function') closeMlsSideDrawer();
+        var modal = document.getElementById('mlsQrModal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        var b = getMlsQrAllowedBounds();
+        document.getElementById('mlsQrAllowedInfo').innerText = b.label;
+        var sInp = document.getElementById('mlsQrStartInp');
+        var eInp = document.getElementById('mlsQrEndInp');
+        if (b.minI >= 1 && typeof idxToMlsBatCode === 'function') {
+          sInp.value = idxToMlsBatCode(b.minI);
+          var defaultEnd = Math.min(b.maxI, b.minI + 47);
+          eInp.value = idxToMlsBatCode(defaultEnd);
+        }
+      };
+
+      window.closeMlsQrStickerModal = function () {
+        var modal = document.getElementById('mlsQrModal');
+        if (modal) modal.style.display = 'none';
+      };
+
+      window.setMlsQrQuickCount = function (count) {
+        if (typeof parseMlsBatIdx !== 'function' || typeof idxToMlsBatCode !== 'function') return;
+        var b = getMlsQrAllowedBounds();
+        var sVal = document.getElementById('mlsQrStartInp').value.trim().toUpperCase();
+        var sIdx = parseMlsBatIdx(sVal);
+        if (sIdx < 1) sIdx = (b.minI >= 1 ? b.minI : 1);
+        if (!b.unlimited && sIdx < b.minI) sIdx = b.minI;
+        var eIdx = sIdx + count - 1;
+        if (!b.unlimited && eIdx > b.maxI) eIdx = b.maxI;
+        if (eIdx > 70200) eIdx = 70200;
+        document.getElementById('mlsQrStartInp').value = idxToMlsBatCode(sIdx);
+        document.getElementById('mlsQrEndInp').value = idxToMlsBatCode(eIdx);
+      };
+
+      function buildSingleQrWithCenterLabel(codeText) {
+        return new Promise(function (resolve) {
+          var holder = document.createElement('div');
+          holder.style.position = 'fixed';
+          holder.style.left = '-9999px';
+          document.body.appendChild(holder);
+
+          var size = 260;
+          new QRCode(holder, {
+            text: codeText,
+            width: size,
+            height: size,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+
+          setTimeout(function () {
+            var srcCanvas = holder.querySelector('canvas');
+            var srcImg = holder.querySelector('img');
+            var outCanvas = document.createElement('canvas');
+            outCanvas.width = size;
+            outCanvas.height = size;
+            var ctx = outCanvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            if (srcCanvas) {
+              ctx.drawImage(srcCanvas, 0, 0, size, size);
+            } else if (srcImg) {
+              ctx.drawImage(srcImg, 0, 0, size, size);
+            }
+
+            ctx.font = '900 32px Arial, Helvetica, sans-serif';
+            var txtW = ctx.measureText(codeText).width;
+            var boxW = Math.min(size * 0.56, txtW + 18);
+            var boxH = 42;
+            var bx = (size - boxW) / 2;
+            var by = (size - boxH) / 2;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(bx, by, boxW, boxH);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeRect(bx, by, boxW, boxH);
+
+            ctx.fillStyle = '#000000';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(codeText, size / 2, size / 2 + 2);
+
+            var dataUrl = outCanvas.toDataURL('image/png');
+            document.body.removeChild(holder);
+            resolve({ code: codeText, img: dataUrl });
+          }, 15);
+        });
+      }
+
+      window.generateMlsQrStickers = async function () {
+        var status = document.getElementById('mlsQrStatusMsg');
+        var grid = document.getElementById('mlsQrPreviewGrid');
+        var printBtn = document.getElementById('mlsQrPrintBtn');
+
+        if (typeof QRCode === 'undefined') {
+          status.innerText = '⚠️ QR लाइब्रेरी लोड नहीं हुई, कृपया इंटरनेट जांचें या ऐप रिफ्रेश करें।';
+          return;
+        }
+        if (typeof parseMlsBatIdx !== 'function' || typeof idxToMlsBatCode !== 'function') {
+          status.innerText = '⚠️ बैटरी सीरीज इंजन तैयार नहीं है।';
+          return;
+        }
+
+        var sCode = document.getElementById('mlsQrStartInp').value.trim().toUpperCase();
+        var eCode = document.getElementById('mlsQrEndInp').value.trim().toUpperCase();
+        var sIdx = parseMlsBatIdx(sCode);
+        var eIdx = parseMlsBatIdx(eCode);
+
+        if (sIdx < 1 || eIdx < 1 || sIdx > eIdx) {
+          status.innerText = '⚠️ सही बैटरी नंबर डालें (उदाहरण: A001 से A048)।';
+          return;
+        }
+
+        var b = getMlsQrAllowedBounds();
+        if (!b.unlimited) {
+          if (b.minI < 1 || sIdx < b.minI || eIdx > b.maxI) {
+            status.innerText = '🚫 आप केवल अपनी अलॉटेड रेंज (' + b.label + ') के ही QR बना सकते हैं!';
+            return;
+          }
+        }
+
+        var total = eIdx - sIdx + 1;
+        if (total > 480) {
+          status.innerText = '⚠️ एक बार में अधिकतम 480 स्टीकर (10 A4 पेज) ही बनाएं।';
+          return;
+        }
+
+        grid.innerHTML = '';
+        printBtn.style.display = 'none';
+        generatedStickers = new Array(0);
+        status.innerText = '⏳ ' + total + ' QR स्टीकर तैयार हो रहे हैं...';
+
+        for (var idx = sIdx; idx <= eIdx; idx++) {
+          var code = idxToMlsBatCode(idx);
+          if (!b.unlimited && typeof isBatAllowedForCurUser === 'function' && !isBatAllowedForCurUser(code)) continue;
+          var item = await buildSingleQrWithCenterLabel(code);
+          generatedStickers.push(item);
+
+          var tile = document.createElement('div');
+          tile.className = 'mls-qr-tile';
+          var im = document.createElement('img');
+          im.src = item.img;
+          im.alt = item.code;
+          var lb = document.createElement('div');
+          lb.className = 'mls-qr-tile-lbl';
+          lb.innerText = item.code;
+          tile.appendChild(im);
+          tile.appendChild(lb);
+          grid.appendChild(tile);
+
+          if (generatedStickers.length % 24 === 0) {
+            status.innerText = '⏳ तैयार: ' + generatedStickers.length + ' / ' + total + '...';
+          }
+        }
+
+        var pages = Math.ceil(generatedStickers.length / 48);
+        status.innerText = '✅ कुल ' + generatedStickers.length + ' स्टीकर (' + pages + ' A4 पेज) तैयार हैं!';
+        if (generatedStickers.length > 0) {
+          printBtn.style.display = 'block';
+        }
+      };
+
+      window.printMlsQrA4Sheet = function () {
+        if (!generatedStickers.length) return;
+        var sheet = document.getElementById('mlsQrPrintSheet');
+        sheet.innerHTML = '';
+
+        for (var i = 0; i < generatedStickers.length; i += 48) {
+          var chunk = generatedStickers.slice(i, i + 48);
+          var pageDiv = document.createElement('div');
+          pageDiv.className = 'mls-a4-page';
+          for (var j = 0; j < chunk.length; j++) {
+            var cell = document.createElement('div');
+            cell.className = 'mls-a4-cell';
+            var im = document.createElement('img');
+            im.src = chunk[j].img;
+            var sp = document.createElement('span');
+            sp.innerText = chunk[j].code;
+            cell.appendChild(im);
+            cell.appendChild(sp);
+            pageDiv.appendChild(cell);
+          }
+          sheet.appendChild(pageDiv);
+        }
+
+        setTimeout(function () {
+          window.print();
+        }, 120);
+      };
+    })();
+  </script>
 
 </body>
 </html>
