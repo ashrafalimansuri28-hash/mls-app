@@ -5275,22 +5275,37 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
   async function loadUsers() {
-    listEl.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:24px;">⏳ लाइव यूज़र्स लोड हो रहे हैं...</div>';
+    try {
+      const cachedRaw = localStorage.getItem('MLS_ADMIN_USERS_CACHE_V1');
+      if (cachedRaw) {
+        const cachedArr = JSON.parse(cachedRaw);
+        if (Array.isArray(cachedArr) && cachedArr.length) {
+          allUsers = cachedArr;
+          renderUsers(searchEl.value);
+        }
+      }
+    } catch (e) {}
+
+    if (!allUsers || !allUsers.length) {
+      listEl.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:24px;">⏳ लाइव यूज़र्स लोड हो रहे हैं...</div>';
+    }
+
     try {
       const res = await callAdminApi('ADMIN_GET_USERS', {});
       if (res && (res.ok || res.success)) {
         allUsers = res.users || [];
+        try { localStorage.setItem('MLS_ADMIN_USERS_CACHE_V1', JSON.stringify(allUsers)); } catch (e) {}
         renderUsers(searchEl.value);
-      } else {
+      } else if (!allUsers || !allUsers.length) {
         listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">डेटा लोड नहीं हुआ</div>';
       }
     } catch (e) {
-      listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ' + e.message + '</div>';
+      if (!allUsers || !allUsers.length) {
+        listEl.innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;">नेटवर्क त्रुटि: ' + e.message + '</div>';
+      }
     }
   }
 
-
-  window.mlsAdmAct = async function(row, action, hours, userName) {
     const labelMap = {
       ADD_HOURS: '+' + (hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल') + ' रिचार्ज',
       BLOCK: 'ब्लॉक',
