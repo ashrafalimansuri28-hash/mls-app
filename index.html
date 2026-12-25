@@ -7043,11 +7043,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         background: #ffffff !important;
         color: #000000 !important;
       }
-        .mls-a4-page {
+          .mls-a4-page {
         display: grid !important;
-        grid-template-columns: repeat(6, 1fr) !important;
-        grid-template-rows: repeat(8, 32.8mm) !important;
-        gap: 1.5mm !important;
+        grid-template-columns: repeat(5, 1fr) !important;
+        grid-template-rows: repeat(10, 26.2mm) !important;
+        gap: 1.4mm !important;
         page-break-after: always !important;
         break-after: page !important;
         page-break-inside: avoid !important;
@@ -7065,25 +7065,25 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        padding: 1mm !important;
+        padding: 0.8mm !important;
         box-sizing: border-box !important;
         background: #ffffff !important;
       }
       .mls-a4-cell img {
-        width: 24mm !important;
-        height: 24mm !important;
+        width: 19.5mm !important;
+        height: 19.5mm !important;
         object-fit: contain !important;
         display: block !important;
       }
-
       .mls-a4-cell span {
-        font-size: 9.5pt !important;
+        font-size: 8.5pt !important;
         font-weight: 900 !important;
         color: #000000 !important;
-        line-height: 1.1 !important;
-        margin-top: 1mm !important;
+        line-height: 1.05 !important;
+        margin-top: 0.6mm !important;
         font-family: Arial, Helvetica, sans-serif !important;
       }
+
     }
   </style>
 
@@ -7091,7 +7091,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     <div class="mls-qr-header">
       <div>
         <div style="font-size:16px;font-weight:900;color:#34d399;">🖨️ बैटरी QR स्टीकर जनरेटर</div>
-        <div style="font-size:11px;color:#94a3b8;">A4 शीट (6 × 8 = 48 स्टीकर/पेज) • High Error Correction</div>
+          <div style="font-size:11px;color:#94a3b8;">A4 शीट (5 × 10 = 50 स्टीकर/पेज) • High Error Correction</div>
+
       </div>
       <button type="button" onclick="closeMlsQrStickerModal()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:800;cursor:pointer;">✕ बंद करें</button>
     </div>
@@ -7113,12 +7114,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
             <select id="mlsQrEndInp" class="mls-qr-input" style="margin-top:4px;"></select>
           </div>
         </div>
-
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-          <button type="button" onclick="setMlsQrQuickCount(48)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+48 (1 पेज)</button>
-          <button type="button" onclick="setMlsQrQuickCount(96)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+96 (2 पेज)</button>
-          <button type="button" onclick="setMlsQrQuickCount(240)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+240 (5 पेज)</button>
+          <button type="button" onclick="setMlsQrQuickCount(50)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+50 (1 पेज)</button>
+          <button type="button" onclick="setMlsQrQuickCount(100)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+100 (2 पेज)</button>
+          <button type="button" onclick="setMlsQrQuickCount(250)" style="flex:1;padding:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">+250 (5 पेज)</button>
         </div>
+
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
           <button type="button" onclick="generateMlsQrStickers()" class="mls-qr-btn" style="background:#0284c7;color:#fff;">⚡ QR स्टीकर बनाएं</button>
           <button type="button" id="mlsQrPrintBtn" onclick="printMlsQrA4Sheet()" class="mls-qr-btn" style="background:#16a34a;color:#fff;display:none;">📄 Print / Save PDF</button>
@@ -7232,8 +7233,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         }
         sInp.appendChild(fragS);
         eInp.appendChild(fragE);
-        sInp.value = idxToMlsBatCode(minIdx);
-        eInp.value = idxToMlsBatCode(Math.min(maxIdx, minIdx + 47));
+              sInp.value = idxToMlsBatCode(minIdx);
+        eInp.value = idxToMlsBatCode(Math.min(maxIdx, minIdx + 49));
+
       }
 
       function buildAdminSeriesList() {
@@ -7454,7 +7456,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           }
         }
 
-        var pages = Math.ceil(generatedStickers.length / 48);
+            var pages = Math.ceil(generatedStickers.length / 50);
         status.innerText = '✅ कुल ' + generatedStickers.length + ' स्टीकर (' + pages + ' A4 पेज) तैयार हैं!';
         if (generatedStickers.length > 0) {
           printBtn.style.display = 'block';
@@ -7466,10 +7468,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         var sheet = document.getElementById('mlsQrPrintSheet');
         sheet.innerHTML = '';
 
-        for (var i = 0; i < generatedStickers.length; i += 48) {
-          var chunk = generatedStickers.slice(i, i + 48);
+        for (var i = 0; i < generatedStickers.length; i += 50) {
+          var chunk = generatedStickers.slice(i, i + 50);
           var pageDiv = document.createElement('div');
           pageDiv.className = 'mls-a4-page';
+
           for (var j = 0; j < chunk.length; j++) {
             var cell = document.createElement('div');
             cell.className = 'mls-a4-cell';
