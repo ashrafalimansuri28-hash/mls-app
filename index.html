@@ -5305,25 +5305,63 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     }
   }
-  window.mlsAdmAct = async function(row, action, hours, userName) {
+  window.showMlsAdminToast = function(msg) {
+    let t = document.getElementById('mlsAdminInstantToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'mlsAdminInstantToast';
+      t.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:1000000;background:#10b981;color:#fff;font-size:13px;font-weight:800;padding:10px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,0.45);pointer-events:none;transition:opacity 0.2s;';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '1';
+    clearTimeout(window._mlsAdmToastTimer);
+    window._mlsAdmToastTimer = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+  };
 
-    const labelMap = {
-      ADD_HOURS: '+' + (hours === 24 ? '24 घंटे' : hours === 360 ? '15 दिन' : hours === 720 ? '1 महीना' : '1 साल') + ' रिचार्ज',
-      BLOCK: 'ब्लॉक',
-      UNBLOCK: 'अनलॉक',
-      RESET_DEVICE: 'डिवाइस रीसेट'
-    };
-    const ok = await askCleanConfirm(userName, labelMap[action] || action);
-    if (!ok) return;
-    listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ अपडेट हो रहा है...</div>';
-    try {
-      await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: action, hours: hours });
-      await loadUsers();
-    } catch (e) {
-      await loadUsers();
+  window.applyMlsInstantLocalUpdate = function(row, patchObj) {
+    const idx = (allUsers || []).findIndex(x => Number(x.row) === Number(row));
+    if (idx !== -1) {
+      allUsers[idx] = Object.assign({}, allUsers[idx], patchObj);
+      try { localStorage.setItem('MLS_ADMIN_USERS_CACHE_V1', JSON.stringify(allUsers)); } catch (e) {}
+      renderUsers(searchEl.value);
     }
   };
-    window.mlsAdmSetCustom = async function(row, userName) {
+
+  window.mlsAdmAct = function(row, action, hours, userName) {
+    const u = (allUsers || []).find(x => Number(x.row) === Number(row));
+    if (u) {
+      const patch = {};
+      if (action === 'ADD_HOURS') {
+        const curMs = Date.parse(String(u.expiry || '').replace(' ', 'T'));
+        const baseMs = (!isNaN(curMs) && curMs > Date.now()) ? curMs : Date.now();
+        const nextDt = new Date(baseMs + Number(hours || 0) * 3600000);
+        const pad = n => String(n).padStart(2, '0');
+        patch.expiry = `${nextDt.getFullYear()}-${pad(nextDt.getMonth()+1)}-${pad(nextDt.getDate())} ${pad(nextDt.getHours())}:${pad(nextDt.getMinutes())}`;
+        patch.status = 'ACTIVE';
+      } else if (action === 'BLOCK') {
+        patch.status = 'BLOCKED';
+      } else if (action === 'UNBLOCK') {
+        patch.status = 'ACTIVE';
+      } else if (action === 'RESET_DEVICE') {
+        patch.devices = '';
+      }
+      window.applyMlsInstantLocalUpdate(row, patch);
+    }
+    window.showMlsAdminToast('✅ ' + (userName || 'यूज़र') + ' अपडेट हो गया!');
+    callAdminApi('ADMIN_UPDATE_USER', { row: row, action: action, hours: hours })
+      .then(() => callAdminApi('ADMIN_GET_USERS', {}))
+      .then(res => {
+        if (res && (res.ok || res.success)) {
+          allUsers = res.users || [];
+          try { localStorage.setItem('MLS_ADMIN_USERS_CACHE_V1', JSON.stringify(allUsers)); } catch (e) {}
+          renderUsers(searchEl.value);
+        }
+      })
+      .catch(() => {});
+  };
+
+  window.mlsAdmSetCustom = function(row, userName) {
     const inp = document.getElementById('mlsExpPick_' + row);
     const val = inp ? inp.value : '';
     if (!val) {
@@ -5337,17 +5375,23 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     const [dPart, tPart] = val.split('T');
     const [yy, mm, dd] = dPart.split('-');
     const formatted = `${yy}-${mm}-${dd} ${tPart}`;
-    const ok = await askCleanConfirm(userName, `${dd}-${mm}-${yy} ${tPart} तक समय सेट`);
-    if (!ok) return;
-    listEl.innerHTML = '<div style="text-align:center;color:#fbbf24;padding:24px;">⏳ कस्टम समय सेट हो रहा है...</div>';
-    try {
-      await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_CUSTOM_EXPIRY', customExpiry: formatted });
-    } catch (e) {}
-    await loadUsers();
+    window.applyMlsInstantLocalUpdate(row, { expiry: formatted, status: 'ACTIVE' });
+    window.showMlsAdminToast(`✅ ${dd}-${mm}-${yy} ${tPart} सेट हो गया!`);
+    callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_CUSTOM_EXPIRY', customExpiry: formatted })
+      .then(() => callAdminApi('ADMIN_GET_USERS', {}))
+      .then(res => {
+        if (res && (res.ok || res.success)) {
+          allUsers = res.users || [];
+          try { localStorage.setItem('MLS_ADMIN_USERS_CACHE_V1', JSON.stringify(allUsers)); } catch (e) {}
+          renderUsers(searchEl.value);
+        }
+      })
+      .catch(() => {});
   };
-    window.mlsAdmSaveRange = async function(row, userName) {
-      const inp = document.getElementById('mlsRangeInp_' + row);
-      const val = inp ? String(inp.value || '').trim().toUpperCase() : '';
+
+  window.mlsAdmSaveRange = function(row, userName) {
+    const inp = document.getElementById('mlsRangeInp_' + row);
+    const val = inp ? String(inp.value || '').trim().toUpperCase() : '';
     if (val) {
       const checkParts = val.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
       for (let i = 0; i < checkParts.length; i++) {
@@ -5373,15 +5417,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         }
       }
     }
-
-      listEl.innerHTML = '<div style="text-align:center;color:#38bdf8;padding:24px;">🔋 ' + userName + ' की बैटरी रेंज सेव हो रही है...</div>';
-      try {
-        await callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_BATTERY_RANGE', range: val });
-        await loadUsers();
-      } catch (e) {
-        await loadUsers();
-      }
-    };
+    window.applyMlsInstantLocalUpdate(row, { range: val });
+    window.showMlsAdminToast('✅ ' + (userName || 'यूज़र') + ' की बैटरी रेंज सेव!');
+    callAdminApi('ADMIN_UPDATE_USER', { row: row, action: 'SET_BATTERY_RANGE', range: val })
+      .then(() => callAdminApi('ADMIN_GET_USERS', {}))
+      .then(res => {
+        if (res && (res.ok || res.success)) {
+          allUsers = res.users || [];
+          try { localStorage.setItem('MLS_ADMIN_USERS_CACHE_V1', JSON.stringify(allUsers)); } catch (e) {}
+          renderUsers(searchEl.value);
+        }
+      })
+      .catch(() => {});
+  };
 
        window.exitMlsViewAsUser = function() {
       sessionStorage.removeItem('mls_admin_view_email');
