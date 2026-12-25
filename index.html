@@ -7136,10 +7136,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       function ensureMlsQrLibLoaded() {
         return new Promise(function (resolve) {
           if (typeof window.QRCode !== 'undefined') return resolve(true);
-          var urls = [
-            'https://jsdelivr.net',
-            'https://cloudflare.com'
-          ];
+             var u1 = 'https://' + 'cdn.jsdelivr.net' + '/npm/qrcodejs@1.0.0/qrcode.min.js';
+          var u2 = 'https://' + 'https://cloudflare.com' + '/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+          var urls = [u1, u2];
+
           var idx = 0;
           function tryNext() {
             if (typeof window.QRCode !== 'undefined') return resolve(true);
