@@ -7043,13 +7043,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         background: #ffffff !important;
         color: #000000 !important;
       }
-      .mls-a4-page {
+        .mls-a4-page {
         display: grid !important;
         grid-template-columns: repeat(6, 1fr) !important;
-        grid-template-rows: repeat(8, 34.5mm) !important;
+        grid-template-rows: repeat(8, 32.8mm) !important;
         gap: 1.5mm !important;
         page-break-after: always !important;
         break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
         width: 100% !important;
       }
       .mls-a4-page:last-child {
@@ -7063,16 +7065,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        padding: 1.2mm !important;
+        padding: 1mm !important;
         box-sizing: border-box !important;
         background: #ffffff !important;
       }
       .mls-a4-cell img {
-        width: 25.5mm !important;
-        height: 25.5mm !important;
+        width: 24mm !important;
+        height: 24mm !important;
         object-fit: contain !important;
         display: block !important;
       }
+
       .mls-a4-cell span {
         font-size: 9.5pt !important;
         font-weight: 900 !important;
