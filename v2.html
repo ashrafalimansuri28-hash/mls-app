@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#060b19">
+  <title>मुशर्रफ़ लाइटिंग सॉल्यूशन (MLS v2)</title>
+  <link rel="manifest" href="manifest.json">
+  <script>
+    // === 12-STEP ANDROID / MEDIAN BACK-BUTTON PROTECTION ===
+    (function() {
+      var noop = function() {};
+      try {
+        window.history.pushState = noop;
+        window.history.replaceState = noop;
+        window.history.back = noop;
+        window.history.go = noop;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-main: #060b19;
+      --bg-card: rgba(15, 23, 42, 0.85);
+      --bg-glass: rgba(30, 41, 59, 0.65);
+      --border-glass: rgba(148, 163, 184, 0.16);
+      --gold: #f59e0b;
+      --gold-light: #fde68a;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: radial-gradient(circle at top right, #0f172a, #060b19 65%); color: var(--text-main); min-height: 100vh; padding-bottom: 84px; overflow-x: hidden; }
+    .hidden { display: none !important; }
+
+    /* Top App Header */
+    .mls-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(6, 11, 25, 0.9); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .mls-brand { display: flex; align-items: center; gap: 10px; }
+    .mls-menu-btn {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-glass);
+      background: var(--bg-glass); color: var(--text-main); font-size: 18px; cursor: pointer;
+    }
+    .mls-title { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; background: linear-gradient(90deg, #fff, var(--gold-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .mls-sub { font-size: 11px; color: var(--text-muted); }
+    .mls-sync-pill {
+      font-size: 11px; padding: 5px 10px; border-radius: 99px;
+      background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3);
+      cursor: pointer;
+    }
+
+    /* Container */
+    .mls-wrap { max-width: 680px; margin: 0 auto; padding: 14px; }
+
+    /* Status Banner */
+    #loadingBox {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc; padding: 9px 12px; border-radius: 10px; font-size: 12px; margin-bottom: 12px; text-align: center;
+    }
+
+    /* 3 Stat Cards */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px;
+      padding: 12px 10px; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .stat-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-issued { color: var(--cyan); }
+    .stat-returned { color: var(--emerald); }
+    .stat-pending { color: var(--rose); cursor: pointer; }
+
+    /* Filter & Search Bar */
+    .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .mls-input, .mls-select {
+      width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass);
+      color: var(--text-main); padding: 11px 12px; border-radius: 12px; font-size: 13px; outline: none;
+    }
+    .mls-input:focus, .mls-select:focus { border-color: var(--gold); }
+
+    /* Tabs */
+    .nav-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-glass);
+      background: var(--bg-glass); color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #060b19; border-color: transparent; }
+
+    /* Entry Cards */
+    .entry-card {
+      background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 14px;
+      padding: 13px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .entry-name { font-size: 15px; font-weight: 700; color: #fff; }
+    .entry-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-pend { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .badge-done { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+
+    /* Bottom Action Bar */
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      background: rgba(6, 11, 25, 0.95); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-glass);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 6px;
+    }
+    .bot-btn {
+      background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column;
+      align-items: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .bot-btn.primary { color: var(--gold); }
+    .bot-icon { font-size: 18px; }
+
+    /* Slide Drawer */
+    #mlsSideDrawer {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.65); display: flex;
+    }
+    .drawer-panel {
+      width: 275px; max-width: 82vw; background: #0b1224; height: 100%; padding: 18px;
+      border-right: 1px solid var(--border-glass); display: flex; flex-direction: column; gap: 10px;
+    }
+    .drawer-item {
+      width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px;
+      background: var(--bg-glass); border: 1px solid var(--border-glass); color: #fff; font-size: 13px; cursor: pointer;
+    }
+
+    /* Unified 3D Platinum-Gold Login & License Modal */
+    #mlsLicBox {
+      position: fixed; inset: 0; z-index: 90; background: #050914;
+      display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+    }
+    .lic-card {
+      width: 100%; max-width: 400px; background: linear-gradient(160deg, #0f172a, #090e1c);
+      border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 20px; padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.65); text-align: center;
+    }
+    .logo-3d {
+      width: 68px; height: 68px; margin: 0 auto 12px; border-radius: 18px;
+      background: linear-gradient(135deg, #fde68a, #d97706, #78350f);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 900; color: #060b19;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35), inset 0 2px 4px rgba(255,255,255,0.6);
+    }
+    .plan-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+    .plan-opt {
+      padding: 10px; border-radius: 12px; border: 1px solid var(--border-glass);
+      background: rgba(30, 41, 59, 0.5); cursor: pointer; text-align: center;
+    }
+    .plan-opt.selected { border-color: var(--gold); background: rgba(245, 158, 11, 0.15); }
+    .btn-gold {
+      width: 100%; padding: 12px; border-radius: 12px; border: none; font-weight: 700; font-size: 14px;
+      background: linear-gradient(135deg, #fbbf24, #d97706); color: #060b19; cursor: pointer; margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="mls-header">
+    <div class="mls-brand">
+      <button class="mls-menu-btn" onclick="toggleDrawer(true)">☰</button>
+      <div>
+        <div class="mls-title">Musharraf Lighting</div>
+        <div class="mls-sub" id="topStatText">MLS Pro v2 • Live Sync</div>
+      </div>
+    </div>
+    <button class="mls-sync-pill" onclick="fetchLiveAppData(false)">↻ सिंक</button>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mls-wrap">
+    <div id="loadingBox" class="hidden">⏳ डेटा लोड हो रहा है...</div>
+
+    <!-- Top 3 Summary Cards -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">कुल इश्यू</div>
+        <div class="stat-val stat-issued" id="statIssued">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">आज जमा</div>
+        <div class="stat-val stat-returned" id="statReturned">0</div>
+      </div>
+      <div class="stat-card" onclick="alert('मॉड्यूल 2 में पुराना बाकी (Old Pending) स्क्रीन जुड़ रही है')">
+        <div class="stat-label">पुराना बाकी ↗</div>
+        <div class="stat-val stat-pending" id="statPending">0</div>
+      </div>
+    </section>
+
+    <!-- Market Filter & Search -->
+    <section class="filter-row">
+      <select id="marketSelect" class="mls-select" onchange="renderActiveTab()">
+        <option value="">-- सभी बाज़ार --</option>
+      </select>
+      <input type="text" id="dailySearch" class="mls-input" placeholder="🔍 नाम, फ़ोन या बैटरी खोजें..." oninput="renderActiveTab()">
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" id="navDaily" onclick="switchMainTab('DAILY')">दैनिक एंट्री</button>
+      <button class="tab-btn" id="navReport" onclick="switchMainTab('REPORT')">रिपोर्ट</button>
+      <button class="tab-btn" id="navOut" onclick="switchMainTab('OUT')">बाहर बैटरी</button>
+      <button class="tab-btn" id="navStaffHist" onclick="switchMainTab('STAFF_HIST')">स्टाफ हिस्ट्री</button>
+      <button class="tab-btn" id="navMktHist" onclick="switchMainTab('MKT_HIST')">बाज़ार हिस्ट्री</button>
+    </nav>
+
+    <!-- Tab Containers -->
+    <div id="tabDaily"></div>
+    <div id="tabDaily"></div>
+    <datalist id="custDatalist"></datalist>
+    <datalist id="batteryDatalist"></datalist>
+  </main>
+
+  <!-- Fixed Bottom Navigation -->
+  <footer class="bottom-bar">
+    <button class="bot-btn primary" onclick="switchMainTab('DAILY')"><span class="bot-icon">🏠</span>होम</button>
+    <button class="bot-btn" onclick="alert('मॉड्यूल 3 में बैटरी इश्यू/जमा फ़ॉर्म जुड़ रहा है')"><span class="bot-icon">🔋</span>नया इश्यू</button>
+    <button class="bot-btn" onclick="alert('मॉड्यूल 3 में AI फेस स्कैनर जुड़ रहा है')"><span class="bot-icon">📷</span>फेस स्कैन</button>
+    <button class="bot-btn" onclick="alert('मॉड्यूल 4 में QR स्टिकर प्रिंटर जुड़ रहा है')"><span class="bot-icon">🖨️</span>QR प्रिंट</button>
+  </footer>
+
+  <!-- Left Slide Drawer -->
+  <div id="mlsSideDrawer" class="hidden" onclick="if(event.target===this) toggleDrawer(false)">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div style="font-weight:700;font-size:14px;">MLS कंट्रोल मेन्यू</div>
+          <div id="drawerUserEmail" style="font-size:11px;color:#94a3b8;">लॉगिन: -</div>
+        </div>
+        <button onclick="toggleDrawer(false)" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <button class="drawer-item" onclick="toggleDrawer(false); openLoginModal();">🔑 अकाउंट / लाइसेंस बदलें</button>
+      <button class="drawer-item" onclick="alert('मॉड्यूल 2 में नया बाज़ार जोड़ें जुड़ रहा है')">➕ नया बाज़ार जोड़ें</button>
+      <button class="drawer-item" onclick="alert('मॉड्यूल 4 में Admin पैनल जुड़ रहा है')">🛡️ स्टाफ व Admin पैनल</button>
+      <button class="drawer-item" style="color:#fda4af;" onclick="logoutMls()">🚪 लॉगआउट</button>
+    </div>
+  </div>
+
+  <!-- Unified 3D Platinum-Gold Login & License Modal -->
+  <div id="mlsLicBox" class="hidden">
+    <div class="lic-card">
+      <div class="logo-3d">MLS</div>
+      <div style="font-size:18px;font-weight:800;color:#fff;">मुशर्रफ़ लाइटिंग सॉल्यूशन</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">अपना रजिस्टर्ड ईमेल दर्ज करें या नया प्लान चुनें</div>
+
+      <input type="email" id="licEmailInput" class="mls-input" placeholder="example@gmail.com" style="margin-top:14px;text-align:center;">
+      <button class="btn-gold" onclick="saveMlsLogin()">✅ लॉगिन करें</button>
+
+      <div style="margin-top:16px;font-size:12px;color:#fde68a;font-weight:700;">नया लाइसेंस / रिचार्ज प्लान</div>
+      <div class="plan-box">
+        <div class="plan-opt selected" id="plan24h" onclick="selectPlan('24 घंटे — ₹99', 'plan24h')">
+          <div style="font-size:12px;color:#94a3b8;">24 घंटे</div>
+          <div style="font-size:16px;font-weight:800;color:#fff;">₹99</div>
+        </div>
+        <div class="plan-opt" id="plan1m" onclick="selectPlan('1 महीना — ₹1,999', 'plan1m')">
+          <div style="font-size:12px;color:#94a3b8;">1 महीना</div>
+          <div style="font-size:16px;font-weight:800;color:#fff;">₹1,999</div>
+        </div>
+      </div>
+      <button class="btn-wa" onclick="requestRechargeWhatsApp()">💬 WhatsApp पर वेरिफिकेशन कोड लें</button>
+    </div>
+  </div>
+
+  <script>
+    var API_URL = ["https://script", "google", "com/macros/s/AKfycbx1WZImKXbou73oR6hz_RU5Rh1JD6HY0iSA01d0pBCsaE3a_EBufhze-BDfVwKKw0E/exec"].join(".").replace("script.google.", "https://script.google.");
+    var STATE = null;
+    var ACTIVE_TAB = "DAILY";
+    var SELECTED_PLAN = "24 घंटे — ₹99";
+    var SUPER_ADMIN = "ashrafalimansuri28@gmail.com";
+
+    function getMlsLoggedEmail() {
+      try {
+        var keys = ["MLS_LIC_V1", "mls_license_v1", "mls_lic_session", "mls_lic_user", "mls_session"];
+        for (var i = 0; i < keys.length; i++) {
+          var raw = localStorage.getItem(keys[i]);
+          if (raw) {
+            var obj = JSON.parse(raw);
+            if (obj && obj.email && String(obj.email).indexOf("@") !== -1) {
+              return String(obj.email).trim().toLowerCase();
+            }
+          }
+        }
+        var em2 = String(localStorage.getItem("MLS_ACCOUNT_EMAIL") || localStorage.getItem("mls_user_email") || "").trim().toLowerCase();
+        if (em2 && em2.indexOf("@") !== -1) return em2;
+      } catch (e) {}
+      return "";
+    }
+
+    function getMlsViewEmail() {
+      return String(sessionStorage.getItem("mls_admin_view_email") || "").trim().toLowerCase();
+    }
+
+    function getMlsCacheKey() {
+      var u = getMlsLoggedEmail() || "guest";
+      var v = getMlsViewEmail() || "self";
+      return "MLS_INSTANT_CACHE_V2_" + u + "_" + v;
+    }
+
+    window.onload = function() {
+      var em = getMlsLoggedEmail();
+      if (!em) {
+        openLoginModal();
+      } else {
+        document.getElementById("drawerUserEmail").innerText = "लॉगिन: " + em;
+        fetchLiveAppData(false);
+      }
+    };
+
+    function openLoginModal() {
+      document.getElementById("licEmailInput").value = getMlsLoggedEmail();
+      document.getElementById("mlsLicBox").classList.remove("hidden");
+    }
+
+    function saveMlsLogin() {
+      var em = String(document.getElementById("licEmailInput").value || "").trim().toLowerCase();
+      if (!em || em.indexOf("@") === -1) {
+        alert("कृपया सही ईमेल पता दर्ज करें!");
+        return;
+      }
+      localStorage.setItem("MLS_ACCOUNT_EMAIL", em);
+      localStorage.setItem("MLS_LIC_V1", JSON.stringify({ email: em, ts: Date.now() }));
+      document.getElementById("mlsLicBox").classList.add("hidden");
+      document.getElementById("drawerUserEmail").innerText = "लॉगिन: " + em;
+      fetchLiveAppData(false);
+    }
+
+    function logoutMls() {
+      if (!confirm("क्या आप लॉगआउट करना चाहते हैं?")) return;
+      localStorage.removeItem("MLS_ACCOUNT_EMAIL");
+      localStorage.removeItem("MLS_LIC_V1");
+      toggleDrawer(false);
+      openLoginModal();
+    }
+
+    function selectPlan(planName, elId) {
+      SELECTED_PLAN = planName;
+      document.getElementById("plan24h").classList.remove("selected");
+      document.getElementById("plan1m").classList.remove("selected");
+      document.getElementById(elId).classList.add("selected");
+    }
+
+    function requestRechargeWhatsApp() {
+      var em = String(document.getElementById("licEmailInput").value || getMlsLoggedEmail() || "नया यूज़र").trim();
+      var msg = encodeURIComponent("नमस्ते Admin, मुझे MLS-APP लाइसेंस चाहिए।\nईमेल: " + em + "\nप्लान: " + SELECTED_PLAN);
+      window.open("https://wa.me" + msg, "_blank");
+    }
+
+    function toggleDrawer(show) {
+      var d = document.getElementById("mlsSideDrawer");
+      if (show) d.classList.remove("hidden"); else d.classList.add("hidden");
+    }
+
+    function flushMlsOfflineQueue() {
+      var q = [];
+      try { q = JSON.parse(localStorage.getItem("MLS_OFFLINE_QUEUE_V1") || "[]"); } catch (e) { q = []; }
+      if (!q.length || !navigator.onLine) return;
+      var nextItem = q[0];
+      fetch(API_URL, { method: "POST", body: JSON.stringify(nextItem) })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok) {
+            q.shift();
+            localStorage.setItem("MLS_OFFLINE_QUEUE_V1", JSON.stringify(q));
+            if (q.length > 0) flushMlsOfflineQueue();
+            else fetchLiveAppData(true);
+          }
+        }).catch(function() {});
+    }
+    window.addEventListener("online", flushMlsOfflineQueue);
+
+    function fetchLiveAppData(silentBg) {
+      var uEm = encodeURIComponent(getMlsLoggedEmail());
+      var vEm = encodeURIComponent(getMlsViewEmail());
+      var lb = document.getElementById("loadingBox");
+      var cKey = getMlsCacheKey();
+      var hasCached = false;
+
+      if (!silentBg) {
+        try {
+          var rawCache = localStorage.getItem(cKey);
+          if (rawCache) {
+            var parsedCache = JSON.parse(rawCache);
+            if (parsedCache && parsedCache.ok) {
+              hasCached = true;
+              onDataReady(parsedCache);
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (lb && !hasCached && !silentBg) {
+        lb.innerText = "⏳ लाइव डेटा लोड हो रहा है...";
+        lb.classList.remove("hidden");
+      }
+
+      fetch(API_URL + "?action=api&userEmail=" + uEm + "&viewEmail=" + vEm + "&_t=" + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+          if (res && res.ok) {
+            try { localStorage.setItem(cKey, JSON.stringify(res)); } catch (e) {}
+            onDataReady(res);
+            flushMlsOfflineQueue();
+          } else {
+            if (lb) {
+              lb.innerText = "⚠️ " + (res && res.error ? res.error : "लाइसेंस या डेटा की जाँच करें");
+              lb.classList.remove("hidden");
+            }
+          }
+        })
+        .catch(function() {
+          if (lb && !hasCached && !STATE) {
+            lb.innerText = "📴 ऑफलाइन मोड — इंटरनेट मिलते ही सिंक होगा";
+            lb.classList.remove("hidden");
+          }
+        });
+    }
+
+    function onDataReady(res) {
+      STATE = res;
+      var lb = document.getElementById("loadingBox");
+      if (lb) lb.classList.add("hidden");
+
+      var em = getMlsLoggedEmail();
+      if (em !== SUPER_ADMIN && res.profile) {
+        if (res.profile.isBlocked === true || res.profile.licenseExpired === true) {
+          openLoginModal();
+          return;
+        }
+      }
+
+      if (res.stats) {
+        var issV = Number(res.stats.issued || 0);
+        var retV = Number(res.stats.returned || 0);
+        var pendV = Number(res.stats.pending || 0);
+        document.getElementById("statIssued").innerText = issV;
+        document.getElementById("statReturned").innerText = retV;
+        document.getElementById("statPending").innerText = pendV;
+        document.getElementById("topStatText").innerText = "इश्यू: " + issV + " | बाकी: " + pendV;
+      }
+
+      var curMkt = document.getElementById("marketSelect").value;
+      var mHtml = '<option value="">-- सभी बाज़ार --</option>';
+      (res.markets || []).forEach(function(m) {
+        var cleanMkt = String(m.name || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+        if (cleanMkt) mHtml += '<option value="' + cleanMkt + '">' + cleanMkt + '</option>';
+      });
+      document.getElementById("marketSelect").innerHTML = mHtml;
+      if (curMkt) document.getElementById("marketSelect").value = curMkt;
+
+      var cHtml = "";
+      (res.customers || []).forEach(function(c) {
+        cHtml += '<option value="' + c.id + ' - ' + c.name + ' (' + c.phone + ')">';
+      });
+      document.getElementById("custDatalist").innerHTML = cHtml;
+
+      var bHtml = "";
+      (res.batteries || []).forEach(function(b) {
+        bHtml += '<option value="' + b.id + '">' + b.id + ' (' + b.status + ')</option>';
+      });
+      document.getElementById("batteryDatalist").innerHTML = bHtml;
+
+      renderActiveTab();
+    }
+
+    function switchMainTab(tab) {
+      ACTIVE_TAB = tab;
+      ["navDaily", "navReport", "navOut", "navStaffHist", "navMktHist"].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.remove("active");
+      });
+      var map = { DAILY: "navDaily", REPORT: "navReport", OUT: "navOut", STAFF_HIST: "navStaffHist", MKT_HIST: "navMktHist" };
+      if (map[tab]) document.getElementById(map[tab]).classList.add("active");
+      renderActiveTab();
+    }
+
+    function renderActiveTab() {
+      if (!STATE) return;
+      var q = String(document.getElementById("dailySearch").value || "").toLowerCase().trim();
+      var mkt = String(document.getElementById("marketSelect").value || "").toLowerCase().trim();
+      var list = (ACTIVE_TAB === "MKT_HIST") ? (STATE.marketHistoryList || []) : (STATE.dailyList || []);
+
+      var filtered = list.filter(function(item) {
+        var name = String(item.customerName || item.name || "").toLowerCase();
+        var phone = String(item.phone || "").toLowerCase();
+        var bat = String(item.batteryId || item.batteries || "").toLowerCase();
+        var itemMkt = String(item.market || "").toLowerCase();
+        var matchMkt = !mkt || itemMkt.indexOf(mkt) !== -1;
+        var matchQ = !q || name.indexOf(q) !== -1 || phone.indexOf(q) !== -1 || bat.indexOf(q) !== -1;
+        return matchMkt && matchQ;
+      });
+
+      var container = document.getElementById("tabDaily");
+      if (!filtered.length) {
+        container.innerHTML = '<div class="empty-msg">कोई रिकॉर्ड नहीं मिला</div>';
+        return;
+      }
+
+      var html = "";
+      filtered.slice(0, 80).forEach(function(row) {
+        var cName = row.customerName || row.name || "ग्राहक";
+        var bats = row.batteryId || row.batteries || "-";
+        var market = row.market || "";
+        var status = String(row.status || "ISSUED").toUpperCase();
+        var isReturned = (status === "RETURNED" || status === "जमा" || status === "DEPOSITED");
+        html += '<div class="entry-card">' +
+                  '<div>' +
+                    '<div class="entry-name">' + cName + '</div>' +
+                    '<div class="entry-meta">🔋 ' + bats + (market ? ' • 📍 ' + market : '') + '</div>' +
+                  '</div>' +
+                  '<span class="badge ' + (isReturned ? 'badge-done' : 'badge-pend') + '">' +
+                    (isReturned ? 'जमा' : 'बाकी') +
+                  '</span>' +
+                '</div>';
+      });
+      container.innerHTML = html;
+    }
+  </script>
+</body>
+</html>
