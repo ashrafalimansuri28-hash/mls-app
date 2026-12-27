@@ -417,12 +417,13 @@
             }
           }
         })
-        .catch(function() {
+         .catch(function(err) {
           if (lb && !hasCached && !STATE) {
-            lb.innerText = "📴 ऑफलाइन मोड — इंटरनेट मिलते ही सिंक होगा";
+            lb.innerText = "⚠️ एरर: " + (err && err.message ? err.message : "कनेक्शन फेल") + " | URL: " + API_URL.slice(0, 35);
             lb.classList.remove("hidden");
           }
         });
+
     }
 
     function onDataReady(res) {
