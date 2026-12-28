@@ -7502,9 +7502,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     })();
  </script>
 
-<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (FINAL MASTER) ================= -->
+<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (FINAL MASTER V2) ================= -->
 <style>
-  @keyframes mlsLaserMove { 0%{top:12%;} 50%{top:86%;} 100%{top:12%;} }
+  @keyframes mlsLaserMove { 0%{top:10%;} 50%{top:88%;} 100%{top:10%;} }
   @keyframes mlsPopScale { 0%{transform:translate(-50%,-50%) scale(0.82);opacity:0;} 100%{transform:translate(-50%,-50%) scale(1);opacity:1;} }
   @keyframes mlsAlarmPulse {
     0%, 100% { box-shadow: 0 0 28px rgba(239,68,68,0.95), 0 16px 40px rgba(0,0,0,0.9); border-color: #fca5a5; }
@@ -7546,31 +7546,31 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     <input id="mlsSsSearchInput" type="text" oninput="renderMlsStaffStockView()" placeholder="🔍 स्टाफ नाम या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#161e2e;color:#fff;border:1px solid #2d3a52;border-radius:9px;padding:7px 12px;font-size:13px;outline:none;">
   </div>
 
-  <!-- Clean Scanner Drawer (No Typing Boxes, One Single Large Camera) -->
+  <!-- Scanner Panel: Staff Chips + 1-Click Cam Toggle + Single Square Camera Box -->
   <div id="mlsSsScanPanel" style="display:none;background:#111927;border-bottom:2px solid #2563eb;padding:10px 12px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <span id="mlsSsPanelTitle" style="font-size:14px;font-weight:800;color:#60a5fa;">📤 Scan Out (स्टाफ को बैटरी दें)</span>
-      <button type="button" onclick="toggleMlsSsScanPanel(false)" style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:800;cursor:pointer;">✕ बंद</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+      <span id="mlsSsPanelTitle" style="font-size:13px;font-weight:800;color:#60a5fa;">📤 Scan Out</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" id="mlsSsCamToggleBtn" onclick="toggleMlsSsCamera()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">📷 कैमरा चालू</button>
+        <button type="button" onclick="toggleMlsSsScanPanel(false)" style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕ बंद</button>
+      </div>
     </div>
 
     <div id="mlsSsStaffRow" style="margin-bottom:8px;">
       <div id="mlsSsStaffChips" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;"></div>
     </div>
 
-    <div id="mlsSsCamWrap" style="display:none;position:relative;width:100%;height:265px;overflow:hidden;border-radius:14px;border:2px solid #22c55e;background:#000;margin-bottom:6px;">
+    <!-- Single Centered Square Camera Box (No Full-Width Background Bleed) -->
+    <div id="mlsSsCamWrap" style="display:none;position:relative;width:225px;height:225px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #22c55e;background:#000;box-shadow:0 6px 22px rgba(0,0,0,0.75);">
       <video id="mlsSsVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
-      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
-        <div style="position:relative;width:200px;height:200px;border:2.5px solid #4ade80;border-radius:16px;">
-          <div style="position:absolute;left:8px;right:8px;height:2px;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:mlsLaserMove 1.8s infinite ease-in-out;"></div>
-        </div>
-      </div>
-      <div id="mlsSsLastScanBadge" style="position:absolute;bottom:8px;left:10px;right:10px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:13px;font-weight:800;padding:5px 10px;border-radius:8px;text-align:center;">QR कोड कैमरे के सामने लाएँ...</div>
+      <div style="position:absolute;left:10px;right:10px;height:2.5px;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:mlsLaserMove 1.6s infinite ease-in-out;pointer-events:none;"></div>
+      <div id="mlsSsLastScanBadge" style="position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;padding:4px 6px;border-radius:7px;text-align:center;">चौकोर फ्रेम में QR लाएँ</div>
     </div>
 
     <div id="mlsSsScanStatusMsg" style="margin-top:4px;font-size:13px;font-weight:800;color:#fbbf24;min-height:18px;text-align:center;"></div>
   </div>
 
-  <!-- Big Center Popup (Stays & Repeats "Tu-Tu-Tu" on Pending Alert Until Next Battery Scans!) -->
+  <!-- Big Center Popup -->
   <div id="mlsSsBigPopup" style="display:none;position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);z-index:99999;min-width:270px;max-width:90%;padding:20px 24px;border-radius:20px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.9);animation:mlsPopScale 0.15s ease-out;pointer-events:none;">
     <div id="mlsSsBigPopStaff" style="font-size:18px;font-weight:900;color:#fde047;margin-bottom:4px;">👷 Golu</div>
     <div id="mlsSsBigPopCode" style="font-size:32px;font-weight:900;letter-spacing:1.5px;">AX001</div>
@@ -7614,40 +7614,41 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     else cb({ ok: false, error: 'API उपलब्ध नहीं है' });
   }
 
-  function playRingTone(type) {
+  function playLaserScannerBeep(type) {
     try {
       if (navigator.vibrate) {
-        if (type === 'OUT') navigator.vibrate([120, 70, 140]);
-        else if (type === 'RETURN') navigator.vibrate([100, 60, 150]);
-        else navigator.vibrate([130, 60, 130, 60, 180]);
+        if (type === 'OUT') navigator.vibrate([110, 60, 120]);
+        else if (type === 'RETURN') navigator.vibrate([90, 50, 140]);
+        else navigator.vibrate([120, 50, 120, 50, 160]);
       }
     } catch(e) {}
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       var ctx = new Ctx();
-      function bell(freq, start, dur) {
-        var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
-        o1.type = 'triangle'; o2.type = 'sine';
-        o1.frequency.value = freq; o2.frequency.value = freq * 2;
-        g.gain.setValueAtTime(0.55, ctx.currentTime + start);
+      function laserPulse(freq, start, dur) {
+        var osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+        g.gain.setValueAtTime(0.45, ctx.currentTime + start);
+        g.gain.setValueAtTime(0.45, ctx.currentTime + start + dur - 0.015);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
-        o1.connect(g); o2.connect(g); g.connect(ctx.destination);
-        o1.start(ctx.currentTime + start); o2.start(ctx.currentTime + start);
-        o1.stop(ctx.currentTime + start + dur); o2.stop(ctx.currentTime + start + dur);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
       }
       if (type === 'OUT') {
-        bell(1200, 0, 0.13);
-        bell(1200, 0.17, 0.15);
+        laserPulse(2400, 0, 0.085);
+        laserPulse(2400, 0.12, 0.095);
       } else if (type === 'RETURN') {
-        bell(980, 0, 0.12);
-        bell(1420, 0.16, 0.16);
+        laserPulse(2100, 0, 0.085);
+        laserPulse(2850, 0.12, 0.105);
       } else {
-        bell(880, 0, 0.11);
-        bell(880, 0.14, 0.11);
-        bell(880, 0.28, 0.15);
+        laserPulse(1850, 0, 0.085);
+        laserPulse(1850, 0.12, 0.085);
+        laserPulse(1850, 0.24, 0.11);
       }
-      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 600);
+      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 550);
     } catch(e) {}
   }
 
@@ -7675,8 +7676,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     if (stickyAlarm) {
       box.classList.add('mls-ss-alarm-blink');
-      playRingTone('ERR');
-      ssState.alarmTimer = setInterval(function(){ playRingTone('ERR'); }, 2200);
+      playLaserScannerBeep('ERR');
+      ssState.alarmTimer = setInterval(function(){ playLaserScannerBeep('ERR'); }, 2000);
     } else {
       ssState.popTimer = setTimeout(function(){ box.style.display = 'none'; }, 1800);
     }
@@ -7735,7 +7736,6 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (!wrap) return;
     var names = ssState.staffNames.slice();
     ssState.records.forEach(function(r){ if (r.staffName && names.indexOf(r.staffName) === -1) names.push(r.staffName); });
-    if (!ssState.activeOutStaff && ssState.selectedStaff) ssState.activeOutStaff = ssState.selectedStaff;
     var html = '';
     names.forEach(function(n){
       var act = (ssState.activeOutStaff === n) ? ' active' : '';
@@ -7748,7 +7748,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     ssState.activeOutStaff = name;
     renderStaffChips();
     document.getElementById('mlsSsScanStatusMsg').style.color = '#4ade80';
-    document.getElementById('mlsSsScanStatusMsg').innerText = '👷 ' + name + ' चुना गया — QR स्कैन करें';
+    document.getElementById('mlsSsScanStatusMsg').innerText = '👷 ' + name + ' चुना गया — चौकोर बॉक्स में QR लाएँ';
     if (ssState.mode === 'OUT' && !ssState.camStream) startMlsSsCamera();
   };
 
@@ -7767,23 +7767,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (mode === 'RETURN') {
       p.style.borderBottomColor = '#16a34a';
       title.style.color = '#4ade80';
-      title.innerText = '📥 Scan Return (वापस बैटरी स्कैन करें)';
+      title.innerText = '📥 Scan Return (वापस लें)';
       staffRow.style.display = 'none';
       startMlsSsCamera();
     } else {
       p.style.borderBottomColor = '#2563eb';
       title.style.color = '#60a5fa';
-      title.innerText = '📤 Scan Out (स्टाफ को बैटरी दें)';
+      title.innerText = '📤 Scan Out (बैटरी दें)';
       staffRow.style.display = 'block';
-      if (ssState.selectedStaff) ssState.activeOutStaff = ssState.selectedStaff;
+      ssState.activeOutStaff = '';
       renderStaffChips();
-      if (ssState.activeOutStaff) {
-        startMlsSsCamera();
-      } else {
-        stopMlsSsCamera();
-        msgEl.style.color = '#fbbf24';
-        msgEl.innerText = '👆 ऊपर स्टाफ के नाम पर टैप करें — कैमरा तुरंत चालू हो जाएगा!';
-      }
+      stopMlsSsCamera();
+      msgEl.style.color = '#fbbf24';
+      msgEl.innerText = '👆 पहले स्टाफ के नाम पर टैप करें — तब कैमरा चालू होगा!';
     }
   };
 
@@ -7792,9 +7788,39 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (!open) { stopMlsSsCamera(); stopPendingAlarm(); }
   };
 
+  window.toggleMlsSsCamera = function() {
+    if (ssState.camStream) stopMlsSsCamera();
+    else {
+      if (ssState.mode === 'OUT' && !ssState.activeOutStaff) {
+        playLaserScannerBeep('ERR');
+        document.getElementById('mlsSsScanStatusMsg').style.color = '#f87171';
+        document.getElementById('mlsSsScanStatusMsg').innerText = '⚠️ पहले ऊपर से स्टाफ का नाम चुनें!';
+        return;
+      }
+      startMlsSsCamera();
+    }
+  };
+
+  function updateCamToggleBtn(isOn) {
+    var btn = document.getElementById('mlsSsCamToggleBtn');
+    if (!btn) return;
+    if (isOn) {
+      btn.innerText = '⏹ कैमरा बंद करें';
+      btn.style.background = '#7f1d1d';
+      btn.style.color = '#fca5a5';
+      btn.style.borderColor = '#f87171';
+    } else {
+      btn.innerText = '📷 कैमरा चालू करें';
+      btn.style.background = '#1e293b';
+      btn.style.color = '#38bdf8';
+      btn.style.borderColor = '#38bdf8';
+    }
+  }
+
   function startMlsSsCamera() {
     var wrap = document.getElementById('mlsSsCamWrap'), video = document.getElementById('mlsSsVideo');
     wrap.style.display = 'block';
+    updateCamToggleBtn(true);
     if (ssState.camStream) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       document.getElementById('mlsSsScanStatusMsg').innerText = '❌ इस ब्राउज़र में कैमरा सपोर्ट नहीं है';
@@ -7808,9 +7834,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         video.srcObject = stream;
         var playPromise = video.play();
         if (playPromise && playPromise.catch) playPromise.catch(function(){});
-        startContinuousQrLoop(video);
+        startCenterCropQrLoop(video);
       })
       .catch(function(err){
+        updateCamToggleBtn(false);
         document.getElementById('mlsSsScanStatusMsg').innerText = '❌ कैमरा त्रुटि: ' + (err && err.message ? err.message : err);
       });
   }
@@ -7820,23 +7847,31 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (ssState.camStream) { ssState.camStream.getTracks().forEach(function(t){ t.stop(); }); ssState.camStream = null; }
     var wrap = document.getElementById('mlsSsCamWrap');
     if (wrap) wrap.style.display = 'none';
+    updateCamToggleBtn(false);
   }
 
-  function startContinuousQrLoop(video) {
+  function startCenterCropQrLoop(video) {
     var detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     ssState.camTimer = setInterval(function(){
       if (!ssState.camStream || video.readyState < 2 || !video.videoWidth) return;
+      var vw = video.videoWidth, vh = video.videoHeight;
+      var side = Math.floor(Math.min(vw, vh) * 0.58);
+      var sx = Math.floor((vw - side) / 2);
+      var sy = Math.floor((vh - side) / 2);
+      canvas.width = side; canvas.height = side;
+      ctx.drawImage(video, sx, sy, side, side, 0, 0, side, side);
+
       if (detector) {
-        detector.detect(video).then(function(codes){ if (codes && codes.length > 0 && codes[0].rawValue) handleDetectedQr(codes[0].rawValue); }).catch(function(){});
+        detector.detect(canvas).then(function(codes){
+          if (codes && codes.length > 0 && codes[0].rawValue) handleDetectedQr(codes[0].rawValue);
+        }).catch(function(){});
       } else if (window.jsQR) {
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        var code = window.jsQR(imgData.data, imgData.width, imgData.height);
+        var imgData = ctx.getImageData(0, 0, side, side);
+        var code = window.jsQR(imgData.data, side, side);
         if (code && code.data) handleDetectedQr(code.data);
       }
-    }, 240);
+    }, 220);
   }
 
   function handleDetectedQr(raw) {
@@ -7845,10 +7880,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var now = Date.now();
     if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2200) return;
     ssState.lastCode = clean; ssState.lastCodeTime = now;
-    document.getElementById('mlsSsLastScanBadge').innerText = '✅ स्कैन हुआ: ' + clean;
+    document.getElementById('mlsSsLastScanBadge').innerText = '✅ स्कैन: ' + clean;
     submitMlsSsBattery(clean);
   }
-
   window.submitMlsSsBattery = function(rawCode) {
     var code = String(rawCode || '').trim().toUpperCase();
     var msgEl = document.getElementById('mlsSsScanStatusMsg');
@@ -7858,7 +7892,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       msgEl.style.color = '#38bdf8'; msgEl.innerText = '⏳ ' + code + ' की वापसी दर्ज हो रही है...';
       postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: code }, function(res){
         if (res && res.ok) {
-          playRingTone('RETURN');
+          playLaserScannerBeep('RETURN');
           var stName = res.staffName || 'स्टाफ';
           msgEl.style.color = '#4ade80'; msgEl.innerText = '✅ ' + code + ' (' + stName + ') वापस जमा (RETURNED)!';
           showBigPopup(true, stName, code, 'वापस जमा (RETURNED)', false);
@@ -7874,11 +7908,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
     var staffName = ssState.activeOutStaff;
-    if (!staffName) { playRingTone('ERR'); msgEl.style.color = '#f87171'; msgEl.innerText = '⚠️ पहले ऊपर स्टाफ का नाम चुनें!'; return; }
+    if (!staffName) { playLaserScannerBeep('ERR'); msgEl.style.color = '#f87171'; msgEl.innerText = '⚠️ पहले ऊपर स्टाफ का नाम चुनें!'; return; }
     msgEl.style.color = '#38bdf8'; msgEl.innerText = '⏳ ' + staffName + ' के नाम पर ' + code + ' सेव हो रहा है...';
     postSsApi({ type: 'ADD_STAFF_STOCK_SCAN', staffName: staffName, batteryCode: code }, function(res){
       if (res && res.ok) {
-        playRingTone('OUT');
+        playLaserScannerBeep('OUT');
         msgEl.style.color = '#4ade80'; msgEl.innerText = '✅ ' + code + ' → ' + staffName + ' (PENDING) जुड़ा!';
         showBigPopup(true, staffName, code, 'OUT जुड़ गया (PENDING)', false);
         ssState.records.unshift({ rowIdx: res.rowIdx, timestamp: res.timestamp, staffName: staffName, batteryCode: code, status: 'PENDING', returnTime: '' });
@@ -7909,11 +7943,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var h1 = '';
       order.forEach(function(name){
         var st = map[name];
-        h1 += '<div onclick="openMlsSsStaff(\'' + name.replace(/'/g, "\\'") + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
-            + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="font-size:17px;font-weight:800;color:#f8fafc;">' + name + '</span>'
+        var hasPen = st.pending > 0;
+        var rowBg = hasPen ? 'linear-gradient(90deg, rgba(153,27,27,0.55) 0%, rgba(127,29,29,0.28) 100%)' : '#0f1623';
+        var rowBorder = hasPen ? '#ef4444' : '#1e293b';
+        var nameCol = hasPen ? '#fecaca' : '#86efac';
+        var statusTag = hasPen
+          ? '<span style="background:#dc2626;color:#fff;border:1.5px solid #fca5a5;font-size:14px;font-weight:900;padding:5px 12px;border-radius:10px;box-shadow:0 2px 10px rgba(220,38,38,0.55);">PENDING: ' + st.pending + '</span>'
+          : '<span style="background:#14532d;color:#86efac;border:1px solid #22c55e;font-size:12px;font-weight:800;padding:4px 10px;border-radius:8px;">✅ All Returned</span>';
+        h1 += '<div onclick="openMlsSsStaff(\'' + name.replace(/'/g, "\\'") + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1.5px solid ' + rowBorder + ';background:' + rowBg + ';cursor:pointer;">'
+            + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="font-size:17px;font-weight:900;color:' + nameCol + ';">' + name + '</span>'
             + '<span style="background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:800;padding:4px 10px;border-radius:8px;">' + st.total + '</span>'
-            + (st.pending > 0 ? '<span style="background:#b91c1c;color:#fff;border:1.5px solid #fca5a5;font-size:14px;font-weight:900;padding:5px 12px;border-radius:10px;box-shadow:0 2px 10px rgba(185,28,28,0.5);">PENDING: ' + st.pending + '</span>' : '')
-            + '</div><span style="color:#94a3b8;font-size:20px;font-weight:800;">›</span></div>';
+            + statusTag
+            + '</div><span style="color:#cbd5e1;font-size:20px;font-weight:800;">›</span></div>';
       });
       body.innerHTML = h1; return;
     }
@@ -7924,15 +7965,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var penCnt = staffRecs.filter(function(r){ return r.status === 'PENDING'; }).length;
       var rows = [
         { key: 'ALL', label: 'All', count: staffRecs.length, badgeBg: '#1e293b', badgeCol: '#fff', big: false },
-        { key: 'PENDING', label: 'PENDING', count: penCnt, badgeBg: '#b91c1c', badgeCol: '#fff', big: true },
+        { key: 'PENDING', label: 'PENDING', count: penCnt, badgeBg: '#dc2626', badgeCol: '#fff', big: true },
         { key: 'RETURNED', label: 'Returned', count: staffRecs.filter(function(r){ return r.status !== 'PENDING'; }).length, badgeBg: '#14532d', badgeCol: '#86efac', big: false }
       ];
       var h2 = '';
       rows.forEach(function(rw){
         var badgeStyle = rw.big
-          ? 'background:#b91c1c;color:#fff;border:1.5px solid #fca5a5;font-size:16px;font-weight:900;padding:6px 14px;border-radius:10px;box-shadow:0 2px 10px rgba(185,28,28,0.5);'
+          ? 'background:#dc2626;color:#fff;border:1.5px solid #fca5a5;font-size:16px;font-weight:900;padding:6px 14px;border-radius:10px;box-shadow:0 2px 10px rgba(220,38,38,0.55);'
           : 'background:' + rw.badgeBg + ';color:' + rw.badgeCol + ';font-size:13px;font-weight:800;padding:3px 10px;border-radius:7px;';
-        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
+        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
             + '<div style="display:flex;align-items:center;gap:12px;"><span style="font-size:17px;font-weight:800;color:#f8fafc;">' + rw.label + '</span>'
             + '<span style="' + badgeStyle + '">' + rw.count + '</span></div>'
             + '<span style="color:#94a3b8;font-size:20px;font-weight:800;">›</span></div>';
@@ -7947,9 +7988,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (listRecs.length === 0) h3 += '<div style="padding:30px;text-align:center;color:#94a3b8;">इस श्रेणी में कोई बैटरी नहीं है।</div>';
     else listRecs.forEach(function(item){
       var isPen = item.status === 'PENDING';
-      var actBtn = isPen ? '<button type="button" onclick="returnSingleMlsSsBattery(\'' + item.batteryCode + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">Return</button>' : '<span style="font-size:11px;color:#64748b;">' + (item.returnTime ? item.returnTime.split(' ')[0] : 'Done') + '</span>';
+      var actBtn = isPen ? '<button type="button" onclick="returnSingleMlsSsBattery(\'' + item.batteryCode + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;">Return</button>' : '<span style="font-size:11px;color:#64748b;">' + (item.returnTime ? item.returnTime.split(' ')[0] : 'Done') + '</span>';
       h3 += '<div style="border-bottom:1px solid #1e293b;background:#0f1623;"><div style="padding:7px 14px 2px;font-size:12px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:8px;"><span>' + item.timestamp + '</span><span style="background:#1e293b;color:#fff;padding:1px 6px;border-radius:4px;font-size:11px;">1</span></div>'
-          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#f1f5f9;font-weight:600;">' + item.staffName + '</div><div style="color:#38bdf8;font-weight:800;">' + item.batteryCode + '</div><div style="color:' + (isPen ? '#fbbf24' : '#4ade80') + ';font-weight:700;">' + item.status + '</div><div>' + actBtn + '</div></div></div>';
+          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#f1f5f9;font-weight:600;">' + item.staffName + '</div><div style="color:#38bdf8;font-weight:800;">' + item.batteryCode + '</div><div style="color:' + (isPen ? '#fbbf24' : '#4ade80') + ';font-weight:800;">' + item.status + '</div><div>' + actBtn + '</div></div></div>';
     });
     body.innerHTML = h3;
   };
@@ -7959,14 +8000,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   window.returnSingleMlsSsBattery = function(batteryCode) {
     if (!confirm('बैटरी ' + batteryCode + ' को गोदाम में Returned मार्क करें?')) return;
     postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: batteryCode }, function(res){
-      if (res && res.ok) { playRingTone('RETURN'); showBigPopup(true, res.staffName || '', batteryCode, 'वापस जमा (RETURNED)', false); ssState.records.forEach(function(item){ if (item.batteryCode === batteryCode && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
+      if (res && res.ok) { playLaserScannerBeep('RETURN'); showBigPopup(true, res.staffName || '', batteryCode, 'वापस जमा (RETURNED)', false); ssState.records.forEach(function(item){ if (item.batteryCode === batteryCode && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
       else alert((res && res.error) || 'अपडेट नहीं हुआ');
     });
   };
   window.returnAllMlsSsStaff = function() {
     if (!ssState.selectedStaff || !confirm(ssState.selectedStaff + ' की सभी PENDING बैटरियाँ Returned मार्क करें?')) return;
     postSsApi({ type: 'RETURN_STAFF_STOCK', staffName: ssState.selectedStaff, returnAll: true }, function(res){
-      if (res && res.ok) { playRingTone('RETURN'); showBigPopup(true, ssState.selectedStaff, 'सभी बैटरी', 'RETURNED हो गईं', false); ssState.records.forEach(function(item){ if (item.staffName === ssState.selectedStaff && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
+      if (res && res.ok) { playLaserScannerBeep('RETURN'); showBigPopup(true, ssState.selectedStaff, 'सभी बैटरी', 'RETURNED हो गईं', false); ssState.records.forEach(function(item){ if (item.staffName === ssState.selectedStaff && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
       else alert((res && res.error) || 'अपडेट नहीं हुआ');
     });
   };
@@ -7974,5 +8015,4 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
-
 
