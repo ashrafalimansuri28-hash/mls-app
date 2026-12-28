@@ -7852,43 +7852,64 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     updateCamToggleBtn(false);
   }
 
-  var ssScanLocked = false;
-  function startCenterCropQrLoop(video) {
+   function startCenterCropQrLoop(video) {
     var detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+    var busyDetect = false;
     ssState.camTimer = setInterval(function(){
-      if (!ssState.camStream || ssScanLocked || video.readyState < 2 || !video.videoWidth) return;
+      if (!ssState.camStream || busyDetect || video.readyState < 2 || !video.videoWidth) return;
       var vw = video.videoWidth, vh = video.videoHeight;
-      var side = Math.floor(Math.min(vw, vh) * 0.22);
+      var side = Math.floor(Math.min(vw, vh) * 0.36);
       var sx = Math.floor((vw - side) / 2);
       var sy = Math.floor((vh - side) / 2);
       canvas.width = side; canvas.height = side;
       ctx.drawImage(video, sx, sy, side, side, 0, 0, side, side);
 
       if (detector) {
+        busyDetect = true;
         detector.detect(canvas).then(function(codes){
-          if (!codes || codes.length !== 1) return;
-          if (codes[0].rawValue) handleDetectedQr(codes[0].rawValue);
-        }).catch(function(){});
+          busyDetect = false;
+          if (!codes || codes.length === 0) return;
+          if (codes.length > 1) {
+            var cx = side / 2, cy = side / 2, best = null, bestDist = 999999;
+            codes.forEach(function(c){
+              var b = c.boundingBox;
+              var mx = b ? (b.x + b.width / 2) : cx;
+              var my = b ? (b.y + b.height / 2) : cy;
+              var d = Math.hypot(mx - cx, my - cy);
+              if (d < bestDist) { bestDist = d; best = c; }
+            });
+            if (best && best.rawValue) handleDetectedQr(best.rawValue);
+          } else if (codes[0].rawValue) {
+            handleDetectedQr(codes[0].rawValue);
+          }
+        }).catch(function(){ busyDetect = false; });
       } else if (window.jsQR) {
         var imgData = ctx.getImageData(0, 0, side, side);
         var code = window.jsQR(imgData.data, side, side);
         if (code && code.data) handleDetectedQr(code.data);
       }
-    }, 320);
+    }, 140);
   }
 
   function handleDetectedQr(raw) {
     var clean = String(raw || '').trim().toUpperCase();
-    if (!clean || ssScanLocked) return;
+    if (!clean) return;
     var now = Date.now();
-    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2500) return;
+    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 3500) return;
     ssState.lastCode = clean; ssState.lastCodeTime = now;
-    ssScanLocked = true;
-    setTimeout(function(){ ssScanLocked = false; }, 1600);
-    document.getElementById('mlsSsLastScanBadge').innerText = '✅ स्कैन: ' + clean;
+    document.getElementById('mlsSsLastScanBadge').innerText = '⚡ स्कैन: ' + clean;
     submitMlsSsBattery(clean);
   }
+
+  document.addEventListener('pointerdown', function(){
+    var box = document.getElementById('mlsSsBigPopup');
+    if (box && box.style.display === 'block') {
+      stopPendingAlarm();
+      box.style.display = 'none';
+    }
+  }, true);
+
 
   window.submitMlsSsBattery = function(rawCode) {
     var code = String(rawCode || '').trim().toUpperCase();
