@@ -778,8 +778,10 @@ function switchMainTab(tab) {
       var delBtnHtml = canDel
         ? '<button type="button" onclick="event.stopPropagation();mlsDeleteCardEntry(\'' + (item.sheet || 'Daily_Transactions') + '\',' + Number(item.row || 0) + ')" style="margin-top:4px;background:#dc2626;color:#fff;border:none;border-radius:6px;padding:3px 8px;font-size:10px;font-weight:800;cursor:pointer;">🗑️ डिलीट</button>'
         : '';
-      var cardKey = (item.sheet || 'Daily_Transactions') + ':' + Number(item.row || 0);
-      var chkHtml = (listType === 'DAILY' && isMlsSuperAdminUser())
+    var defaultSheet = (listType === 'DAILY') ? 'Daily_Transactions' : 'Market_History';
+  var cardKey = (item.sheet || defaultSheet) + ':' + Number(item.row || 0);
+  var chkHtml = isMlsSuperAdminUser()
+
         ? '<input type="checkbox" ' + (window.MLS_SELECTED_CARDS[cardKey] ? 'checked' : '') + ' onclick="toggleMlsCardSelect(event,\'' + cardKey + '\')" style="width:18px;height:18px;margin-right:8px;accent-color:#22c55e;cursor:pointer;flex-shrink:0;" />'
         : '';
       return '<div class="' + cardCls + '" onclick="openDetailByIndex(\'' + listType + '\',' + idx + ')">' +
@@ -5820,57 +5822,53 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (origBlk) origBlk.click();
   };
 
-  function getMlsItemKeys(it, idx) {
-    var defSheet = (window.STATE && STATE.activeTab === 'market') ? 'Market_History' : 'Daily_Transactions';
-    var out = [];
-    var sub = it.entries || it.items || it.rows || it.list;
-    if (Array.isArray(sub) && sub.length > 0) {
-      sub.forEach(function(e, j) {
-        var sh = e.sheet || it.sheet || defSheet;
-        var rw = Number(e.row || e.rowIndex || e.rowNum || e.sheetRow || 0);
-        if (rw > 0) out.push(sh + ':' + rw);
-        else out.push(sh + ':idx_' + idx + '_' + j);
-      });
-      return out;
+    function getActiveMlsCardList() {
+    var isMkt = !document.getElementById('tabHistory').classList.contains('hidden');
+    if (isMkt && window.STATE) {
+      for (var k in STATE) {
+        if (k !== 'dailyList' && Array.isArray(STATE[k]) && STATE[k].length > 0 && STATE[k][0] && STATE[k][0].custId) {
+          return STATE[k];
+        }
+      }
     }
-    var sh1 = it.sheet || defSheet;
-    var rw1 = Number(it.row || it.rowIndex || it.rowNum || it.sheetRow || 0);
-    if (rw1 > 0) out.push(sh1 + ':' + rw1);
-    else out.push(sh1 + ':idx_' + idx);
-    return out;
+    return (window.STATE && STATE.dailyList) || [];
+  }
+
+  function makeExactCardKey(it) {
+    var isMkt = !document.getElementById('tabHistory').classList.contains('hidden');
+    var sh = it.sheet || (isMkt ? 'Market_History' : 'Daily_Transactions');
+    return sh + ':' + Number(it.row || 0);
   }
 
   window.selectMlsCardsByType = function(mode) {
-    var list = (window.STATE && (STATE.filteredList || STATE.dailyList)) || [];
+    var list = getActiveMlsCardList();
     if (mode === 'CLEAR') {
       window.MLS_SELECTED_CARDS = {};
     } else if (mode === 'ALL') {
-      var allKeys = [];
-      list.forEach(function(it, idx) {
-        getMlsItemKeys(it, idx).forEach(function(k) { allKeys.push(k); });
-      });
-      var allSelected = allKeys.length > 0 && allKeys.every(function(k) {
-        return !!window.MLS_SELECTED_CARDS[k];
+      var allSelected = list.length > 0 && list.every(function(it) {
+        return !!window.MLS_SELECTED_CARDS[makeExactCardKey(it)];
       });
       window.MLS_SELECTED_CARDS = {};
       if (!allSelected) {
-        allKeys.forEach(function(k) { window.MLS_SELECTED_CARDS[k] = true; });
+        list.forEach(function(it) {
+          window.MLS_SELECTED_CARDS[makeExactCardKey(it)] = true;
+        });
       }
     } else {
       window.MLS_SELECTED_CARDS = {};
-      list.forEach(function(it, idx) {
-        var pen = Number(it.pendingCount || 0);
-        var isRed = pen > 0 || String(it.status || '').toUpperCase() === 'PENDING' || String(it.status || '').indexOf('बाकी') !== -1;
+      list.forEach(function(it) {
+        var isRed = Number(it.pendingCount || 0) > 0;
         if ((mode === 'GREEN' && !isRed) || (mode === 'RED' && isRed)) {
-          getMlsItemKeys(it, idx).forEach(function(k) {
-            window.MLS_SELECTED_CARDS[k] = true;
-          });
+          window.MLS_SELECTED_CARDS[makeExactCardKey(it)] = true;
         }
       });
     }
     if (typeof renderDailyList === 'function') renderDailyList();
+    if (typeof renderHistoryList === 'function') renderHistoryList();
     if (typeof updateMlsTopBulkBar === 'function') updateMlsTopBulkBar();
   };
+
+
 
   window.showMlsFancyConfirm = function(opts) {
     var old = document.getElementById('mlsFancyConfirmBox');
