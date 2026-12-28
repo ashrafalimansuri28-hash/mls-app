@@ -5923,6 +5923,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       openDrawerMyStaffPanel();
     }
   };
+  window.callMlsPostApi = callMlsPostApi;
   function callMlsPostApi(payloadObj, onDone) {
     var reqEm = (typeof getMlsLoggedEmail === 'function') ? getMlsLoggedEmail() : '';
     var viewEm = (typeof getMlsViewEmail === 'function') ? getMlsViewEmail() : '';
