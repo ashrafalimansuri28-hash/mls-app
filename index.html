@@ -7502,61 +7502,91 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     })();
  </script>
 
-<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL ================= -->
-<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:99992;background:#121316;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="background:#1c1e22;border-bottom:1px solid #2e3239;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-    <button type="button" onclick="mlsStaffStockBack()" style="background:#2a2d34;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:15px;font-weight:700;cursor:pointer;">←</button>
-    <div id="mlsSsLiveBar" style="flex:1;font-size:13px;font-weight:700;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-      📦 Stock: <span id="mlsSsTotalStock" style="color:#fbbf24;">300</span> |
-      📤 Out: <span id="mlsSsOutCount" style="color:#f87171;">0</span> |
-      ✅ Avail: <span id="mlsSsAvailCount" style="color:#4ade80;">300</span>
-    </div>
-    <button type="button" onclick="mlsPromptTotalStock()" style="background:#2a2d34;color:#fbbf24;border:1px solid #3f444e;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;">⚙️ स्टॉक</button>
-    <button type="button" onclick="loadMlsStaffStock()" style="background:#2a2d34;color:#38bdf8;border:1px solid #3f444e;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer;">↻</button>
-  </div>
+<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (PREMIUM UI) ================= -->
+<style>
+  @keyframes mlsLaserMove { 0%{top:15%;} 50%{top:82%;} 100%{top:15%;} }
+  .mls-ss-chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:20px; padding:7px 14px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; transition:all .15s; }
+  .mls-ss-chip.active { background:#2563eb; color:#fff; border-color:#60a5fa; box-shadow:0 0 10px rgba(37,99,235,0.5); }
+</style>
 
-  <div style="background:#181a1e;border-bottom:1px solid #282c34;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-    <div id="mlsSsBreadcrumb" style="font-size:13px;font-weight:700;color:#94a3b8;">👷 Staff_Name</div>
-    <input id="mlsSsSearchInput" type="text" oninput="renderMlsStaffStockView()" placeholder="🔍 स्टाफ या बैटरी खोजें..." style="background:#24272e;color:#fff;border:1px solid #383d47;border-radius:8px;padding:5px 10px;font-size:12px;width:155px;outline:none;">
-  </div>
-
-  <div id="mlsSsScanPanel" style="display:none;background:#16202a;border-bottom:2px solid #2563eb;padding:12px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <span id="mlsSsPanelTitle" style="font-size:14px;font-weight:800;color:#60a5fa;">📤 Scan Out (गोदाम से बैटरी दें)</span>
-      <button type="button" onclick="toggleMlsSsScanPanel(false)" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕ बंद करें</button>
-    </div>
-
-    <div id="mlsSsStaffRow" style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-      <select id="mlsSsStaffSelect" onchange="onMlsSsStaffSelectChange()" style="flex:1;min-width:140px;background:#0f172a;color:#fff;border:1px solid #3b82f6;border-radius:8px;padding:8px;font-size:13px;font-weight:700;">
-        <option value="">-- स्टाफ चुनें (चुनते ही कैमरा खुलेगा) --</option>
-      </select>
-      <input id="mlsSsCustomStaff" type="text" placeholder="या नया स्टाफ नाम लिखें" style="flex:1;min-width:140px;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px;font-size:13px;">
-    </div>
-
-    <div style="display:flex;gap:8px;margin-bottom:8px;">
-      <button type="button" id="mlsSsCamToggleBtn" onclick="toggleMlsSsCamera()" style="flex:1;background:#2563eb;color:#fff;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:800;cursor:pointer;">📷 कैमरा चालू करें</button>
-    </div>
-
-    <div id="mlsSsCamWrap" style="display:none;position:relative;width:100%;max-height:210px;overflow:hidden;border-radius:10px;border:2px solid #22c55e;background:#000;margin-bottom:8px;">
-      <video id="mlsSsVideo" playsinline muted style="width:100%;height:200px;object-fit:cover;display:block;"></video>
-      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
-        <div style="width:150px;height:150px;border:2px solid #4ade80;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,0.45);"></div>
+<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:99992;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
+  <!-- Top Bar + Premium 3 Stock Cards -->
+  <div style="background:linear-gradient(180deg,#151c2c 0%,#0f1522 100%);border-bottom:1px solid #1e293b;padding:10px 12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" onclick="mlsStaffStockBack()" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:800;cursor:pointer;">←</button>
+        <div id="mlsSsBreadcrumb" style="font-size:14px;font-weight:800;color:#e2e8f0;">👷 Staff_Name</div>
       </div>
-      <div id="mlsSsLastScanBadge" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(15,23,42,0.88);color:#4ade80;font-size:12px;font-weight:700;padding:4px 8px;border-radius:6px;text-align:center;">QR कोड कैमरे के सामने लाएँ...</div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" onclick="mlsPromptTotalStock()" style="background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;">⚙️ स्टॉक</button>
+        <button type="button" onclick="loadMlsStaffStock()" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:9px;padding:6px 10px;font-size:14px;font-weight:700;cursor:pointer;">↻</button>
+      </div>
     </div>
 
-    <div style="display:flex;gap:8px;">
-      <input id="mlsSsManualCode" type="text" placeholder="बैटरी नंबर लिखें (जैसे A077)" onkeydown="if(event.key==='Enter')submitMlsSsBattery(this.value)" style="flex:1;background:#0f172a;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px;font-size:13px;text-transform:uppercase;">
-      <button type="button" id="mlsSsManualSubmitBtn" onclick="submitMlsSsBattery(document.getElementById('mlsSsManualCode').value)" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;">📤 Out करें</button>
+    <!-- 3 Stylish Stock Summary Cards -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+      <div style="background:#161f33;border:1px solid #263554;border-radius:10px;padding:7px 8px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;">📦 कुल Stock</div>
+        <div id="mlsSsTotalStock" style="font-size:17px;font-weight:900;color:#fbbf24;margin-top:1px;">300</div>
+      </div>
+      <div style="background:#26151c;border:1px solid #4c1d2b;border-radius:10px;padding:7px 8px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;color:#fda4af;text-transform:uppercase;">📤 बाहर Out</div>
+        <div id="mlsSsOutCount" style="font-size:17px;font-weight:900;color:#f87171;margin-top:1px;">0</div>
+      </div>
+      <div style="background:#11261e;border:1px solid #1b4332;border-radius:10px;padding:7px 8px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;color:#86efac;text-transform:uppercase;">✅ गोदाम Avail</div>
+        <div id="mlsSsAvailCount" style="font-size:17px;font-weight:900;color:#4ade80;margin-top:1px;">300</div>
+      </div>
     </div>
-    <div id="mlsSsScanStatusMsg" style="margin-top:6px;font-size:12px;font-weight:700;color:#fbbf24;min-height:16px;"></div>
+
+    <input id="mlsSsSearchInput" type="text" oninput="renderMlsStaffStockView()" placeholder="🔍 स्टाफ नाम या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#161e2e;color:#fff;border:1px solid #2d3a52;border-radius:9px;padding:7px 12px;font-size:13px;outline:none;">
   </div>
 
-  <div id="mlsSsListBody" style="flex:1;overflow-y:auto;padding-bottom:90px;"></div>
+  <!-- Sleek Scan Out & Scan Return Drawer (No Native Popup!) -->
+  <div id="mlsSsScanPanel" style="display:none;background:#111927;border-bottom:2px solid #2563eb;padding:10px 12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span id="mlsSsPanelTitle" style="font-size:14px;font-weight:800;color:#60a5fa;">📤 Scan Out (स्टाफ को बैटरी दें)</span>
+      <button type="button" onclick="toggleMlsSsScanPanel(false)" style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">✕ बंद</button>
+    </div>
 
-  <div style="position:fixed;right:16px;bottom:20px;display:flex;flex-direction:column;gap:12px;z-index:99995;">
-    <button type="button" onclick="openMlsSsMode('RETURN')" title="📷 वापस बैटरी स्कैन (Scan Return)" style="width:52px;height:52px;border-radius:50%;background:#16a34a;color:#fff;border:none;box-shadow:0 4px 14px rgba(22,163,74,0.5);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;">📷</button>
-    <button type="button" onclick="openMlsSsMode('OUT')" title="+ स्टाफ को बैटरी दें (Scan Out)" style="width:52px;height:52px;border-radius:50%;background:#2563eb;color:#fff;border:none;box-shadow:0 4px 14px rgba(37,99,235,0.5);font-size:26px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">+</button>
+    <!-- One-Tap Staff Chips (Replaces Ugly Native Popup) -->
+    <div id="mlsSsStaffRow" style="margin-bottom:8px;">
+      <div id="mlsSsStaffChips" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;"></div>
+      <input id="mlsSsCustomStaff" type="text" oninput="onMlsSsCustomInput()" placeholder="या नया स्टाफ नाम लिखें..." style="width:100%;box-sizing:border-box;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:13px;outline:none;">
+    </div>
+
+    <!-- Clean HD Camera Box with Laser Line -->
+    <div id="mlsSsCamWrap" style="display:none;position:relative;width:100%;height:175px;overflow:hidden;border-radius:12px;border:2px solid #22c55e;background:#000;margin-bottom:8px;">
+      <video id="mlsSsVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+        <div style="position:relative;width:145px;height:145px;border:2px solid #4ade80;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,0.48);">
+          <div style="position:absolute;left:6px;right:6px;height:2px;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:mlsLaserMove 1.8s infinite ease-in-out;"></div>
+        </div>
+      </div>
+      <button type="button" onclick="stopMlsSsCamera()" style="position:absolute;top:6px;right:6px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;">⏹ कैमरा बंद</button>
+      <div id="mlsSsLastScanBadge" style="position:absolute;bottom:6px;left:8px;right:8px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:12px;font-weight:700;padding:4px 8px;border-radius:6px;text-align:center;">QR कोड फ्रेम के बीच लाएँ...</div>
+    </div>
+
+    <!-- Manual Entry Bar -->
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="mlsSsCamToggleBtn" onclick="toggleMlsSsCamera()" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:14px;font-weight:800;cursor:pointer;">📷</button>
+      <input id="mlsSsManualCode" type="text" placeholder="बैटरी नंबर (जैसे A077)" onkeydown="if(event.key==='Enter')submitMlsSsBattery(this.value)" style="flex:1;background:#0b1220;color:#fff;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:13px;text-transform:uppercase;outline:none;">
+      <button type="button" id="mlsSsManualSubmitBtn" onclick="submitMlsSsBattery(document.getElementById('mlsSsManualCode').value)" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:800;cursor:pointer;">📤 Out</button>
+    </div>
+    <div id="mlsSsScanStatusMsg" style="margin-top:5px;font-size:12px;font-weight:700;color:#fbbf24;min-height:15px;"></div>
+  </div>
+
+  <!-- Main 3-Level List -->
+  <div id="mlsSsListBody" style="flex:1;overflow-y:auto;padding-bottom:76px;"></div>
+
+  <!-- Bottom-Left Strip Action Bar (As Requested) -->
+  <div style="position:fixed;left:12px;bottom:14px;z-index:99995;display:flex;align-items:center;gap:8px;background:rgba(15,23,42,0.95);border:1px solid #334155;padding:6px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,0.65);backdrop-filter:blur(8px);">
+    <button type="button" onclick="openMlsSsMode('OUT')" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;">
+      <span style="font-size:16px;">+</span><span>Scan Out</span>
+    </button>
+    <button type="button" onclick="openMlsSsMode('RETURN')" style="background:#16a34a;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;">
+      <span style="font-size:15px;">📷</span><span>Return</span>
+    </button>
   </div>
 </div>
 
@@ -7566,6 +7596,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     mode: 'OUT',
     level: 1,
     selectedStaff: '',
+    activeOutStaff: '',
     selectedStatus: 'ALL',
     records: [],
     staffNames: [],
@@ -7636,21 +7667,38 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         ssState.records = res.records || [];
         ssState.staffNames = res.staffNames || [];
         if (!localStorage.getItem('mls_godown_total_stock') && res.totalStock) ssState.totalStock = res.totalStock;
-        populateStaffDropdown(); updateStockHeader(); renderMlsStaffStockView();
+        renderStaffChips(); updateStockHeader(); renderMlsStaffStockView();
       } else body.innerHTML = '<div style="padding:20px;color:#f87171;">त्रुटि: ' + ((res && res.error) || 'डेटा नहीं मिला') + '</div>';
     });
   };
-  function populateStaffDropdown() {
-    var sel = document.getElementById('mlsSsStaffSelect');
-    if (!sel) return;
-    var prev = sel.value || ssState.selectedStaff;
+
+  function renderStaffChips() {
+    var wrap = document.getElementById('mlsSsStaffChips');
+    if (!wrap) return;
     var names = ssState.staffNames.slice();
     ssState.records.forEach(function(r){ if (r.staffName && names.indexOf(r.staffName) === -1) names.push(r.staffName); });
-    var html = '<option value="">-- स्टाफ चुनें (चुनते ही कैमरा खुलेगा) --</option>';
-    names.forEach(function(n){ html += '<option value="' + n.replace(/"/g, '&quot;') + '">' + n + '</option>'; });
-    sel.innerHTML = html;
-    if (prev) sel.value = prev;
+    if (!ssState.activeOutStaff && ssState.selectedStaff) ssState.activeOutStaff = ssState.selectedStaff;
+    var html = '';
+    names.forEach(function(n){
+      var act = (ssState.activeOutStaff === n) ? ' active' : '';
+      html += '<button type="button" class="mls-ss-chip' + act + '" onclick="pickMlsSsStaffChip(\'' + n.replace(/'/g, "\\'") + '\')">👷 ' + n + '</button>';
+    });
+    wrap.innerHTML = html || '<span style="font-size:12px;color:#94a3b8;">नीचे नया स्टाफ नाम लिखें</span>';
   }
+
+  window.pickMlsSsStaffChip = function(name) {
+    ssState.activeOutStaff = name;
+    document.getElementById('mlsSsCustomStaff').value = '';
+    renderStaffChips();
+    document.getElementById('mlsSsScanStatusMsg').style.color = '#4ade80';
+    document.getElementById('mlsSsScanStatusMsg').innerText = '👷 ' + name + ' चुना गया — QR स्कैन करें';
+    if (ssState.mode === 'OUT' && !ssState.camStream) startMlsSsCamera();
+  };
+
+  window.onMlsSsCustomInput = function() {
+    var v = document.getElementById('mlsSsCustomStaff').value.trim();
+    if (v) { ssState.activeOutStaff = ''; renderStaffChips(); }
+  };
 
   window.openMlsSsMode = function(mode) {
     ssState.mode = mode;
@@ -7668,32 +7716,24 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       title.innerText = '📥 Scan Return (वापस बैटरी स्कैन करें)';
       staffRow.style.display = 'none';
       subBtn.style.background = '#16a34a';
-      subBtn.innerText = '📥 Return करें';
+      subBtn.innerText = '📥 Return';
       startMlsSsCamera();
     } else {
       p.style.borderBottomColor = '#2563eb';
       title.style.color = '#60a5fa';
       title.innerText = '📤 Scan Out (स्टाफ को बैटरी दें)';
-      staffRow.style.display = 'flex';
+      staffRow.style.display = 'block';
       subBtn.style.background = '#2563eb';
-      subBtn.innerText = '📤 Out करें';
-      populateStaffDropdown();
-      if (ssState.selectedStaff) {
-        document.getElementById('mlsSsStaffSelect').value = ssState.selectedStaff;
+      subBtn.innerText = '📤 Out';
+      if (ssState.selectedStaff) ssState.activeOutStaff = ssState.selectedStaff;
+      renderStaffChips();
+      if (ssState.activeOutStaff) {
         startMlsSsCamera();
       } else {
         stopMlsSsCamera();
         msgEl.style.color = '#fbbf24';
-        msgEl.innerText = '👆 पहले स्टाफ का नाम चुनें — चुनते ही कैमरा अपने आप चालू हो जाएगा!';
+        msgEl.innerText = '👆 ऊपर स्टाफ के नाम पर टैप करें — कैमरा तुरंत चालू हो जाएगा!';
       }
-    }
-  };
-
-  window.onMlsSsStaffSelectChange = function() {
-    var v = document.getElementById('mlsSsStaffSelect').value;
-    if (v) {
-      document.getElementById('mlsSsCustomStaff').value = '';
-      if (ssState.mode === 'OUT' && !ssState.camStream) startMlsSsCamera();
     }
   };
 
@@ -7705,8 +7745,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   window.toggleMlsSsCamera = function() { if (ssState.camStream) stopMlsSsCamera(); else startMlsSsCamera(); };
 
   function startMlsSsCamera() {
-    var wrap = document.getElementById('mlsSsCamWrap'), video = document.getElementById('mlsSsVideo'), btn = document.getElementById('mlsSsCamToggleBtn');
-    wrap.style.display = 'block'; btn.innerText = '⏹ कैमरा बंद करें'; btn.style.background = '#dc2626';
+    var wrap = document.getElementById('mlsSsCamWrap'), video = document.getElementById('mlsSsVideo');
+    wrap.style.display = 'block';
     if (ssState.camStream) return;
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } })
       .then(function(stream){ ssState.camStream = stream; video.srcObject = stream; video.play(); startContinuousQrLoop(video); })
@@ -7716,11 +7756,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   function stopMlsSsCamera() {
     if (ssState.camTimer) { clearInterval(ssState.camTimer); ssState.camTimer = null; }
     if (ssState.camStream) { ssState.camStream.getTracks().forEach(function(t){ t.stop(); }); ssState.camStream = null; }
-    var wrap = document.getElementById('mlsSsCamWrap'), btn = document.getElementById('mlsSsCamToggleBtn');
+    var wrap = document.getElementById('mlsSsCamWrap');
     if (wrap) wrap.style.display = 'none';
-    if (btn) { btn.innerText = '📷 कैमरा चालू करें'; btn.style.background = '#2563eb'; }
   }
-
   function startContinuousQrLoop(video) {
     var detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
@@ -7735,14 +7773,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         var code = window.jsQR(imgData.data, imgData.width, imgData.height);
         if (code && code.data) handleDetectedQr(code.data);
       }
-    }, 280);
+    }, 240);
   }
 
   function handleDetectedQr(raw) {
     var clean = String(raw || '').trim().toUpperCase();
     if (!clean) return;
     var now = Date.now();
-    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2500) return;
+    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2200) return;
     ssState.lastCode = clean; ssState.lastCodeTime = now;
     document.getElementById('mlsSsLastScanBadge').innerText = '✅ स्कैन हुआ: ' + clean;
     submitMlsSsBattery(clean);
@@ -7767,14 +7805,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       return;
     }
 
-    var staffName = document.getElementById('mlsSsCustomStaff').value.trim() || document.getElementById('mlsSsStaffSelect').value.trim();
-    if (!staffName) { playBeep(false); msgEl.style.color = '#f87171'; msgEl.innerText = '⚠️ पहले ऊपर से Staff_Name चुनें या नया नाम लिखें!'; return; }
+    var staffName = document.getElementById('mlsSsCustomStaff').value.trim() || ssState.activeOutStaff;
+    if (!staffName) { playBeep(false); msgEl.style.color = '#f87171'; msgEl.innerText = '⚠️ पहले ऊपर स्टाफ का नाम चुनें या लिखें!'; return; }
     msgEl.style.color = '#38bdf8'; msgEl.innerText = '⏳ ' + staffName + ' के नाम पर ' + code + ' सेव हो रहा है...';
     postSsApi({ type: 'ADD_STAFF_STOCK_SCAN', staffName: staffName, batteryCode: code }, function(res){
       if (res && res.ok) {
         playBeep(true); msgEl.style.color = '#4ade80'; msgEl.innerText = '✅ ' + code + ' → ' + staffName + ' (PENDING) जुड़ा!';
         ssState.records.unshift({ rowIdx: res.rowIdx, timestamp: res.timestamp, staffName: staffName, batteryCode: code, status: 'PENDING', returnTime: '' });
-        if (ssState.staffNames.indexOf(staffName) === -1) { ssState.staffNames.push(staffName); populateStaffDropdown(); document.getElementById('mlsSsStaffSelect').value = staffName; }
+        if (ssState.staffNames.indexOf(staffName) === -1) { ssState.staffNames.push(staffName); ssState.activeOutStaff = staffName; renderStaffChips(); }
         renderMlsStaffStockView();
       } else { playBeep(false); msgEl.style.color = '#f87171'; msgEl.innerText = '⚠️ ' + ((res && res.error) || 'सेव नहीं हुआ'); }
     });
@@ -7794,13 +7832,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         if (!map[name]) { map[name] = { total: 0, pending: 0 }; order.push(name); }
         map[name].total++; if (r.status === 'PENDING') map[name].pending++;
       });
-      if (order.length === 0) { body.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#94a3b8;">कोई रिकॉर्ड नहीं मिला। नीचे <b>+</b> से Scan Out करें।</div>'; return; }
+      if (order.length === 0) { body.innerHTML = '<div style="padding:40px 20px;text-align:center;color:#94a3b8;">कोई रिकॉर्ड नहीं मिला। नीचे बाईं ओर <b>+ Scan Out</b> दबाएँ।</div>'; return; }
       var h1 = '';
       order.forEach(function(name){
         var st = map[name];
-        h1 += '<div onclick="openMlsSsStaff(\'' + name.replace(/'/g, "\\'") + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #262930;background:#181a1f;cursor:pointer;">'
+        h1 += '<div onclick="openMlsSsStaff(\'' + name.replace(/'/g, "\\'") + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
             + '<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:16px;font-weight:700;color:#f8fafc;">' + name + '</span>'
-            + '<span style="background:#334155;color:#e2e8f0;font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;">' + st.total + '</span>'
+            + '<span style="background:#1e293b;color:#e2e8f0;font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;">' + st.total + '</span>'
             + (st.pending > 0 ? '<span style="background:#7f1d1d;color:#fca5a5;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;">PENDING: ' + st.pending + '</span>' : '')
             + '</div><span style="color:#94a3b8;font-size:18px;">›</span></div>';
       });
@@ -7812,13 +7850,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       bc.innerHTML = '👷 ' + ssState.selectedStaff + ' › ✅ Status';
       var penCnt = staffRecs.filter(function(r){ return r.status === 'PENDING'; }).length;
       var rows = [
-        { key: 'ALL', label: 'All', count: staffRecs.length, badgeBg: '#334155', badgeCol: '#fff' },
+        { key: 'ALL', label: 'All', count: staffRecs.length, badgeBg: '#1e293b', badgeCol: '#fff' },
         { key: 'PENDING', label: 'PENDING', count: penCnt, badgeBg: '#7f1d1d', badgeCol: '#fca5a5' },
         { key: 'RETURNED', label: 'Returned', count: staffRecs.filter(function(r){ return r.status !== 'PENDING'; }).length, badgeBg: '#14532d', badgeCol: '#86efac' }
       ];
       var h2 = '';
       rows.forEach(function(rw){
-        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #262930;background:#181a1f;cursor:pointer;">'
+        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
             + '<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:16px;font-weight:700;color:#f8fafc;">' + rw.label + '</span>'
             + '<span style="background:' + rw.badgeBg + ';color:' + rw.badgeCol + ';font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;">' + rw.count + '</span></div>'
             + '<span style="color:#94a3b8;font-size:18px;">›</span></div>';
@@ -7829,12 +7867,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     bc.innerHTML = '👷 ' + ssState.selectedStaff + ' › ' + ssState.selectedStatus;
     var listRecs = staffRecs.filter(function(r){ return ssState.selectedStatus === 'PENDING' ? r.status === 'PENDING' : (ssState.selectedStatus === 'RETURNED' ? r.status !== 'PENDING' : true); });
-    var h3 = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;padding:10px 14px;background:#1e2026;border-bottom:1px solid #2f333d;font-size:12px;font-weight:800;color:#cbd5e1;"><div>👷 Staff_Name</div><div>📤 Scan_Out</div><div>✅ Status</div><div>वापसी</div></div>';
+    var h3 = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;padding:10px 14px;background:#151e2e;border-bottom:1px solid #263554;font-size:12px;font-weight:800;color:#cbd5e1;"><div>👷 Staff_Name</div><div>📤 Scan_Out</div><div>✅ Status</div><div>वापसी</div></div>';
     if (listRecs.length === 0) h3 += '<div style="padding:30px;text-align:center;color:#94a3b8;">इस श्रेणी में कोई बैटरी नहीं है।</div>';
     else listRecs.forEach(function(item){
       var isPen = item.status === 'PENDING';
       var actBtn = isPen ? '<button type="button" onclick="returnSingleMlsSsBattery(\'' + item.batteryCode + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;">Return</button>' : '<span style="font-size:11px;color:#64748b;">' + (item.returnTime ? item.returnTime.split(' ')[0] : 'Done') + '</span>';
-      h3 += '<div style="border-bottom:1px solid #262930;background:#16181d;"><div style="padding:7px 14px 2px;font-size:12px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:8px;"><span>' + item.timestamp + '</span><span style="background:#334155;color:#fff;padding:1px 6px;border-radius:4px;font-size:11px;">1</span></div>'
+      h3 += '<div style="border-bottom:1px solid #1e293b;background:#0f1623;"><div style="padding:7px 14px 2px;font-size:12px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:8px;"><span>' + item.timestamp + '</span><span style="background:#1e293b;color:#fff;padding:1px 6px;border-radius:4px;font-size:11px;">1</span></div>'
           + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#f1f5f9;font-weight:600;">' + item.staffName + '</div><div style="color:#38bdf8;font-weight:800;">' + item.batteryCode + '</div><div style="color:' + (isPen ? '#fbbf24' : '#4ade80') + ';font-weight:700;">' + item.status + '</div><div>' + actBtn + '</div></div></div>';
     });
     body.innerHTML = h3;
@@ -7860,3 +7898,4 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
+
