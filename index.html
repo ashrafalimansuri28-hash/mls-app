@@ -5822,44 +5822,63 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (origBlk) origBlk.click();
   };
 
-    function getActiveMlsCardList() {
+  function getActiveMlsCardList() {
     var isMkt = !document.getElementById('tabHistory').classList.contains('hidden');
-    if (isMkt && window.STATE) {
-      for (var k in STATE) {
-        if (k !== 'dailyList' && Array.isArray(STATE[k]) && STATE[k].length > 0 && STATE[k][0] && STATE[k][0].custId) {
-          return STATE[k];
-        }
-      }
-    }
-    return (window.STATE && STATE.dailyList) || [];
+    return isMkt
+      ? ((window.STATE && STATE.marketHistoryList) || [])
+      : ((window.STATE && STATE.dailyList) || []);
   }
 
-  function makeExactCardKey(it) {
+  function extractCardRowList(it, fallbackIdx) {
     var isMkt = !document.getElementById('tabHistory').classList.contains('hidden');
     var sh = it.sheet || (isMkt ? 'Market_History' : 'Daily_Transactions');
-    return sh + ':' + Number(it.row || 0);
+    var rows = [];
+    if (Array.isArray(it.rows) && it.rows.length) {
+      it.rows.forEach(function(r) { if (Number(r) > 0) rows.push({ sheet: sh, row: Number(r) }); });
+    }
+    var sub = it.items || it.entries || it.txList || it.records;
+    if (!rows.length && Array.isArray(sub) && sub.length) {
+      sub.forEach(function(s) {
+        var r = Number(s.row || s.rowIndex || s.rowNum || 0);
+        if (r > 0) rows.push({ sheet: s.sheet || sh, row: r });
+      });
+    }
+    if (!rows.length) {
+      var singleR = Number(it.row || it.rowIndex || it.rowNum || 0);
+      if (singleR > 0) rows.push({ sheet: sh, row: singleR });
+    }
+    var key = rows.length
+      ? (sh + ':' + rows.map(function(x){ return x.row; }).join(','))
+      : (sh + ':card_' + (it.custId || '') + '_' + fallbackIdx);
+    return { key: key, rows: rows };
   }
+
+  window.MLS_CARD_ROWS_MAP = window.MLS_CARD_ROWS_MAP || {};
 
   window.selectMlsCardsByType = function(mode) {
     var list = getActiveMlsCardList();
     if (mode === 'CLEAR') {
       window.MLS_SELECTED_CARDS = {};
     } else if (mode === 'ALL') {
-      var allSelected = list.length > 0 && list.every(function(it) {
-        return !!window.MLS_SELECTED_CARDS[makeExactCardKey(it)];
+      var keys = list.map(function(it, idx) {
+        var info = extractCardRowList(it, idx);
+        window.MLS_CARD_ROWS_MAP[info.key] = info.rows;
+        return info.key;
       });
+      var allSelected = keys.length > 0 && keys.every(function(k) { return !!window.MLS_SELECTED_CARDS[k]; });
       window.MLS_SELECTED_CARDS = {};
       if (!allSelected) {
-        list.forEach(function(it) {
-          window.MLS_SELECTED_CARDS[makeExactCardKey(it)] = true;
-        });
+        keys.forEach(function(k) { window.MLS_SELECTED_CARDS[k] = true; });
       }
     } else {
       window.MLS_SELECTED_CARDS = {};
-      list.forEach(function(it) {
+      list.forEach(function(it, idx) {
+        if (typeof mlsMatchesSelectedStaff === 'function' && !mlsMatchesSelectedStaff(it)) return;
         var isRed = Number(it.pendingCount || 0) > 0;
         if ((mode === 'GREEN' && !isRed) || (mode === 'RED' && isRed)) {
-          window.MLS_SELECTED_CARDS[makeExactCardKey(it)] = true;
+          var info = extractCardRowList(it, idx);
+          window.MLS_CARD_ROWS_MAP[info.key] = info.rows;
+          window.MLS_SELECTED_CARDS[info.key] = true;
         }
       });
     }
@@ -5868,48 +5887,6 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (typeof updateMlsTopBulkBar === 'function') updateMlsTopBulkBar();
   };
 
-
-
-  window.showMlsFancyConfirm = function(opts) {
-    var old = document.getElementById('mlsFancyConfirmBox');
-    if (old) old.remove();
-    var ov = document.createElement('div');
-    ov.id = 'mlsFancyConfirmBox';
-    ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(5,8,15,0.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;';
-    var isWarnOnly = Boolean(opts.alertOnly);
-    var accent = opts.accent || '#ef4444';
-    ov.innerHTML = ''
-      + '<div style="width:100%;max-width:340px;background:linear-gradient(180deg,#161f33 0%,#0f1623 100%);border:1.5px solid ' + accent + ';border-radius:20px;padding:22px 20px;text-align:center;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,0.85);font-family:system-ui,-apple-system,sans-serif;">'
-      +   '<div style="width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:rgba(239,68,68,0.16);border:1px solid ' + accent + ';display:flex;align-items:center;justify-content:center;font-size:26px;">' + (opts.icon || '🗑️') + '</div>'
-      +   '<div style="font-size:18px;font-weight:900;color:#fff;margin-bottom:6px;">' + (opts.title || 'पुष्टि करें') + '</div>'
-      +   '<div style="font-size:14px;font-weight:600;color:#cbd5e1;line-height:1.5;margin-bottom:18px;">' + (opts.message || '') + '</div>'
-      +   '<div style="display:grid;grid-template-columns:' + (isWarnOnly ? '1fr' : '1fr 1fr') + ';gap:10px;">'
-      +     (isWarnOnly ? '' : '<button type="button" id="mlsFcCancelBtn" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:11px;font-size:14px;font-weight:800;cursor:pointer;">रद्द करें</button>')
-      +     '<button type="button" id="mlsFcOkBtn" style="background:' + accent + ';color:#fff;border:none;border-radius:12px;padding:11px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(239,68,68,0.4);">' + (opts.okText || 'हाँ, डिलीट करें') + '</button>'
-      +   '</div>'
-      + '</div>';
-    document.body.appendChild(ov);
-    var cBtn = document.getElementById('mlsFcCancelBtn');
-    if (cBtn) cBtn.onclick = function(){ ov.remove(); };
-    document.getElementById('mlsFcOkBtn').onclick = function(){
-      ov.remove();
-      if (typeof opts.onConfirm === 'function') opts.onConfirm();
-    };
-  };
-
-  window.deleteSelectedMlsCards = function() {
-    var keys = Object.keys(window.MLS_SELECTED_CARDS || {});
-    if (!keys.length) {
-      showMlsFancyConfirm({
-        icon: '⚠️',
-        title: 'कोई कार्ड नहीं चुना गया',
-        message: 'कृपया पहले ऊपर के हरे 🟢 या लाल 🔴 बटन से कार्ड चुनें।',
-        okText: 'ठीक है',
-        accent: '#f59e0b',
-        alertOnly: true
-      });
-      return;
-    }
     showMlsFancyConfirm({
       icon: '🗑️',
       title: keys.length + ' एंट्री डिलीट करें?',
