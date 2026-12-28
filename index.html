@@ -7562,7 +7562,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     <!-- Single Centered Square Camera Box (No Full-Width Background Bleed) -->
     <div id="mlsSsCamWrap" style="display:none;position:relative;width:225px;height:225px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #22c55e;background:#000;box-shadow:0 6px 22px rgba(0,0,0,0.75);">
-      <video id="mlsSsVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;transform:scale(2.2);transform-origin:center center;display:block;"></video>
+           <video id="mlsSsVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;transform:scale(2.8);transform-origin:center center;display:block;"></video>
 
       <div style="position:absolute;left:10px;right:10px;height:2.5px;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:mlsLaserMove 1.6s infinite ease-in-out;pointer-events:none;"></div>
       <div id="mlsSsLastScanBadge" style="position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;padding:4px 6px;border-radius:7px;text-align:center;">चौकोर फ्रेम में QR लाएँ</div>
@@ -7827,7 +7827,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       document.getElementById('mlsSsScanStatusMsg').innerText = '❌ इस ब्राउज़र में कैमरा सपोर्ट नहीं है';
       return;
     }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+       navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
+
       .catch(function(){ return navigator.mediaDevices.getUserMedia({ video: true, audio: false }); })
       .then(function(stream){
         ssState.camStream = stream;
@@ -7851,14 +7852,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     updateCamToggleBtn(false);
   }
 
+  var ssScanLocked = false;
   function startCenterCropQrLoop(video) {
     var detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     ssState.camTimer = setInterval(function(){
-      if (!ssState.camStream || video.readyState < 2 || !video.videoWidth) return;
+      if (!ssState.camStream || ssScanLocked || video.readyState < 2 || !video.videoWidth) return;
       var vw = video.videoWidth, vh = video.videoHeight;
-          var side = Math.floor(Math.min(vw, vh) * 0.35);
-
+      var side = Math.floor(Math.min(vw, vh) * 0.22);
       var sx = Math.floor((vw - side) / 2);
       var sy = Math.floor((vh - side) / 2);
       canvas.width = side; canvas.height = side;
@@ -7866,25 +7867,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
       if (detector) {
         detector.detect(canvas).then(function(codes){
-          if (codes && codes.length > 0 && codes[0].rawValue) handleDetectedQr(codes[0].rawValue);
+          if (!codes || codes.length !== 1) return;
+          if (codes[0].rawValue) handleDetectedQr(codes[0].rawValue);
         }).catch(function(){});
       } else if (window.jsQR) {
         var imgData = ctx.getImageData(0, 0, side, side);
         var code = window.jsQR(imgData.data, side, side);
         if (code && code.data) handleDetectedQr(code.data);
       }
-    }, 220);
+    }, 320);
   }
 
   function handleDetectedQr(raw) {
     var clean = String(raw || '').trim().toUpperCase();
-    if (!clean) return;
+    if (!clean || ssScanLocked) return;
     var now = Date.now();
-    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2200) return;
+    if (clean === ssState.lastCode && (now - ssState.lastCodeTime) < 2500) return;
     ssState.lastCode = clean; ssState.lastCodeTime = now;
+    ssScanLocked = true;
+    setTimeout(function(){ ssScanLocked = false; }, 1600);
     document.getElementById('mlsSsLastScanBadge').innerText = '✅ स्कैन: ' + clean;
     submitMlsSsBattery(clean);
   }
+
   window.submitMlsSsBattery = function(rawCode) {
     var code = String(rawCode || '').trim().toUpperCase();
     var msgEl = document.getElementById('mlsSsScanStatusMsg');
