@@ -7784,13 +7784,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       ssState.popTimer = setTimeout(function(){ box.style.display = 'none'; }, 1500);
     }
   }
-
   var ssKeepOpenTimer = null;
   window.openMlsStaffStockScreen = function(ev) {
     var e = ev || window.event;
     if (e) { try { e.preventDefault(); e.stopPropagation(); } catch(err) {} }
     if (window.closeMlsSideDrawer) window.closeMlsSideDrawer();
+    window.mlsGodownLocked = true;
     var forceShow = function() {
+      if (!window.mlsGodownLocked) return;
       var scr = document.getElementById('mlsStaffStockScreen');
       if (scr) {
         if (scr.parentElement !== document.body) document.body.appendChild(scr);
@@ -7799,9 +7800,22 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     };
     forceShow();
+    if (!window._mlsGodownHashHooked) {
+      window._mlsGodownHashHooked = true;
+      window.addEventListener('hashchange', forceShow);
+    }
     if (ssKeepOpenTimer) clearInterval(ssKeepOpenTimer);
     var ticks = 0;
     ssKeepOpenTimer = setInterval(function(){
+      forceShow();
+      ticks++;
+      if (ticks >= 25) { clearInterval(ssKeepOpenTimer); ssKeepOpenTimer = null; }
+    }, 80);
+    ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
+    loadMlsStaffStock();
+    return false;
+  };
+
       forceShow();
       ticks++;
       if (ticks >= 12) { clearInterval(ssKeepOpenTimer); ssKeepOpenTimer = null; }
