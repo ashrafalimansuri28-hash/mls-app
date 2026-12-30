@@ -7784,17 +7784,26 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   }
 
 
-  window.openMlsStaffStockScreen = function() {
+  window.openMlsStaffStockScreen = function(ev) {
+    var e = ev || window.event;
+    if (e) { try { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } catch(err) {} }
     if (window.closeMlsSideDrawer) window.closeMlsSideDrawer();
-    var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr) {
-      if (scr.parentElement !== document.body) document.body.appendChild(scr);
-      scr.style.setProperty('display', 'flex', 'important');
-      scr.style.setProperty('z-index', '999999', 'important');
-    }
+    var lockOpen = function() {
+      var scr = document.getElementById('mlsStaffStockScreen');
+      if (scr) {
+        if (scr.parentElement !== document.body) document.body.appendChild(scr);
+        scr.style.setProperty('display', 'flex', 'important');
+        scr.style.setProperty('z-index', '2147483647', 'important');
+      }
+    };
+    lockOpen();
+    setTimeout(lockOpen, 80);
+    setTimeout(lockOpen, 350);
     ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
     loadMlsStaffStock();
+    return false;
   };
+
 
 
 
