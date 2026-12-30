@@ -8184,9 +8184,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         topReturnAllBtn2.style.display = 'none';
       }
     }
+       }
     if (ssState.level === 2) {
       bc.innerHTML = '👷 ' + ssState.selectedStaff + ' › ✅ Status';
-
       var rows = [
         { key: 'ALL', label: 'All', count: staffRecs.length, badgeBg: '#1e293b', badgeCol: '#fff', big: false },
         { key: 'PENDING', label: 'PENDING', count: penCnt, badgeBg: '#dc2626', badgeCol: '#fff', big: true },
@@ -8195,26 +8195,25 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var h2 = '';
       rows.forEach(function(rw){
         var badgeStyle = rw.big
-          ? 'background:#dc2626;color:#fff;border:1.5px solid #fca5a5;font-size:16px;font-weight:900;padding:6px 14px;border-radius:10px;box-shadow:0 2px 10px rgba(220,38,38,0.55);'
+          ? 'background:#dc2626;color:#fff;border:1.5px solid #fca5a5;font-size:16px;font-weight:900;padding:6px 14px;border-radius:10px;box-shadow:0 2px 10px rgba(220,38,38,0.5);'
           : 'background:' + rw.badgeBg + ';color:' + rw.badgeCol + ';font-size:13px;font-weight:800;padding:3px 10px;border-radius:7px;';
-        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #1e293b;background:#0f1623;cursor:pointer;">'
-            + '<div style="display:flex;align-items:center;gap:12px;"><span style="font-size:17px;font-weight:800;color:#f8fafc;">' + rw.label + '</span>'
-            + '<span style="' + badgeStyle + '">' + rw.count + '</span></div>'
-            + '<span style="color:#94a3b8;font-size:20px;font-weight:800;">›</span></div>';
+        h2 += '<div onclick="openMlsSsStatus(\'' + rw.key + '\')" style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #1e293b;cursor:pointer;">'
+          + '<div style="display:flex;align-items:center;gap:12px;"><span style="font-size:17px;font-weight:800;color:#f8fafc;">' + rw.label + '</span>'
+          + '<span style="' + badgeStyle + '">' + rw.count + '</span></div>'
+          + '<span style="color:#94a3b8;font-size:20px;font-weight:800;">&#8250;</span></div>';
       });
-      if (penCnt > 0) h2 += '<div style="padding:16px;"><button type="button" onclick="returnAllMlsSsStaff()" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:900;cursor:pointer;">✅ ' + ssState.selectedStaff + ' की सभी ' + penCnt + ' PENDING बैटरी वापस जमा करें</button></div>';
       body.innerHTML = h2; return;
     }
 
     bc.innerHTML = '👷 ' + ssState.selectedStaff + ' › ' + ssState.selectedStatus;
     var listRecs = staffRecs.filter(function(r){ return ssState.selectedStatus === 'PENDING' ? r.status === 'PENDING' : (ssState.selectedStatus === 'RETURNED' ? r.status !== 'PENDING' : true); });
-    var h3 = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;padding:10px 14px;background:#151e2e;border-bottom:1px solid #263554;font-size:12px;font-weight:800;color:#cbd5e1;"><div>👷 Staff_Name</div><div>📤 Scan_Out</div><div>✅ Status</div><div>वापसी</div></div>';
+    var h3 = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;padding:10px 14px;background:#151e2e;border-bottom:1px solid #263554;font-size:11px;font-weight:800;color:#94a3b8;"><div>Battery</div><div>Scan_Out</div><div>Scan_In</div><div>Action</div></div>';
     if (listRecs.length === 0) h3 += '<div style="padding:30px;text-align:center;color:#94a3b8;">इस श्रेणी में कोई बैटरी नहीं है।</div>';
     else listRecs.forEach(function(item){
       var isPen = item.status === 'PENDING';
-      var actBtn = isPen ? '<button type="button" onclick="returnSingleMlsSsBattery(\'' + item.batteryCode + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;">Return</button>' : '<span style="font-size:11px;color:#64748b;">' + (item.returnTime ? item.returnTime.split(' ')[0] : 'Done') + '</span>';
-      h3 += '<div style="border-bottom:1px solid #1e293b;background:#0f1623;"><div style="padding:7px 14px 2px;font-size:12px;font-weight:700;color:#94a3b8;display:flex;align-items:center;gap:8px;"><span>' + item.timestamp + '</span><span style="background:#1e293b;color:#fff;padding:1px 6px;border-radius:4px;font-size:11px;">1</span></div>'
-          + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#f1f5f9;font-weight:600;">' + item.staffName + '</div><div style="color:#38bdf8;font-weight:800;">' + item.batteryCode + '</div><div style="color:' + (isPen ? '#fbbf24' : '#4ade80') + ';font-weight:800;">' + item.status + '</div><div>' + actBtn + '</div></div></div>';
+      var actBtn = isPen ? '<button type="button" onclick="returnSingleMlsSsBattery(\'' + item.batteryCode + '\')" style="background:#16a34a;color:#fff;border:none;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;">Return</button>' : '<span style="color:#4ade80;font-size:12px;font-weight:800;">✅ जमा</span>';
+      h3 += '<div style="border-bottom:1px solid #1e293b;background:#0f1623;"><div style="padding:7px 14px 2px;font-size:12px;font-weight:700;color:#94a3b8;display:flex;justify-content:space-between;"><span>👷 ' + ssState.selectedStaff + '</span><span>🕒 ' + (item.timestamp || '-') + '</span></div>'
+        + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#fff;font-weight:900;">' + item.batteryCode + '</div><div style="color:#f87171;font-weight:800;">' + item.batteryCode + '</div><div style="color:#4ade80;font-weight:800;">' + (isPen ? '-' : item.batteryCode) + '</div><div>' + actBtn + '</div></div></div>';
     });
     body.innerHTML = h3;
   };
@@ -8222,18 +8221,37 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   window.openMlsSsStaff = function(name) { ssState.selectedStaff = name; ssState.level = 2; renderMlsStaffStockView(); };
   window.openMlsSsStatus = function(st) { ssState.selectedStatus = st; ssState.level = 3; renderMlsStaffStockView(); };
   window.returnSingleMlsSsBattery = function(batteryCode) {
-    if (!confirm('बैटरी ' + batteryCode + ' को गोदाम में Returned मार्क करें?')) return;
-    postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: batteryCode }, function(res){
-      if (res && res.ok) { playLaserScannerBeep('RETURN'); showBigPopup(true, res.staffName || '', batteryCode, 'वापस जमा (RETURNED)', false); ssState.records.forEach(function(item){ if (item.batteryCode === batteryCode && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
-      else alert((res && res.error) || 'अपडेट नहीं हुआ');
-    });
+    var stName = ssState.selectedStaff || '';
+    var runSingle = function() {
+      playLaserScannerBeep('RETURN');
+      showBigPopup(true, stName, batteryCode, 'वापस गोदाम में जमा (RETURNED)', false);
+      ssState.records.forEach(function(r){ if (r.batteryCode === batteryCode && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; } });
+      renderMlsStaffStockView();
+      postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: batteryCode }, function(res){
+        if (!res || !res.ok) alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+      });
+    };
+    if (window.showMlsFancyConfirm) showMlsFancyConfirm('बैटरी ' + batteryCode + ' को वापस गोदाम में जमा (Returned) करें?', runSingle);
+    else if (confirm('बैटरी ' + batteryCode + ' को गोदाम में Returned मार्क करें?')) runSingle();
   };
   window.returnAllMlsSsStaff = function() {
-    if (!ssState.selectedStaff || !confirm(ssState.selectedStaff + ' की सभी PENDING बैटरियाँ Returned मार्क करें?')) return;
-    postSsApi({ type: 'RETURN_STAFF_STOCK', staffName: ssState.selectedStaff, returnAll: true }, function(res){
-      if (res && res.ok) { playLaserScannerBeep('RETURN'); showBigPopup(true, ssState.selectedStaff, 'सभी बैटरी', 'RETURNED हो गईं', false); ssState.records.forEach(function(item){ if (item.staffName === ssState.selectedStaff && item.status === 'PENDING') { item.status = 'Returned'; item.returnTime = res.returnTime; } }); renderMlsStaffStockView(); }
-      else alert((res && res.error) || 'अपडेट नहीं हुआ');
-    });
+    var stName = ssState.selectedStaff;
+    if (!stName) return;
+    var penList = ssState.records.filter(function(r){ return r.staffName === stName && r.status === 'PENDING'; });
+    if (penList.length === 0) return;
+    var runBulk = function() {
+      playLaserScannerBeep('RETURN');
+      showBigPopup(true, stName, penList.length + ' बैटरी', 'सभी वापस जमा हो गईं!', false);
+      ssState.records.forEach(function(r){ if (r.staffName === stName && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; } });
+      renderMlsStaffStockView();
+      postSsApi({ type: 'RETURN_STAFF_STOCK', staffName: stName, returnAll: true }, function(res){
+        if (!res || !res.ok) alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+      });
+    };
+    if (window.showMlsFancyConfirm) showMlsFancyConfirm('क्या आप वाकई ' + stName + ' की सभी ' + penList.length + ' PENDING बैटरियाँ वापस गोदाम में जमा करना चाहते हैं?', runBulk);
+    else if (confirm(stName + ' की सभी ' + penList.length + ' PENDING बैटरियाँ Returned मार्क करें?')) runBulk();
+  };
+
   };
 })();
 </script>
