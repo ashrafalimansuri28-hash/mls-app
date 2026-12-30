@@ -7816,18 +7816,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     return false;
   };
 
-      forceShow();
-      ticks++;
-      if (ticks >= 12) { clearInterval(ssKeepOpenTimer); ssKeepOpenTimer = null; }
-    }, 80);
-    ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
-    loadMlsStaffStock();
-    return false;
-  };
-
-  window.mlsStaffStockBack = function() {
+   window.mlsStaffStockBack = function() {
     stopPendingAlarm();
     var box = document.getElementById('mlsSsBigPopup');
+
     if (box) box.style.display = 'none';
     if (ssState.level === 3) { ssState.level = 2; renderMlsStaffStockView(); return; }
     if (ssState.level === 2) { ssState.level = 1; ssState.selectedStaff = ''; renderMlsStaffStockView(); return; }
