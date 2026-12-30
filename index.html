@@ -296,7 +296,7 @@
       }
 
         var licLocked = (document.getElementById('mlsRechargeBox') && document.getElementById('mlsRechargeBox').style.display === 'block');
-    var dataLoaded = licLocked || (typeof STATE !== 'undefined' && Array.isArray(STATE.dailyList) && !oldBoxActive);
+          var dataLoaded = licLocked || (typeof STATE !== 'undefined' && STATE && Array.isArray(STATE.dailyList) && !oldBoxActive);
 
       if (minDone && dataLoaded) {
         clearInterval(checkTimer);
@@ -7825,40 +7825,95 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
 
+  var ssOpenLockUntil = 0;
+
+  window.addEventListener('popstate', function(ev) {
+    if (ssState.isOpen && Date.now() < ssOpenLockUntil) {
+      if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      pushSsHistoryTrap();
+      var s = document.getElementById('mlsStaffStockScreen');
+      if (s) s.style.display = 'flex';
+    }
+  }, true);
+
+  window.addEventListener('hashchange', function(ev) {
+    if (!ssState.isOpen) return;
+    if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    var s = document.getElementById('mlsStaffStockScreen');
+    if (s) s.style.display = 'flex';
+  }, true);
+
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#mlsMenuStaffStockBtn') : null;
+    if (btn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+      window.openMlsStaffStockScreen(ev);
+    }
+  }, true);
+
   setInterval(function(){
     if (!ssState.isOpen) return;
     var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr && scr.style.display !== 'flex') {
-      scr.style.display = 'flex';
+    if (scr) {
+      if (scr.parentNode !== document.body) document.body.appendChild(scr);
+      if (scr.style.display !== 'flex') scr.style.display = 'flex';
+      scr.style.visibility = 'visible';
+      scr.style.opacity = '1';
     }
-  }, 250);
+  }, 150);
 
   window.openMlsStaffStockScreen = function(ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
     if (ev && ev.stopPropagation) ev.stopPropagation();
-    if (typeof window.closeMlsSideDrawer === 'function') {
-      try { window.closeMlsSideDrawer(); } catch(e) {}
-    }
+    if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+
+    ssOpenLockUntil = Date.now() + 900;
     ssState.isOpen = true;
     ssState.level = 1;
     ssState.selectedStaff = '';
-    pushSsHistoryTrap();
+
+    var drw = document.getElementById('mlsSideDrawer') || document.querySelector('.mls-side-drawer');
+    if (drw) drw.classList.remove('open', 'active', 'show');
+    var ovl = document.getElementById('mlsSideDrawerOverlay') || document.querySelector('.mls-drawer-overlay');
+    if (ovl) { ovl.classList.remove('open', 'active', 'show'); ovl.style.display = 'none'; }
+    if (typeof window.closeMlsSideDrawer === 'function') {
+      try { window.closeMlsSideDrawer(); } catch(e) {}
+    }
+
     var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr) scr.style.display = 'flex';
+    if (scr) {
+      if (scr.parentNode !== document.body) document.body.appendChild(scr);
+      scr.style.cssText = 'display:flex !important;position:fixed !important;inset:0 !important;z-index:2147483646 !important;background:#0b0f17 !important;color:#f1f5f9 !important;flex-direction:column !important;font-family:system-ui,-apple-system,sans-serif !important;overflow:hidden !important;';
+    }
+
+    setTimeout(function() {
+      ssState.isOpen = true;
+      pushSsHistoryTrap();
+      if (scr) scr.style.display = 'flex';
+    }, 350);
+
     renderMlsStaffStockView();
     loadMlsStaffStockData(true);
   };
 
   window.closeMlsStaffStockScreen = function(fromPopstate) {
+    if (fromPopstate && Date.now() < ssOpenLockUntil) {
+      ssState.isOpen = true;
+      pushSsHistoryTrap();
+      return;
+    }
     ssState.isOpen = false;
     closeMlsssScanner();
     closeMlsssPopup();
     var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr) scr.style.display = 'none';
+    if (scr) scr.style.setProperty('display', 'none', 'important');
     if (!fromPopstate && history.state && history.state.mlsGodownTrap) {
       try { history.back(); } catch(e) {}
     }
   };
+
 
   window.mlsStaffStockBack = function() {
     var pop = document.getElementById('mlsSsBigPopup');
