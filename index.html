@@ -7823,13 +7823,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     loadMlsStaffStock();
     return false;
   };
-    lockOpen();
-    setTimeout(lockOpen, 80);
-    setTimeout(lockOpen, 350);
-    ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
-    loadMlsStaffStock();
-    return false;
-  };
+  
 
   window.mlsStaffStockBack = function() {
     stopPendingAlarm();
