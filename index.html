@@ -7785,36 +7785,106 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
   var ssKeepOpenTimer = null;
+  function buildMlsSsFallbackDom() {
+    var d = document.createElement('div');
+    d.id = 'mlsStaffStockScreen';
+    d.style.cssText = 'display:flex;position:fixed;inset:0;z-index:2147483647;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;';
+    var mk = function(tag, css, html) {
+      var el = document.createElement(tag);
+      if (css) el.style.cssText = css;
+      if (html !== undefined) el.innerHTML = html;
+      return el;
+    };
+    var hdr = mk('div', 'background:linear-gradient(180deg,#151c2c 0%,#0f1522 100%);border-bottom:1px solid #1e293b;padding:10px 12px;');
+    var topR = mk('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;');
+    var leftG = mk('div', 'display:flex;align-items:center;gap:8px;');
+    var backB = mk('button', 'background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;', '← बैक');
+    backB.type = 'button'; backB.onclick = function(){ mlsStaffStockBack(); };
+    var bcD = mk('div', 'font-size:14px;font-weight:800;color:#e2e8f0;', '👷 Staff_Name'); bcD.id = 'mlsSsBreadcrumb';
+    leftG.appendChild(backB); leftG.appendChild(bcD);
+
+    var rightG = mk('div', 'display:flex;align-items:center;gap:6px;');
+    var stkB = mk('button', 'background:#1e293b;color:#fbbf24;border:1px solid #334155;border-radius:9px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;', '⚙️ स्टॉक');
+    stkB.type = 'button'; stkB.onclick = function(){ mlsPromptTotalStock(); };
+    var refB = mk('button', 'background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:9px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;', '↻');
+    refB.type = 'button'; refB.onclick = function(){ loadMlsStaffStock(); };
+    rightG.appendChild(stkB); rightG.appendChild(refB);
+    topR.appendChild(leftG); topR.appendChild(rightG);
+    hdr.appendChild(topR);
+
+    var grid = mk('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;');
+    var c1 = mk('div', 'background:#161f33;border:1px solid #263554;border-radius:10px;padding:7px 8px;text-align:center;', '<div style="font-size:10px;font-weight:700;color:#94a3b8;">📦 कुल STOCK</div><div id="mlsSsTotalStock" style="font-size:17px;font-weight:900;color:#fbbf24;margin-top:1px;">300</div>');
+    var c2 = mk('div', 'background:#26151c;border:1px solid #4c1d2b;border-radius:10px;padding:7px 8px;text-align:center;', '<div style="font-size:10px;font-weight:700;color:#fda4af;">📤 बाहर OUT</div><div id="mlsSsOutCount" style="font-size:17px;font-weight:900;color:#f87171;margin-top:1px;">0</div>');
+    var c3 = mk('div', 'background:#11261e;border:1px solid #1b4332;border-radius:10px;padding:7px 8px;text-align:center;', '<div style="font-size:10px;font-weight:700;color:#86efac;">✅ गोदाम AVAIL</div><div id="mlsSsAvailCount" style="font-size:17px;font-weight:900;color:#4ade80;margin-top:1px;">300</div>');
+    grid.appendChild(c1); grid.appendChild(c2); grid.appendChild(c3);
+    hdr.appendChild(grid);
+
+    var srch = mk('input', 'width:100%;box-sizing:border-box;background:#0b111e;border:1px solid #334155;border-radius:10px;padding:9px 12px;color:#fff;font-size:13px;outline:none;');
+    srch.id = 'mlsSsSearchInput'; srch.type = 'text'; srch.placeholder = '🔍 स्टाफ नाम या बैटरी नंबर खोजें...';
+    srch.oninput = function(){ renderMlsStaffStockView(); };
+    hdr.appendChild(srch);
+    d.appendChild(hdr);
+
+    var pnl = mk('div', 'display:none;position:relative;background:#111927;border-bottom:2px solid #2563eb;padding:10px 12px;'); pnl.id = 'mlsSsScanPanel';
+    var pTop = mk('div', 'display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;');
+    var pTit = mk('span', 'font-size:13px;font-weight:800;color:#60a5fa;', '📤 Scan Out'); pTit.id = 'mlsSsPanelTitle';
+    var pBtns = mk('div', 'display:flex;align-items:center;gap:6px;');
+    var camB = mk('button', 'background:#1e293b;border:1px solid #38bdf8;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;color:#38bdf8;cursor:pointer;', '📷 कैमरा चालू करें');
+    camB.id = 'mlsSsCamToggleBtn'; camB.type = 'button'; camB.onclick = function(){ toggleMlsSsCamera(); };
+    var clsB = mk('button', 'background:#dc2626;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:11px;font-weight:800;cursor:pointer;', '✕ बंद');
+    clsB.type = 'button'; clsB.onclick = function(){ toggleMlsSsScanPanel(false); };
+    pBtns.appendChild(camB); pBtns.appendChild(clsB);
+    pTop.appendChild(pTit); pTop.appendChild(pBtns);
+    pnl.appendChild(pTop);
+
+    var sRow = mk('div', 'margin-bottom:8px;'); sRow.id = 'mlsSsStaffRow';
+    var sChips = mk('div', 'display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;'); sChips.id = 'mlsSsStaffChips';
+    sRow.appendChild(sChips); pnl.appendChild(sRow);
+
+    var cWrap = mk('div', 'display:none;position:relative;width:225px;height:225px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #22c55e;background:#000;'); cWrap.id = 'mlsSsCamWrap';
+    var vid = mk('video', 'width:100%;height:100%;object-fit:cover;'); vid.id = 'mlsSsVideo'; vid.playsInline = true; vid.autoplay = true; vid.muted = true;
+    var guide = mk('div', 'position:absolute;inset:24px;border:2px solid rgba(74,222,128,0.65);border-radius:12px;pointer-events:none;');
+    var laser = mk('div', 'position:absolute;left:16px;right:16px;top:50%;height:2.5px;background:#4ade80;opacity:0.35;pointer-events:none;'); laser.id = 'mlsSsLaserLine';
+    var badge = mk('div', 'position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;text-align:center;padding:3px 6px;border-radius:6px;', 'चौकोर बॉक्स में QR लाएँ'); badge.id = 'mlsSsLastScanBadge';
+    cWrap.appendChild(vid); cWrap.appendChild(guide); cWrap.appendChild(laser); cWrap.appendChild(badge);
+    pnl.appendChild(cWrap);
+
+    var stMsg = mk('div', 'margin-top:4px;font-size:13px;font-weight:800;color:#fbbf24;min-height:18px;text-align:center;'); stMsg.id = 'mlsSsScanStatusMsg';
+    pnl.appendChild(stMsg);
+    d.appendChild(pnl);
+
+    var pop = mk('div', 'display:none;position:fixed;top:42%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;min-width:285px;max-width:90%;padding:22px 24px;border-radius:20px;text-align:center;color:#fff;backdrop-filter:blur(10px);'); pop.id = 'mlsSsBigPopup';
+    pop.innerHTML = '<div id="mlsSsBigPopIcon" style="width:54px;height:54px;margin:0 auto 10px;border-radius:50%;border:2px solid #34d399;display:flex;align-items:center;justify-content:center;font-size:28px;">✅</div><div id="mlsSsBigPopStaff" style="font-size:16px;font-weight:900;color:#fde047;margin-bottom:8px;">👷 Staff</div><div id="mlsSsBigPopCode" style="display:inline-block;padding:6px 18px;border-radius:12px;border:1.5px solid #34d399;font-size:30px;font-weight:900;letter-spacing:2px;margin-bottom:8px;">AX001</div><div id="mlsSsBigPopText" style="font-size:14px;font-weight:800;color:#e2e8f0;margin-top:4px;">वापस जमा</div><div style="font-size:10px;color:#94a3b8;margin-top:10px;">बंद करने के लिए कहीं भी टैप करें</div>';
+    d.appendChild(pop);
+
+    var listB = mk('div', 'flex:1;overflow-y:auto;padding-bottom:76px;'); listB.id = 'mlsSsListBody';
+    d.appendChild(listB);
+
+    var foot = mk('div', 'position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:1fr 1fr;background:#0f172a;border-top:1.5px solid #1e293b;');
+    var bOut = mk('button', 'background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-right:1px solid #1e3a8a;padding:15px 8px;font-size:15px;font-weight:900;cursor:pointer;', '➕ Scan Out (दें)');
+    bOut.type = 'button'; bOut.onclick = function(){ openMlsSsScanMode('OUT'); };
+    var bRet = mk('button', 'background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:15px 8px;font-size:15px;font-weight:900;cursor:pointer;', '📷 Scan Return (लें)');
+    bRet.type = 'button'; bRet.onclick = function(){ openMlsSsScanMode('RETURN'); };
+    foot.appendChild(bOut); foot.appendChild(bRet);
+    d.appendChild(foot);
+
+    document.body.appendChild(d);
+    return d;
+  }
+
   window.openMlsStaffStockScreen = function(ev) {
     var e = ev || window.event;
     if (e) { try { e.preventDefault(); e.stopPropagation(); } catch(err) {} }
     if (window.closeMlsSideDrawer) window.closeMlsSideDrawer();
-    window.mlsGodownLocked = true;
-    var forceShow = function() {
-      if (!window.mlsGodownLocked) return;
-      var scr = document.getElementById('mlsStaffStockScreen');
-      if (scr) {
-        if (scr.parentElement !== document.body) document.body.appendChild(scr);
-        scr.style.setProperty('display', 'flex', 'important');
-        scr.style.setProperty('z-index', '2147483647', 'important');
-      }
-    };
-    forceShow();
-    if (!window._mlsGodownHashHooked) {
-      window._mlsGodownHashHooked = true;
-      window.addEventListener('hashchange', forceShow);
-    }
-    if (ssKeepOpenTimer) clearInterval(ssKeepOpenTimer);
-    var ticks = 0;
-    ssKeepOpenTimer = setInterval(function(){
-      forceShow();
-      ticks++;
-      if (ticks >= 25) { clearInterval(ssKeepOpenTimer); ssKeepOpenTimer = null; }
-    }, 80);
+    var scr = document.getElementById('mlsStaffStockScreen') || buildMlsSsFallbackDom();
+    if (scr.parentElement !== document.body) document.body.appendChild(scr);
+    scr.style.setProperty('display', 'flex', 'important');
+    scr.style.setProperty('z-index', '2147483647', 'important');
     ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
     loadMlsStaffStock();
     return false;
   };
+
 
    window.mlsStaffStockBack = function() {
     stopPendingAlarm();
