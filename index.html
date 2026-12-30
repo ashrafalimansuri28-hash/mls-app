@@ -7794,10 +7794,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       scr.style.setProperty('display', 'flex', 'important');
       scr.style.setProperty('z-index', '2147483647', 'important');
     }
+    setTimeout(function(){
+      var s2 = document.getElementById('mlsStaffStockScreen');
+      if (s2) { s2.style.setProperty('display', 'flex', 'important'); s2.style.setProperty('z-index', '2147483647', 'important'); }
+    }, 150);
     ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
     loadMlsStaffStock();
     return false;
   };
+
 
   
 
