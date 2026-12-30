@@ -7848,7 +7848,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         ssState.staffNames = res.staffNames || [];
         if (!localStorage.getItem('mls_godown_total_stock') && res.totalStock) ssState.totalStock = res.totalStock;
         renderStaffChips(); updateStockHeader(); renderMlsStaffStockView();
-      } else body.innerHTML = '<div style="padding:20px;color:#f87171;">त्रुटि: ' + ((res && res.error) || 'डेटा नहीं मिला') + '</div>';
+         } else if (body) { body.innerHTML = '<div style="padding:20px;color:#f87171;">त्रुटि: ' + ((res && res.error) || 'डेटा नहीं मिला') + '</div>'; }
+
     });
   };
   function renderStaffChips() {
