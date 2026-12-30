@@ -8216,7 +8216,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center;padding:6px 14px 10px;font-size:14px;"><div style="color:#fff;font-weight:900;">' + item.batteryCode + '</div><div style="color:#f87171;font-weight:800;">' + item.batteryCode + '</div><div style="color:#4ade80;font-weight:800;">' + (isPen ? '-' : item.batteryCode) + '</div><div>' + actBtn + '</div></div></div>';
     });
     body.innerHTML = h3;
-  };
+  }
 
   window.openMlsSsStaff = function(name) { ssState.selectedStaff = name; ssState.level = 2; renderMlsStaffStockView(); };
   window.openMlsSsStatus = function(st) { ssState.selectedStatus = st; ssState.level = 3; renderMlsStaffStockView(); };
