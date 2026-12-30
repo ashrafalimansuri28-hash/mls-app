@@ -8266,6 +8266,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   window.returnAllMlsSsStaff = function() {
     var stName = ssState.selectedStaff;
     if (!stName) return;
+    var penList = ssState.records.filter(function(r){ return r.staffName === stName && r.status === 'PENDING'; });
+    if (penList.length === 0) return;
+    showMlsSsGreenConfirm('क्या आप वाकई ' + stName + ' की सभी ' + penList.length + ' PENDING बैटरियाँ वापस गोदाम में जमा करना चाहते हैं?', '✅ हाँ, सभी जमा करें', function() {
+      playLaserScannerBeep('RETURN');
+      showBigPopup(true, stName, penList.length + ' बैटरी', 'सभी वापस जमा हो गईं!', false);
+      ssState.records.forEach(function(r){ if (r.staffName === stName && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; } });
+      renderMlsStaffStockView();
+      postSsApi({ type: 'RETURN_STAFF_STOCK', staffName: stName, returnAll: true }, function(res){
+        if (!res || !res.ok) alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+      });
+    });
+  };
 
 
 })();
