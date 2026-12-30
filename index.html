@@ -7787,11 +7787,20 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   window.openMlsStaffStockScreen = function() {
     if (window.closeMlsSideDrawer) window.closeMlsSideDrawer();
-    var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr) scr.style.display = 'flex';
+    var showGodown = function() {
+      var scr = document.getElementById('mlsStaffStockScreen');
+      if (scr) {
+        scr.style.setProperty('display', 'flex', 'important');
+        scr.style.setProperty('z-index', '999999', 'important');
+      }
+    };
+    showGodown();
+    setTimeout(showGodown, 50);
+    setTimeout(showGodown, 200);
     ssState.level = 1; ssState.selectedStaff = ''; ssState.selectedStatus = 'ALL';
     loadMlsStaffStock();
   };
+
 
   window.mlsStaffStockBack = function() {
     stopPendingAlarm();
