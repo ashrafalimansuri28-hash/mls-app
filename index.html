@@ -8359,46 +8359,53 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       '</div>';
     }).join('');
 
-    var win = window.open('', '_blank');
-    if (!win) { alert('कृपया पॉपअप अनुमति दें'); return; }
-    win.document.write('<html><head><title>' + sName + ' - Handover Slip</title>' +
+     var oldModal = document.getElementById('mlsv8PrintModal');
+    if (oldModal) oldModal.remove();
+
+    var modal = document.createElement('div');
+    modal.id = 'mlsv8PrintModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0f172a;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;';
+
+    modal.innerHTML =
       '<style>' +
-        '@page { size: A4 portrait; margin: 7mm; }' +
-        '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }' +
-        'body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 0; background: #ffffff; color: #0f172a; }' +
-        '.slip-box { border: 2.5px solid #1e3a8a; border-radius: 12px; overflow: hidden; box-sizing: border-box; background: #ffffff; }' +
-        '.top-banner { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #1d4ed8 100%); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 3px solid #f59e0b; }' +
-        '.badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }' +
-        '.badge-st { background: #2563eb; color: #fff; border: 1px solid #93c5fd; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 800; }' +
-        '.badge-cnt { background: #f59e0b; color: #0f172a; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 900; }' +
-        '.badge-dt { background: #059669; color: #fff; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 800; }' +
-        '.bat-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 10px 12px; }' +
-        '.sig-area { display: flex; justify-content: space-between; margin: 18px 14px 12px 14px; gap: 20px; }' +
-        '.sig-box { width: 42%; background: #f8fafc; border: 1.5px dashed #3b82f6; border-radius: 8px; padding: 24px 8px 6px 8px; text-align: center; font-size: 11.5px; font-weight: 900; color: #1e3a8a; }' +
-      '</style></head><body>' +
-      '<div class="slip-box">' +
-        '<div class="top-banner">' +
-          '<div>' +
-            '<div style="font-size:17px;font-weight:950;letter-spacing:0.5px;color:#fbbf24;">⚡ MUSHARRAF LIGHTING SOLUTION</div>' +
-            '<div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-top:1px;">गोदाम बैटरी हैंडओवर रसीद (Official Staff Stock Slip)</div>' +
-            '<div class="badge-row">' +
-              '<span class="badge-st">👷 स्टाफ: ' + sName + '</span>' +
-              '<span class="badge-cnt">🔋 कुल बैटरी: ' + items.length + '</span>' +
-              '<span class="badge-dt">🕒 ' + nowStr + '</span>' +
-            '</div>' +
-          '</div>' +
-          photoHtml +
-        '</div>' +
-        '<div class="bat-grid">' + gridHtml + '</div>' +
-        '<div class="sig-area">' +
-          '<div class="sig-box">✍️ गोदाम इंचार्ज के हस्ताक्षर</div>' +
-          '<div class="sig-box">✍️ स्टाफ के हस्ताक्षर (' + sName + ')</div>' +
-        '</div>' +
+        '@media print {' +
+          'body > *:not(#mlsv8PrintModal) { display: none !important; }' +
+          '#mlsv8PrintModal { position: static !important; background: #fff !important; }' +
+          '#mlsv8PrintTopBar { display: none !important; }' +
+          '#mlsv8PrintScroll { padding: 0 !important; overflow: visible !important; background: #fff !important; }' +
+          '@page { size: A4 portrait; margin: 7mm; }' +
+          '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }' +
+        '}' +
+      '</style>' +
+      '<div id="mlsv8PrintTopBar" style="background:#1e293b;border-bottom:2px solid #f59e0b;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">' +
+        '<button type="button" onclick="document.getElementById(\'mlsv8PrintModal\').remove()" style="background:#334155;color:#fff;border:1px solid #475569;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;">← वापस</button>' +
+        '<button type="button" onclick="window.print()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(22,163,74,0.5);">🖨️ प्रिंट / PDF सेव करें</button>' +
       '</div>' +
-      '<script>window.onload=function(){window.print();};<\/script>' +
-    '</body></html>');
-    win.document.close();
+      '<div id="mlsv8PrintScroll" style="flex:1;overflow-y:auto;padding:10px;background:#cbd5e1;">' +
+        '<div style="max-width:790px;margin:0 auto;border:2.5px solid #1e3a8a;border-radius:12px;overflow:hidden;background:#ffffff;color:#0f172a;">' +
+          '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#1d4ed8 100%);color:#ffffff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid #f59e0b;">' +
+            '<div>' +
+              '<div style="font-size:17px;font-weight:950;letter-spacing:0.5px;color:#fbbf24;">⚡ MUSHARRAF LIGHTING SOLUTION</div>' +
+              '<div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-top:1px;">गोदाम बैटरी हैंडओवर रसीद (Official Staff Stock Slip)</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
+                '<span style="background:#2563eb;color:#fff;border:1px solid #93c5fd;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;">👷 स्टाफ: ' + sName + '</span>' +
+                '<span style="background:#f59e0b;color:#0f172a;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:900;">🔋 कुल बैटरी: ' + items.length + '</span>' +
+                '<span style="background:#059669;color:#fff;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;">🕒 ' + nowStr + '</span>' +
+              '</div>' +
+            '</div>' +
+            photoHtml +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:10px 12px;">' + gridHtml + '</div>' +
+          '<div style="display:flex;justify-content:space-between;margin:18px 14px 12px 14px;gap:20px;">' +
+            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:24px 8px 6px 8px;text-align:center;font-size:11.5px;font-weight:900;color:#1e3a8a;">✍️ गोदाम इंचार्ज के हस्ताक्षर</div>' +
+            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:24px 8px 6px 8px;text-align:center;font-size:11.5px;font-weight:900;color:#1e3a8a;">✍️ स्टाफ के हस्ताक्षर (' + sName + ')</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
   }
+
 
   var origRender = window.renderMlsv8Main;
   if (typeof origRender === 'function') {
