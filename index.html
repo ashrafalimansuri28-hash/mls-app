@@ -8247,6 +8247,24 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     pBtn.style.cssText = 'display:none;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;';
     pBtn.onclick = function() { fileInp.click(); };
 
+      var delPhotoBtn = document.createElement('button');
+    delPhotoBtn.type = 'button';
+    delPhotoBtn.id = 'mlsv8DelPhotoBtn';
+    delPhotoBtn.innerText = '🗑️';
+    delPhotoBtn.title = 'फोटो हटाएं / Retake';
+    delPhotoBtn.style.cssText = 'display:none;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:6px 8px;font-size:11px;font-weight:800;cursor:pointer;';
+    delPhotoBtn.onclick = function() {
+      var tEl = document.getElementById('mlsv8Title');
+      var stName = (tEl ? tEl.innerText : '').replace('👷', '').trim();
+      var arr = window._mlsCratePhotos[stName] || [];
+      if (arr.length === 0) return;
+      if (confirm('क्या आप आखिरी फोटो हटाकर नई फोटो (Retake) लेना चाहते हैं?')) {
+        arr.pop();
+        window._mlsCratePhotos[stName] = arr;
+        enhanceStaffDetailUi();
+      }
+    };
+
     var pdfBtn = document.createElement('button');
     pdfBtn.type = 'button';
     pdfBtn.id = 'mlsv8PdfBtn';
@@ -8255,6 +8273,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     pdfBtn.onclick = function() { openStaffHandoverPdf(); };
 
     btnWrap.insertBefore(pdfBtn, btnWrap.firstChild);
+    btnWrap.insertBefore(delPhotoBtn, btnWrap.firstChild);
     btnWrap.insertBefore(pBtn, btnWrap.firstChild);
     btnWrap.insertBefore(fileInp, btnWrap.firstChild);
   }
@@ -8264,6 +8283,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var titleEl = document.getElementById('mlsv8Title');
     var bodyEl = document.getElementById('mlsv8ScrollBody');
     var pBtn = document.getElementById('mlsv8PhotoBtn');
+    var delBtn = document.getElementById('mlsv8DelPhotoBtn');
     var pdfBtn = document.getElementById('mlsv8PdfBtn');
     if (!titleEl || !bodyEl) return;
 
@@ -8273,6 +8293,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
     if (!isStaffOpen) {
       if (pBtn) pBtn.style.display = 'none';
+      if (delBtn) delBtn.style.display = 'none';
       if (pdfBtn) pdfBtn.style.display = 'none';
       return;
     }
@@ -8282,9 +8303,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       pBtn.style.display = 'inline-block';
       pBtn.innerText = pCnt > 0 ? ('📸 फोटो (' + pCnt + ')') : '📸 बॉक्स फोटो';
     }
+    if (delBtn) {
+      delBtn.style.display = pCnt > 0 ? 'inline-block' : 'none';
+    }
 
     var cards = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
     if (pdfBtn) pdfBtn.style.display = cards.length > 0 ? 'inline-block' : 'none';
+
 
     cards.forEach(function(card, idx) {
       if (card.querySelector('.mlsv8-sr-badge')) return;
@@ -8342,12 +8367,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (photos.length > 0) {
       photoHtml = '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;">' +
         photos.map(function(src){
-          return '<div style="padding:2px;background:linear-gradient(135deg,#f59e0b,#eab308);border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.2);">' +
-            '<img src="' + src + '" style="width:94px;height:68px;object-fit:cover;border-radius:6px;display:block;">' +
+          return '<div style="padding:2px;background:#ffffff;border:2px solid #f59e0b;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,0.25);">' +
+            '<img src="' + src + '" style="height:82px;width:auto;max-width:135px;object-fit:contain;border-radius:5px;display:block;background:#0f172a;">' +
           '</div>';
         }).join('') +
       '</div>';
     }
+
 
         var cnt = Math.max(1, items.length);
     var sheetW = 766;
