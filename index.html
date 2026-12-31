@@ -7585,939 +7585,310 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     })();
  </script>
 
-</div></div></div></div></div>
-<!-- ==================== GODOWN STAFF SCAN OUT & RETURN MODAL (CLEAN MASTER V4) ==================== -->
-
+<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (CLEAN MASTER V5) ================= -->
 <style>
-  @keyframes mlsLaserMove { 0%{top:10%;} 50%{top:88%;} 100%{top:10%;} }
-  @keyframes mlsPopScale { 0%{transform:translate(-50%,-50%) scale(0.82);opacity:0;} 100%{transform:translate(-50%,-50%) scale(1);opacity:1;} }
-  @keyframes mlsAlarmPulse {
-    0%, 49% { background: rgba(220, 38, 38, 0.98); border-color: #ffffff; box-shadow: 0 0 36px rgba(239,68,68,1), 0 16px 40px rgba(0,0,0,0.9); }
-    50%, 100% { background: rgba(22, 163, 74, 0.98); border-color: #fde047; box-shadow: 0 0 36px rgba(34,197,94,1), 0 16px 40px rgba(0,0,0,0.9); }
-  }
-  .mls-ss-chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:20px; padding:8px 15px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+  @keyframes mlsLaserMove { 0%{top:10%;} 50%{top:86%;} 100%{top:10%;} }
+  @keyframes mlsPopScale { 0%{transform:translate(-50%,-50%) scale(0.85);opacity:0;} 100%{transform:translate(-50%,-50%) scale(1);opacity:1;} }
+  .mls-ss-chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:20px; padding:8px 14px; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; transition:0.15s; }
   .mls-ss-chip.active { background:#2563eb; color:#fff; border-color:#60a5fa; box-shadow:0 0 12px rgba(37,99,235,0.65); }
-  .mls-ss-alarm-blink { animation: mlsAlarmPulse 0.34s infinite linear !important; }
+  .mls-ss-tab { flex:1; padding:10px; border-radius:10px; border:1px solid #334155; font-size:14px; font-weight:800; cursor:pointer; background:#0f172a; color:#94a3b8; }
+  .mls-ss-tab.out-active { background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border-color:#60a5fa; }
+  .mls-ss-tab.in-active { background:linear-gradient(135deg,#059669,#047857); color:#fff; border-color:#34d399; }
 </style>
 
-<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:2147483646;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;">
+<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:2147483646;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
   <!-- Top Header -->
   <div style="background:linear-gradient(180deg,#151c2c 0%,#0f1522 100%);border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <button type="button" onclick="mlsStaffStockBack()" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;">←</button>
-        <div id="mlsSsBreadcrumb" style="font-size:14px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👷 Staff_Name</div>
+        <button type="button" onclick="mlsStaffStockBack()" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:800;cursor:pointer;">← वापस</button>
+        <div id="mlsssBreadcrumb" style="font-size:15px;font-weight:900;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🏭 गोदाम स्टॉक</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button type="button" id="mlsSsReturnAllHeaderBtn" onclick="returnAllMlsssStaff()" style="display:none;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">✅ सभी जमा करें</button>
-        <button type="button" onclick="editMlsGodownTotalStock()" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:10px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;">⚙ स्टॉक</button>
-        <button type="button" onclick="loadMlsStaffStockData(true)" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">↻</button>
-        <button type="button" onclick="closeMlsStaffStockScreen()" style="background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:800;cursor:pointer;">✕ बंद</button>
+        <button type="button" id="mlsssReturnAllHeaderBtn" onclick="returnAllMlsssStaff()" style="display:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">✅ सब जमा</button>
+        <button type="button" onclick="loadMlsssData(true)" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">🔄 रिफ्रेश</button>
       </div>
     </div>
 
-    <!-- 3 Live Counter Boxes -->
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-      <div style="background:#111827;border:1px solid #1e293b;border-radius:12px;padding:8px 6px;text-align:center;">
-        <div style="font-size:11px;font-weight:700;color:#94a3b8;">📦 कुल STOCK</div>
-        <div id="mlsSsTotalVal" style="font-size:20px;font-weight:900;color:#f8fafc;margin-top:2px;">300</div>
+    <!-- Summary Counters -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+      <div style="background:#111827;border:1px solid #1f2937;border-radius:10px;padding:6px 8px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;font-weight:700;">कुल स्टॉक</div>
+        <div id="mlsssTotalStock" style="font-size:16px;font-weight:900;color:#60a5fa;">300</div>
       </div>
-      <div style="background:#1c1917;border:1px solid #78350f;border-radius:12px;padding:8px 6px;text-align:center;">
-        <div style="font-size:11px;font-weight:700;color:#fbbf24;">📤 बाहर OUT</div>
-        <div id="mlsSsOutVal" style="font-size:20px;font-weight:900;color:#f59e0b;margin-top:2px;">0</div>
+      <div style="background:#111827;border:1px solid #1f2937;border-radius:10px;padding:6px 8px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;font-weight:700;">स्टाफ के पास (OUT)</div>
+        <div id="mlsssOutStock" style="font-size:16px;font-weight:900;color:#f59e0b;">0</div>
       </div>
-      <div style="background:#052e16;border:1px solid #14532d;border-radius:12px;padding:8px 6px;text-align:center;">
-        <div style="font-size:11px;font-weight:700;color:#86efac;">✅ गोदाम AVAIL</div>
-        <div id="mlsSsAvailVal" style="font-size:20px;font-weight:900;color:#4ade80;margin-top:2px;">300</div>
+      <div style="background:#111827;border:1px solid #1f2937;border-radius:10px;padding:6px 8px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;font-weight:700;">गोदाम में बाकी</div>
+        <div id="mlsssAvailStock" style="font-size:16px;font-weight:900;color:#34d399;">300</div>
       </div>
+    </div>
+
+    <!-- Staff Horizontal Chips -->
+    <div id="mlsssStaffChips" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;"></div>
+  </div>
+
+  <!-- Mode Switch & Scanner Area -->
+  <div style="padding:10px 12px;background:#0f172a;border-bottom:1px solid #1e293b;flex-shrink:0;">
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <button type="button" id="mlsssTabOut" class="mls-ss-tab out-active" onclick="setMlsssMode('OUT')">📤 स्टाफ को दें (OUT)</button>
+      <button type="button" id="mlsssTabIn" class="mls-ss-tab" onclick="setMlsssMode('IN')">📥 वापस गोदाम (IN)</button>
+    </div>
+
+    <!-- Camera Preview Box -->
+    <div id="mlsssCamWrap" style="display:none;position:relative;width:100%;max-width:340px;height:190px;margin:0 auto 10px auto;border-radius:14px;overflow:hidden;border:2px solid #3b82f6;background:#000;">
+      <video id="mlsssVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
+      <div style="position:absolute;left:12%;right:12%;height:2px;background:#22c55e;box-shadow:0 0 10px #22c55e;animation:mlsLaserMove 2s infinite ease-in-out;"></div>
+      <button type="button" onclick="stopMlsssCamera()" style="position:absolute;top:8px;right:8px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;">✖ कैमरा बंद</button>
+    </div>
+
+    <!-- Manual + Camera Controls -->
+    <div style="display:flex;gap:8px;">
+      <input type="text" id="mlsssBatteryInput" placeholder="बैटरी नंबर (जैसे A001)" style="flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:800;text-transform:uppercase;outline:none;" onkeydown="if(event.key==='Enter') handleMlsssManualSubmit()">
+      <button type="button" onclick="handleMlsssManualSubmit()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:0 16px;font-size:14px;font-weight:900;cursor:pointer;">OK</button>
+      <button type="button" id="mlsssCamBtn" onclick="toggleMlsssCamera()" style="background:#059669;color:#fff;border:none;border-radius:10px;padding:0 14px;font-size:18px;cursor:pointer;" title="QR स्कैनर चालू करें">📷</button>
     </div>
   </div>
 
-  <!-- Scanner Panel -->
-  <div id="mlsSsScannerPanel" style="display:none;background:#0f172a;border-bottom:2px solid #2563eb;padding:10px 12px;flex-shrink:0;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-      <div id="mlsSsScanModeTitle" style="font-size:14px;font-weight:900;color:#60a5fa;">📤 Scan Out</div>
-      <button type="button" onclick="closeMlsssScanner()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕ स्कैनर बंद</button>
-    </div>
-
-    <div id="mlsSsStaffRow" style="margin-bottom:8px;">
-      <div id="mlsssStaffChips" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;"></div>
-    </div>
-
-    <div id="mlsSsCamWrap" style="display:none;position:relative;width:220px;height:220px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #3b82f6;background:#000;">
-      <video id="mlsssVideo" playsinline autoplay muted style="width:100%;height:100%;object-fit:cover;"></video>
-      <div style="position:absolute;inset:22px;border:2px solid rgba(74,222,128,0.7);border-radius:12px;pointer-events:none;"></div>
-      <div id="mlsSsLaserLine" style="position:absolute;left:16px;right:16px;top:50%;height:2.5px;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:mlsLaserMove 1.8s infinite ease-in-out;pointer-events:none;"></div>
-      <div id="mlsSsLastScanBadge" style="position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;text-align:center;">चौकोर बॉक्स में QR लाएँ</div>
-    </div>
-
-    <div style="display:flex;gap:6px;margin-top:6px;">
-      <input type="text" id="mlsSsManualInput" placeholder="बैटरी नंबर लिखें (जैसे AX001)..." style="flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;text-transform:uppercase;outline:none;" onkeydown="if(event.key==='Enter')submitMlsssManualCode()">
-      <button type="button" onclick="submitMlsssManualCode()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;">OK</button>
-    </div>
-
-    <div id="mlsssScanStatusMsg" style="margin-top:5px;font-size:13px;font-weight:800;color:#fbbf24;min-height:18px;text-align:center;"></div>
-  </div>
-
-  <!-- Big Center Popup -->
-  <div id="mlsSsBigPopup" onclick="closeMlsssPopup()" style="display:none;position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;min-width:280px;max-width:90%;background:rgba(6,78,59,0.98);border:2px solid #34d399;border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.85);animation:mlsPopScale 0.16s ease-out;">
-    <div id="mlsSsBigPopIcon" style="width:52px;height:52px;margin:0 auto 8px;border-radius:50%;border:2px solid #34d399;display:flex;align-items:center;justify-content:center;font-size:26px;">✅</div>
-    <div id="mlsSsBigPopStaff" style="font-size:16px;font-weight:900;color:#fde047;margin-bottom:6px;">👷 Staff</div>
-    <div id="mlsSsBigPopCode" style="display:inline-block;padding:6px 18px;border-radius:12px;border:1.5px solid #34d399;font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;">AX001</div>
-    <div id="mlsSsBigPopText" style="font-size:14px;font-weight:800;color:#e2e8f0;margin-top:6px;">वापस जमा (RETURNED)</div>
-    <div style="font-size:10px;color:#94a3b8;margin-top:8px;">बंद करने के लिए कहीं भी टैप करें</div>
-  </div>
-
-  <!-- 3-Level Drill-Down List Body -->
-  <div id="mlsSsListBody" style="flex:1;overflow-y:auto;padding-bottom:84px;"></div>
-
-  <!-- Full-width 50% + 50% Bottom Bar -->
-  <div style="position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #334155;background:#0f172a;">
-    <button type="button" onclick="openMlsssMode('OUT')" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-right:1px solid #334155;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
-      <span style="font-size:18px;">➕</span><span>Scan Out (दें)</span>
-    </button>
-    <button type="button" onclick="openMlsssMode('RETURN')" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
-      <span style="font-size:18px;">📷</span><span>Scan Return (लें)</span>
-    </button>
+  <!-- Pending List Body -->
+  <div style="flex:1;overflow-y:auto;padding:10px 12px;">
+    <div id="mlsssListHeader" style="font-size:13px;font-weight:800;color:#94a3b8;margin-bottom:8px;">PENDING बैटरियां:</div>
+    <div id="mlsssRecordsList" style="display:flex;flex-direction:column;gap:8px;"></div>
   </div>
 </div>
-</div></div></div></div></body>
+
+<!-- Big Flash Feedback Popup -->
+<div id="mlsssBigPopup" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;background:#065f46;color:#fff;border:3px solid #34d399;border-radius:18px;padding:18px 24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.85);min-width:240px;animation:mlsPopScale 0.18s ease-out;">
+  <div id="mlsssPopTitle" style="font-size:14px;font-weight:800;opacity:0.9;"></div>
+  <div id="mlsssPopCode" style="font-size:28px;font-weight:950;margin:4px 0;letter-spacing:1px;"></div>
+  <div id="mlsssPopSub" style="font-size:13px;font-weight:800;"></div>
+</div>
 
 <script>
 (function(){
   var ssState = {
-    isOpen: false,
     mode: 'OUT',
-    level: 1,
     selectedStaff: '',
-    activeOutStaff: '',
-    selectedStatus: 'ALL',
-    records: [],
     staffNames: [],
-    totalStock: Number(localStorage.getItem('mls_godown_total_stock')) || 300,
+    records: [],
+    totalStock: 300,
     camStream: null,
     camTimer: null,
-    lastCode: '',
-    lastCodeTime: 0,
-    popTimer: null,
-    alarmTimer: null
+    lastScanCode: '',
+    lastScanTime: 0
   };
 
-  function el(tag, css, text) {
-    var node = document.createElement(tag);
-    if (css) node.style.cssText = css;
-    if (text !== undefined && text !== null) node.textContent = text;
-    return node;
+  function getApiUrl() {
+    if (typeof SCRIPT_URL !== 'undefined' && SCRIPT_URL) return SCRIPT_URL;
+    if (typeof GAS_URL !== 'undefined' && GAS_URL) return GAS_URL;
+    if (window.MLS_API_URL) return window.MLS_API_URL;
+    return '';
   }
 
-  var ssOpenLockUntil = 0;
-
-  function ensureMlsSsDom() {
-    var existing = document.getElementById('mlsStaffStockScreen');
-    if (existing) {
-      if (existing.parentNode !== document.body) document.body.appendChild(existing);
-      return existing;
-    }
-
-    if (!document.getElementById('mlsSsDynStyle')) {
-      var st = document.createElement('style');
-      st.id = 'mlsSsDynStyle';
-      st.textContent = '@keyframes mlsLaserMove{0%{top:10%;}50%{top:88%;}100%{top:10%;}}'
-        + '@keyframes mlsPopScale{0%{transform:translate(-50%,-50%) scale(0.82);opacity:0;}100%{transform:translate(-50%,-50%) scale(1);opacity:1;}}'
-        + '@keyframes mlsAlarmPulse{0%,49%{background:rgba(220,38,38,0.98);border-color:#fff;box-shadow:0 0 36px rgba(239,68,68,1);}50%,100%{background:rgba(22,163,74,0.98);border-color:#fde047;box-shadow:0 0 36px rgba(34,197,94,1);}}'
-        + '.mls-ss-chip{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:20px;padding:8px 15px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;}'
-        + '.mls-ss-chip.active{background:#2563eb;color:#fff;border-color:#60a5fa;box-shadow:0 0 12px rgba(37,99,235,0.65);}'
-        + '.mls-ss-alarm-blink{animation:mlsAlarmPulse 0.34s infinite linear !important;}';
-      document.head.appendChild(st);
-    }
-
-    var root = el('div', 'display:none;position:fixed;inset:0;z-index:2147483646;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;');
-    root.id = 'mlsStaffStockScreen';
-
-    var hdr = el('div', 'background:linear-gradient(180deg,#151c2c 0%,#0f1522 100%);border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;');
-    var topBar = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;');
-
-    var leftBox = el('div', 'display:flex;align-items:center;gap:8px;min-width:0;');
-    var btnBack = el('button', 'background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;', '←');
-    btnBack.type = 'button';
-    btnBack.onclick = function() { window.mlsStaffStockBack(); };
-    var bcd = el('div', 'font-size:14px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', '👷 Staff_Name');
-    bcd.id = 'mlsSsBreadcrumb';
-    leftBox.appendChild(btnBack);
-    leftBox.appendChild(bcd);
-
-    var rightBox = el('div', 'display:flex;align-items:center;gap:6px;flex-shrink:0;');
-    var btnRetAll = el('button', 'display:none;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;', '✅ सभी जमा करें');
-    btnRetAll.type = 'button';
-    btnRetAll.id = 'mlsSsReturnAllHeaderBtn';
-    btnRetAll.onclick = function() { window.returnAllMlsssStaff(); };
-
-    var btnStock = el('button', 'background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:10px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;', '⚙ स्टॉक');
-    btnStock.type = 'button';
-    btnStock.onclick = function() { window.editMlsGodownTotalStock(); };
-
-    var btnRef = el('button', 'background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;', '↻');
-    btnRef.type = 'button';
-    btnRef.onclick = function() { window.loadMlsStaffStockData(true); };
-
-    var btnCls = el('button', 'background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:800;cursor:pointer;', '✕ बंद');
-    btnCls.type = 'button';
-    btnCls.onclick = function() { window.closeMlsStaffStockScreen(false); };
-
-    rightBox.appendChild(btnRetAll);
-    rightBox.appendChild(btnStock);
-    rightBox.appendChild(btnRef);
-    rightBox.appendChild(btnCls);
-    topBar.appendChild(leftBox);
-    topBar.appendChild(rightBox);
-    hdr.appendChild(topBar);
-
-    var cntGrid = el('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;');
-    var c1 = el('div', 'background:#111827;border:1px solid #1e293b;border-radius:12px;padding:8px 6px;text-align:center;');
-    c1.appendChild(el('div', 'font-size:11px;font-weight:700;color:#94a3b8;', '📦 कुल STOCK'));
-    var vTot = el('div', 'font-size:20px;font-weight:900;color:#f8fafc;margin-top:2px;', '300');
-    vTot.id = 'mlsSsTotalVal';
-    c1.appendChild(vTot);
-
-    var c2 = el('div', 'background:#1c1917;border:1px solid #78350f;border-radius:12px;padding:8px 6px;text-align:center;');
-    c2.appendChild(el('div', 'font-size:11px;font-weight:700;color:#fbbf24;', '📤 बाहर OUT'));
-    var vOut = el('div', 'font-size:20px;font-weight:900;color:#f59e0b;margin-top:2px;', '0');
-    vOut.id = 'mlsSsOutVal';
-    c2.appendChild(vOut);
-
-    var c3 = el('div', 'background:#052e16;border:1px solid #14532d;border-radius:12px;padding:8px 6px;text-align:center;');
-    c3.appendChild(el('div', 'font-size:11px;font-weight:700;color:#86efac;', '✅ गोदाम AVAIL'));
-    var vAvl = el('div', 'font-size:20px;font-weight:900;color:#4ade80;margin-top:2px;', '300');
-    vAvl.id = 'mlsSsAvailVal';
-    c3.appendChild(vAvl);
-
-    cntGrid.appendChild(c1);
-    cntGrid.appendChild(c2);
-    cntGrid.appendChild(c3);
-    hdr.appendChild(cntGrid);
-    root.appendChild(hdr);
-
-    var sPanel = el('div', 'display:none;background:#0f172a;border-bottom:2px solid #2563eb;padding:10px 12px;flex-shrink:0;');
-    sPanel.id = 'mlsSsScannerPanel';
-    var sTop = el('div', 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;');
-    var sTitle = el('div', 'font-size:14px;font-weight:900;color:#60a5fa;', '📤 Scan Out');
-    sTitle.id = 'mlsSsScanModeTitle';
-    var sClose = el('button', 'background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;', '✕ स्कैनर बंद');
-    sClose.type = 'button';
-    sClose.onclick = function() { window.closeMlsssScanner(); };
-    sTop.appendChild(sTitle);
-    sTop.appendChild(sClose);
-    sPanel.appendChild(sTop);
-
-    var sStaffRow = el('div', 'margin-bottom:8px;');
-    sStaffRow.id = 'mlsSsStaffRow';
-    var sChips = el('div', 'display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;');
-    sChips.id = 'mlsssStaffChips';
-    sStaffRow.appendChild(sChips);
-    sPanel.appendChild(sStaffRow);
-
-    var camWrap = el('div', 'display:none;position:relative;width:220px;height:220px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #3b82f6;background:#000;');
-    camWrap.id = 'mlsSsCamWrap';
-    var vid = document.createElement('video');
-    vid.id = 'mlsssVideo';
-    vid.setAttribute('playsinline', '');
-    vid.setAttribute('autoplay', '');
-    vid.setAttribute('muted', '');
-    vid.muted = true;
-    vid.style.cssText = 'width:100%;height:100%;object-fit:cover;';
-    var frameBox = el('div', 'position:absolute;inset:22px;border:2px solid rgba(74,222,128,0.7);border-radius:12px;pointer-events:none;');
-    var laser = el('div', 'position:absolute;left:16px;right:16px;top:50%;height:2.5px;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:mlsLaserMove 1.8s infinite ease-in-out;pointer-events:none;');
-    laser.id = 'mlsSsLaserLine';
-    var badge = el('div', 'position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;text-align:center;', 'चौकोर बॉक्स में QR लाएँ');
-    badge.id = 'mlsSsLastScanBadge';
-    camWrap.appendChild(vid);
-    camWrap.appendChild(frameBox);
-    camWrap.appendChild(laser);
-    camWrap.appendChild(badge);
-    sPanel.appendChild(camWrap);
-
-    var manRow = el('div', 'display:flex;gap:6px;margin-top:6px;');
-    var manInp = el('input', 'flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;text-transform:uppercase;outline:none;');
-    manInp.type = 'text';
-    manInp.id = 'mlsSsManualInput';
-    manInp.placeholder = 'बैटरी नंबर लिखें (जैसे AX001)...';
-    manInp.onkeydown = function(e) { if (e.key === 'Enter') window.submitMlsssManualCode(); };
-    var manBtn = el('button', 'background:#2563eb;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;', 'OK');
-    manBtn.type = 'button';
-    manBtn.onclick = function() { window.submitMlsssManualCode(); };
-    manRow.appendChild(manInp);
-    manRow.appendChild(manBtn);
-    sPanel.appendChild(manRow);
-
-    var sMsg = el('div', 'margin-top:5px;font-size:13px;font-weight:800;color:#fbbf24;min-height:18px;text-align:center;');
-    sMsg.id = 'mlsssScanStatusMsg';
-    sPanel.appendChild(sMsg);
-    root.appendChild(sPanel);
-
-    var pop = el('div', 'display:none;position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;min-width:280px;max-width:90%;background:rgba(6,78,59,0.98);border:2px solid #34d399;border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.85);animation:mlsPopScale 0.16s ease-out;');
-    pop.id = 'mlsSsBigPopup';
-    pop.onclick = function() { window.closeMlsssPopup(); };
-    var pIcon = el('div', 'width:52px;height:52px;margin:0 auto 8px;border-radius:50%;border:2px solid #34d399;display:flex;align-items:center;justify-content:center;font-size:26px;', '✅');
-    pIcon.id = 'mlsSsBigPopIcon';
-    var pStaff = el('div', 'font-size:16px;font-weight:900;color:#fde047;margin-bottom:6px;', '👷 Staff');
-    pStaff.id = 'mlsSsBigPopStaff';
-    var pCode = el('div', 'display:inline-block;padding:6px 18px;border-radius:12px;border:1.5px solid #34d399;font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;', 'AX001');
-    pCode.id = 'mlsSsBigPopCode';
-    var pTxt = el('div', 'font-size:14px;font-weight:800;color:#e2e8f0;margin-top:6px;', 'वापस जमा');
-    pTxt.id = 'mlsSsBigPopText';
-    pop.appendChild(pIcon);
-    pop.appendChild(pStaff);
-    pop.appendChild(pCode);
-    pop.appendChild(pTxt);
-    pop.appendChild(el('div', 'font-size:10px;color:#94a3b8;margin-top:8px;', 'बंद करने के लिए कहीं भी टैप करें'));
-    root.appendChild(pop);
-
-    var listBody = el('div', 'flex:1;overflow-y:auto;padding-bottom:84px;');
-    listBody.id = 'mlsSsListBody';
-    root.appendChild(listBody);
-
-    var btm = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #334155;background:#0f172a;');
-    var bOut = el('button', 'background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-right:1px solid #334155;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;', '➕ Scan Out (दें)');
-    bOut.type = 'button';
-    bOut.onclick = function() { window.openMlsssMode('OUT'); };
-    var bRet = el('button', 'background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;', '📷 Scan Return (लें)');
-    bRet.type = 'button';
-    bRet.onclick = function() { window.openMlsssMode('RETURN'); };
-    btm.appendChild(bOut);
-    btm.appendChild(bRet);
-    root.appendChild(btm);
-
-    document.body.appendChild(root);
-    return root;
+  function getUserEmail() {
+    return (localStorage.getItem('mls_user_email') || localStorage.getItem('userEmail') || '').trim();
   }
 
-  function pushSsHistoryTrap() {
+  function postssApi(payload, cb) {
+    var url = getApiUrl();
+    if (!url) { alert('API URL नहीं मिला!'); return; }
+    payload.email = getUserEmail();
+    payload.viewAs = localStorage.getItem('mls_view_as') || '';
+    fetch(url, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); })
+      .then(function(res){ if (cb) cb(res); })
+      .catch(function(err){ if (cb) cb({ ok: false, error: err.message }); });
+  }
+
+  function playBeep(type) {
     try {
-      if (!history.state || !history.state.mlsGodownTrap) {
-        history.pushState({ mlsGodownTrap: true }, '', location.href);
-      }
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = (type === 'ERR') ? 220 : (type === 'RETURN' ? 660 : 880);
+      gain.gain.value = 0.15;
+      osc.start();
+      setTimeout(function(){ osc.stop(); ctx.close(); }, type === 'ERR' ? 280 : 120);
     } catch(e) {}
   }
 
-  window.addEventListener('popstate', function(ev) {
-    if (!ssState.isOpen) return;
-    if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    if (Date.now() < ssOpenLockUntil) {
-      pushSsHistoryTrap();
-      var s = ensureMlsSsDom();
-      if (s) s.style.display = 'flex';
-      return;
-    }
-    var pop = document.getElementById('mlsSsBigPopup');
-    var panel = document.getElementById('mlsSsScannerPanel');
-
-    if (pop && pop.style.display !== 'none') {
-      closeMlsssPopup();
-      pushSsHistoryTrap();
-      return;
-    }
-    if (panel && panel.style.display !== 'none') {
-      closeMlsssScanner();
-      pushSsHistoryTrap();
-      return;
-    }
-    if (ssState.level === 3) {
-      ssState.level = 2;
-      renderMlsStaffStockView();
-      pushSsHistoryTrap();
-      return;
-    }
-    if (ssState.level === 2) {
-      ssState.level = 1;
-      ssState.selectedStaff = '';
-      renderMlsStaffStockView();
-      pushSsHistoryTrap();
-      return;
-    }
-    closeMlsStaffStockScreen(true);
-  }, true);
-
-  function postSsApi(payload, cb) {
-    if (typeof window.callMlsPostApi === 'function') window.callMlsPostApi(payload, cb);
-    else if (typeof callMlsPostApi === 'function') callMlsPostApi(payload, cb);
-    else cb({ ok: false, error: 'API उपलब्ध नहीं है' });
+  function showBigPopup(ok, title, code, sub) {
+    var el = document.getElementById('mlsssBigPopup');
+    el.style.background = ok ? '#065f46' : '#7f1d1d';
+    el.style.borderColor = ok ? '#34d399' : '#f87171';
+    document.getElementById('mlsssPopTitle').innerText = title || '';
+    document.getElementById('mlsssPopCode').innerText = code || '';
+    document.getElementById('mlsssPopSub').innerText = sub || '';
+    el.style.display = 'block';
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.style.display = 'none'; }, 1300);
   }
 
-  function playLaserScannerBeep(type) {
-    try {
-      if (navigator.vibrate) {
-        if (type === 'OUT') navigator.vibrate(120);
-        else if (type === 'RETURN') navigator.vibrate(90);
-        else navigator.vibrate(250);
-      }
-    } catch(e) {}
-    try {
-      var ctx = window.AudioContext || window.webkitAudioContext;
-      if (!ctx) return;
-      ctx = new ctx();
-      function laserPulse(freq, start, dur) {
-        var osc = ctx.createOscillator(), g = ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
-        g.gain.setValueAtTime(0.45, ctx.currentTime + start);
-        g.gain.setValueAtTime(0.45, ctx.currentTime + start + dur - 0.015);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(ctx.currentTime + start);
-        osc.stop(ctx.currentTime + start + dur);
-      }
-      if (type === 'OUT') {
-        laserPulse(2400, 0, 0.085);
-        laserPulse(2400, 0.12, 0.095);
-      } else if (type === 'RETURN') {
-        laserPulse(2100, 0, 0.085);
-        laserPulse(2850, 0.12, 0.105);
-      } else {
-        laserPulse(1850, 0, 0.085);
-        laserPulse(1850, 0.12, 0.085);
-        laserPulse(1850, 0.24, 0.11);
-      }
-      setTimeout(function(){ try { ctx.close(); } catch(e){} }, 550);
-    } catch(e) {}
+  function isValidBatteryCode(code) {
+    return /^[A-Z]{1,2}(00[1-9]|0[1-9][0-9]|100)$/.test(code);
   }
 
-  window.closeMlsssPopup = function() {
-    if (ssState.popTimer) { clearTimeout(ssState.popTimer); ssState.popTimer = null; }
-    if (ssState.alarmTimer) { clearInterval(ssState.alarmTimer); ssState.alarmTimer = null; }
-    var box = document.getElementById('mlsSsBigPopup');
-    if (box) {
-      box.classList.remove('mls-ss-alarm-blink');
-      box.style.display = 'none';
-    }
-  };
-
-  function showBigPopup(isOk, staffName, code, msgText, stickyAlarm) {
-    closeMlsssPopup();
-    var box = document.getElementById('mlsSsBigPopup');
-    if (!box) return;
-    box.classList.remove('mls-ss-alarm-blink');
-    box.style.background = isOk ? 'rgba(6,78,59,0.98)' : 'rgba(127,29,29,0.98)';
-    box.style.borderColor = isOk ? '#34d399' : '#f87171';
-    document.getElementById('mlsSsBigPopIcon').textContent = isOk ? '✅' : '⚠️';
-    document.getElementById('mlsSsBigPopStaff').textContent = staffName ? ('👷 ' + staffName) : 'गोदाम स्टॉक';
-    document.getElementById('mlsSsBigPopCode').textContent = code || '';
-    document.getElementById('mlsSsBigPopText').textContent = msgText || '';
-    box.style.display = 'block';
-
-    if (stickyAlarm) {
-      box.classList.add('mls-ss-alarm-blink');
-      playLaserScannerBeep('ERR');
-      ssState.alarmTimer = setInterval(function(){ playLaserScannerBeep('ERR'); }, 2200);
-    } else {
-      ssState.popTimer = setTimeout(function(){ closeMlsssPopup(); }, 1500);
-    }
-  }
-
-  var ssOpenLockUntil = 0;
-
-  window.addEventListener('popstate', function(ev) {
-    if (ssState.isOpen && Date.now() < ssOpenLockUntil) {
-      if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-      pushSsHistoryTrap();
-      var s = document.getElementById('mlsStaffStockScreen');
-      if (s) s.style.display = 'flex';
-    }
-  }, true);
-
-  window.addEventListener('hashchange', function(ev) {
-    if (!ssState.isOpen) return;
-    if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-    var s = document.getElementById('mlsStaffStockScreen');
-    if (s) s.style.display = 'flex';
-  }, true);
-
-  document.addEventListener('click', function(ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest('#mlsMenuStaffStockBtn') : null;
-    if (btn) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      ev.stopImmediatePropagation();
-      window.openMlsStaffStockScreen(ev);
-    }
-  }, true);
-
-  setInterval(function(){
-    if (!ssState.isOpen) return;
-    var scr = ensureMlsSsDom();
-    if (scr) {
-      if (scr.parentNode !== document.body) document.body.appendChild(scr);
-      if (scr.style.display !== 'flex') scr.style.setProperty('display', 'flex', 'important');
-      scr.style.visibility = 'visible';
-      scr.style.opacity = '1';
-    }
-  }, 150);
-
-  window.openMlsStaffStockScreen = function(ev) {
-    if (ev && ev.preventDefault) ev.preventDefault();
-    if (ev && ev.stopPropagation) ev.stopPropagation();
-    if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-    ssOpenLockUntil = Date.now() + 900;
-    ssState.isOpen = true;
-    ssState.level = 1;
-    ssState.selectedStaff = '';
-
-    var drw = document.getElementById('mlsSideDrawer') || document.querySelector('.mls-side-drawer');
-    if (drw) drw.classList.remove('open', 'active', 'show');
-    var ovl = document.getElementById('mlsSideDrawerOverlay') || document.querySelector('.mls-drawer-overlay');
-    if (ovl) { ovl.classList.remove('open', 'active', 'show'); ovl.style.display = 'none'; }
-    if (typeof window.closeMlsSideDrawer === 'function') {
-      try { window.closeMlsSideDrawer(); } catch(e) {}
-    }
-
-    var scr = ensureMlsSsDom();
-    if (scr) {
-      scr.style.cssText = 'display:flex !important;position:fixed !important;inset:0 !important;z-index:2147483646 !important;background:#0b0f17 !important;color:#f1f5f9 !important;flex-direction:column !important;font-family:system-ui,-apple-system,sans-serif !important;overflow:hidden !important;';
-    }
-
-    setTimeout(function() {
-      ssState.isOpen = true;
-      pushSsHistoryTrap();
-      var s2 = ensureMlsSsDom();
-      if (s2) s2.style.setProperty('display', 'flex', 'important');
-    }, 350);
-
-    renderMlsStaffStockView();
-    loadMlsStaffStockData(true);
-  };
-
-
-  window.closeMlsStaffStockScreen = function(fromPopstate) {
-    if (fromPopstate && Date.now() < ssOpenLockUntil) {
-      ssState.isOpen = true;
-      pushSsHistoryTrap();
-      return;
-    }
-    ssState.isOpen = false;
-    closeMlsssScanner();
-    closeMlsssPopup();
+  window.openMlsStaffStockScreen = function() {
     var scr = document.getElementById('mlsStaffStockScreen');
-    if (scr) scr.style.setProperty('display', 'none', 'important');
-    if (!fromPopstate && history.state && history.state.mlsGodownTrap) {
-      try { history.back(); } catch(e) {}
+    if (scr) {
+      scr.style.display = 'flex';
+      loadMlsssData(true);
     }
   };
-
 
   window.mlsStaffStockBack = function() {
-    var pop = document.getElementById('mlsSsBigPopup');
-    var panel = document.getElementById('mlsSsScannerPanel');
-    if (pop && pop.style.display !== 'none') {
-      closeMlsssPopup();
-      return;
-    }
-    if (panel && panel.style.display !== 'none') {
-      closeMlsssScanner();
-      return;
-    }
-    if (ssState.level === 3) {
-      ssState.level = 2;
-      renderMlsStaffStockView();
-    } else if (ssState.level === 2) {
-      ssState.level = 1;
-      ssState.selectedStaff = '';
-      renderMlsStaffStockView();
-    } else {
-      closeMlsStaffStockScreen(false);
-    }
+    stopMlsssCamera();
+    var scr = document.getElementById('mlsStaffStockScreen');
+    if (scr) scr.style.display = 'none';
   };
 
-  window.editMlsGodownTotalStock = function() {
-    var val = prompt('गोदाम में कुल कितनी बैटरियाँ (Total Stock) हैं?', ssState.totalStock);
-    if (val === null) return;
-    var num = parseInt(val, 10);
-    if (!isNaN(num) && num >= 0) {
-      ssState.totalStock = num;
-      localStorage.setItem('mls_godown_total_stock', String(num));
-      renderMlsStaffStockView();
-    }
+  window.setMlsssMode = function(mode) {
+    ssState.mode = mode;
+    var tabOut = document.getElementById('mlsssTabOut');
+    var tabIn = document.getElementById('mlsssTabIn');
+    tabOut.className = 'mls-ss-tab' + (mode === 'OUT' ? ' out-active' : '');
+    tabIn.className = 'mls-ss-tab' + (mode === 'IN' ? ' in-active' : '');
+    document.getElementById('mlsssBatteryInput').placeholder = mode === 'OUT'
+      ? 'स्टाफ को देने वाली बैटरी (जैसे A001)'
+      : 'वापस जमा करने वाली बैटरी (जैसे A001)';
   };
 
-  window.loadMlsStaffStockData = function(showLoading) {
-    var body = document.getElementById('mlsSsListBody');
-    if (showLoading && body && ssState.records.length === 0 && ssState.staffNames.length === 0) {
-      body.innerHTML = '';
-      body.appendChild(el('div', 'padding:32px;text-align:center;color:#94a3b8;font-weight:700;', '⏳ गोदाम स्टॉक लोड हो रहा है...'));
+  window.selectMlsssStaff = function(name) {
+    ssState.selectedStaff = name;
+    renderMlsStaffStockView();
+  };
+
+  window.loadMlsssData = function(showLoading) {
+    if (showLoading) {
+      document.getElementById('mlsssRecordsList').innerHTML = '<div style="text-align:center;color:#94a3b8;padding:20px;font-weight:700;">⏳ डेटा लोड हो रहा है...</div>';
     }
-    postSsApi({ type: 'GET_STAFF_STOCK' }, function(res) {
+    postssApi({ type: 'GET_STAFF_STOCK' }, function(res) {
       if (!res || !res.ok) {
-        if (body && ssState.records.length === 0) {
-          body.innerHTML = '';
-          body.appendChild(el('div', 'padding:32px;text-align:center;color:#f87171;font-weight:700;', '⚠️ डेटा लोड नहीं हो पाया। ऊपर ↻ बटन दबाएँ।'));
-        }
+        document.getElementById('mlsssRecordsList').innerHTML = '<div style="text-align:center;color:#f87171;padding:20px;font-weight:700;">❌ ' + ((res && res.error) || 'डेटा लोड नहीं हुआ') + '</div>';
         return;
       }
-      ssState.records = Array.isArray(res.records) ? res.records : new Array();
-      var names = Array.isArray(res.staffNames) ? res.staffNames.slice() : new Array();
-      if (Array.isArray(window.mlsAllStaffList)) {
-        window.mlsAllStaffList.forEach(function(st){
-          var n = typeof st === 'string' ? st : (st && (st.name || st.staffName || st.Staff_Name));
-          if (n && names.indexOf(n) === -1) names.push(n);
-        });
+      ssState.records = res.records || [];
+      ssState.staffNames = res.staffNames || [];
+      ssState.totalStock = res.totalStock || 300;
+      if (!ssState.selectedStaff && ssState.staffNames.length > 0) {
+        ssState.selectedStaff = ssState.staffNames[0];
       }
-      ssState.staffNames = names;
-      if (res.totalStock && Number(res.totalStock) > 0 && !localStorage.getItem('mls_godown_total_stock')) {
-        ssState.totalStock = Number(res.totalStock);
-      }
-      if (!ssState.activeOutStaff && names.length > 0) {
-        ssState.activeOutStaff = names[0];
-      }
-      renderMlsStaffChips();
       renderMlsStaffStockView();
     });
   };
 
-  function renderMlsStaffChips() {
-    var box = document.getElementById('mlsssStaffChips');
-    if (!box) return;
-    box.innerHTML = '';
-    if (ssState.staffNames.length === 0) {
-      box.appendChild(el('div', 'color:#94a3b8;font-size:12px;', 'कोई स्टाफ नहीं मिला'));
-      return;
-    }
-    ssState.staffNames.forEach(function(name) {
-      var btn = el('button', '', '👷 ' + name);
-      btn.type = 'button';
-      btn.className = 'mls-ss-chip' + (ssState.activeOutStaff === name ? ' active' : '');
-      btn.onclick = function() {
-        ssState.activeOutStaff = name;
-        renderMlsStaffChips();
-      };
-      box.appendChild(btn);
+  window.renderMlsStaffStockView = function() {
+    var pendingAll = ssState.records.filter(function(r){ return r.status === 'PENDING'; });
+    document.getElementById('mlsssTotalStock').innerText = ssState.totalStock;
+    document.getElementById('mlsssOutStock').innerText = pendingAll.length;
+    document.getElementById('mlsssAvailStock').innerText = Math.max(0, ssState.totalStock - pendingAll.length);
+
+    var chipsHtml = '';
+    ssState.staffNames.forEach(function(st) {
+      var cnt = pendingAll.filter(function(r){ return r.staffName === st; }).length;
+      var activeCls = (st === ssState.selectedStaff) ? ' active' : '';
+      chipsHtml += '<button type="button" class="mls-ss-chip' + activeCls + '" onclick="selectMlsssStaff(\'' + st.replace(/'/g, "\\'") + '\')">' + st + ' (' + cnt + ')</button>';
     });
-  }
+    document.getElementById('mlsssStaffChips').innerHTML = chipsHtml || '<span style="color:#94a3b8;font-size:13px;">कोई स्टाफ नहीं मिला</span>';
 
-  window.openMlsssMode = function(mode) {
-    ssState.mode = mode;
-    pushSsHistoryTrap();
-    var panel = document.getElementById('mlsSsScannerPanel');
-    var title = document.getElementById('mlsSsScanModeTitle');
-    var staffRow = document.getElementById('mlsSsStaffRow');
-    var msg = document.getElementById('mlsssScanStatusMsg');
-    if (panel) panel.style.display = 'block';
-    if (msg) msg.textContent = '';
-    if (mode === 'OUT') {
-      if (title) { title.textContent = '📤 Scan Out (स्टाफ को बैटरी दें)'; title.style.color = '#60a5fa'; }
-      if (staffRow) staffRow.style.display = 'block';
-      renderMlsStaffChips();
-    } else {
-      if (title) { title.textContent = '📷 Scan Return (गोदाम में वापस लें)'; title.style.color = '#4ade80'; }
-      if (staffRow) staffRow.style.display = 'none';
-    }
-    startMlsssCamera();
-  };
+    var stList = pendingAll.filter(function(r){
+      return !ssState.selectedStaff || r.staffName === ssState.selectedStaff;
+    });
 
-  window.closeMlsssScanner = function() {
-    var panel = document.getElementById('mlsSsScannerPanel');
-    if (panel) panel.style.display = 'none';
-    var camWrap = document.getElementById('mlsSsCamWrap');
-    if (camWrap) camWrap.style.display = 'none';
-    if (ssState.camTimer) { clearInterval(ssState.camTimer); ssState.camTimer = null; }
-    if (ssState.camStream) {
-      try { ssState.camStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e) {}
-      ssState.camStream = null;
-    }
-  };
+    document.getElementById('mlsssBreadcrumb').innerText = ssState.selectedStaff ? ('👤 ' + ssState.selectedStaff) : '🏭 गोदाम स्टॉक';
+    document.getElementById('mlsssListHeader').innerText = (ssState.selectedStaff ? ssState.selectedStaff + ' के पास ' : 'कुल ') + 'PENDING बैटरियां: ' + stList.length;
+    document.getElementById('mlsssReturnAllHeaderBtn').style.display = (ssState.selectedStaff && stList.length > 0) ? 'inline-block' : 'none';
 
-  function startMlsssCamera() {
-    var camWrap = document.getElementById('mlsSsCamWrap');
-    var video = document.getElementById('mlsssVideo');
-    var msg = document.getElementById('mlsssScanStatusMsg');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (msg) msg.textContent = 'कैमरा उपलब्ध नहीं है — नीचे बैटरी नंबर लिखें';
+    if (stList.length === 0) {
+      document.getElementById('mlsssRecordsList').innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">कोई PENDING बैटरी नहीं है</div>';
       return;
     }
-    if (camWrap) camWrap.style.display = 'block';
-    if (ssState.camStream) return;
 
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-      .then(function(stream) {
-        ssState.camStream = stream;
-        if (video) {
-          video.srcObject = stream;
-          video.play();
-        }
-        startMlsssQrLoop(video);
-      })
-      .catch(function() {
-        if (camWrap) camWrap.style.display = 'none';
-        if (msg) msg.textContent = 'कैमरा अनुमति नहीं मिली — नीचे नंबर लिखकर OK दबाएँ';
-      });
-  }
-
-  function startMlsssQrLoop(video) {
-    if (ssState.camTimer) clearInterval(ssState.camTimer);
-    var detector = ('BarcodeDetector' in window) ? new window.BarcodeDetector({ formats: new Array('qr_code', 'code_128', 'code_39') }) : null;
-    var canvas = document.createElement('canvas');
-    var ctx = canvas.getContext('2d');
-
-    ssState.camTimer = setInterval(function() {
-      if (!video || video.readyState < 2) return;
-      if (detector) {
-        detector.detect(video).then(function(codes) {
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            handleMlsssScannedCode(codes[0].rawValue);
-          }
-        }).catch(function(){});
-      } else if (typeof window.jsQR === 'function') {
-        canvas.width = video.videoWidth || 320;
-        canvas.height = video.videoHeight || 320;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        var imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        var qr = window.jsQR(imgData.data, imgData.width, imgData.height);
-        if (qr && qr.data) handleMlsssScannedCode(qr.data);
-      }
-    }, 280);
-  }
-
-  window.submitMlsssManualCode = function() {
-    var inp = document.getElementById('mlsSsManualInput');
-    if (!inp) return;
-    var val = String(inp.value || '').trim().toUpperCase();
-    if (!val) return;
-    inp.value = '';
-    handleMlsssScannedCode(val, true);
+    var html = '';
+    stList.forEach(function(r) {
+      html += '<div style="background:#111827;border:1px solid #1f2937;border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+        '<div>' +
+          '<div style="font-size:16px;font-weight:900;color:#f8fafc;">🔋 ' + r.batteryCode + ' <span style="font-size:12px;color:#60a5fa;">(' + r.staffName + ')</span></div>' +
+          '<div style="font-size:11px;color:#94a3b8;margin-top:2px;">🕒 ' + (r.timestamp || '') + '</div>' +
+        '</div>' +
+        '<button type="button" onclick="returnSingleMlsssItem(\'' + r.batteryCode + '\')" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:800;cursor:pointer;">📥 जमा करें</button>' +
+      '</div>';
+    });
+    document.getElementById('mlsssRecordsList').innerHTML = html;
   };
 
-  function handleMlsssScannedCode(raw, isManual) {
-    var code = String(raw || '').trim().toUpperCase();
-    if (code.indexOf('BAT:') === 0) code = code.replace('BAT:', '').trim();
+  function processBatteryScan(rawCode) {
+    var code = String(rawCode || '').trim().toUpperCase();
     if (!code) return;
-
-    var now = Date.now();
-    if (!isManual && code === ssState.lastCode && (now - ssState.lastCodeTime) < 2200) return;
-    ssState.lastCode = code;
-    ssState.lastCodeTime = now;
-
-    var badge = document.getElementById('mlsSsLastScanBadge');
-    if (badge) badge.textContent = 'स्कैन: ' + code;
+    if (!isValidBatteryCode(code)) {
+      playBeep('ERR');
+      showBigPopup(false, 'गलत बैटरी कोड', code, 'A001 से ZZ100 तक ही मान्य है');
+      return;
+    }
 
     if (ssState.mode === 'OUT') {
-      var staff = ssState.activeOutStaff;
-      if (!staff) {
-        alert('कृपया पहले ऊपर से स्टाफ का नाम चुनें!');
+      if (!ssState.selectedStaff) {
+        playBeep('ERR');
+        alert('पहले ऊपर से किसी स्टाफ को चुनें!');
         return;
       }
-      var existing = ssState.records.find(function(r){ return r.batteryCode === code && r.status === 'PENDING'; });
-      if (existing) {
-        showBigPopup(false, existing.staffName, code, '⚠️ यह बैटरी पहले से ' + existing.staffName + ' के पास PENDING है!', true);
+      var already = ssState.records.find(function(r){ return r.batteryCode === code && r.status === 'PENDING'; });
+      if (already) {
+        playBeep('ERR');
+        showBigPopup(false, 'पहले से बाहर है!', code, already.staffName + ' के पास PENDING है');
         return;
       }
-      playLaserScannerBeep('OUT');
-      showBigPopup(true, staff, code, 'स्टाफ को इश्यू (SCAN OUT)', false);
-      ssState.records.unshift({
-        timestamp: 'अभी',
-        staffName: staff,
-        batteryCode: code,
-        scanIn: '',
-        status: 'PENDING',
-        returnTime: ''
-      });
+      playBeep('OUT');
+      var stName = ssState.selectedStaff;
+      showBigPopup(true, stName + ' को दी गई', code, 'गोदाम से OUT (PENDING)');
+      ssState.records.unshift({ timestamp: 'अभी', staffName: stName, batteryCode: code, status: 'PENDING' });
       renderMlsStaffStockView();
-      postSsApi({ type: 'ADD_STAFF_STOCK_SCAN', staffName: staff, batteryCode: code }, function(res) {
+
+      postssApi({ type: 'ADD_STAFF_STOCK_OUT', staffName: stName, batteryCode: code }, function(res) {
         if (!res || !res.ok) {
-          showBigPopup(false, staff, code, (res && res.error) || 'शीट में सेव नहीं हुआ!', true);
-          loadMlsStaffStockData(false);
+          playBeep('ERR');
+          alert((res && res.error) || 'शीट में सेव नहीं हुआ');
+          loadMlsssData(false);
         }
       });
     } else {
-      var penRec = ssState.records.find(function(r){ return r.batteryCode === code && r.status === 'PENDING'; });
-      if (!penRec) {
-        showBigPopup(false, 'गोदाम', code, '⚠️ यह बैटरी बाहर PENDING नहीं है (पहले से गोदाम में है)!', true);
-        return;
-      }
-      playLaserScannerBeep('RETURN');
-      showBigPopup(true, penRec.staffName, code, 'वापस गोदाम में जमा (RETURNED)', false);
-      penRec.status = 'Returned';
-      penRec.returnTime = 'अभी';
-      renderMlsStaffStockView();
-      postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: code }, function(res) {
-        if (!res || !res.ok) {
-          showBigPopup(false, penRec.staffName, code, (res && res.error) || 'रिटर्न अपडेट नहीं हुआ!', true);
-          loadMlsStaffStockData(false);
-        }
-      });
+      returnSingleMlsssItem(code);
     }
   }
 
-  function renderMlsStaffStockView() {
-    var outCount = ssState.records.filter(function(r){ return r.status === 'PENDING'; }).length;
-    var availCount = Math.max(0, ssState.totalStock - outCount);
+  window.handleMlsssManualSubmit = function() {
+    var inp = document.getElementById('mlsssBatteryInput');
+    var val = inp.value;
+    inp.value = '';
+    processBatteryScan(val);
+    inp.focus();
+  };
 
-    var elTot = document.getElementById('mlsSsTotalVal');
-    var elOut = document.getElementById('mlsSsOutVal');
-    var elAvl = document.getElementById('mlsSsAvailVal');
-    if (elTot) elTot.textContent = ssState.totalStock;
-    if (elOut) elOut.textContent = outCount;
-    if (elAvl) elAvl.textContent = availCount;
-
-    var bcd = document.getElementById('mlsSsBreadcrumb');
-    var retAllBtn = document.getElementById('mlsSsReturnAllHeaderBtn');
-    var body = document.getElementById('mlsSsListBody');
-    if (!body) return;
-    body.innerHTML = '';
-
-    // LEVEL 1: All Staff Cards
-    if (ssState.level === 1) {
-      if (bcd) bcd.textContent = '👷 Staff_Name (' + ssState.staffNames.length + ')';
-      if (retAllBtn) retAllBtn.style.display = 'none';
-
-      var allNames = ssState.staffNames.slice();
-      ssState.records.forEach(function(r){
-        if (r.staffName && allNames.indexOf(r.staffName) === -1) allNames.push(r.staffName);
-      });
-
-      if (allNames.length === 0) {
-        body.appendChild(el('div', 'padding:32px;text-align:center;color:#94a3b8;font-weight:700;', 'कोई स्टाफ नहीं मिला। ऊपर ↻ दबाएँ।'));
-        return;
-      }
-
-      var wrap1 = el('div', 'padding:12px;display:flex;flex-direction:column;gap:10px;');
-      allNames.forEach(function(name) {
-        var list = ssState.records.filter(function(r){ return r.staffName === name; });
-        var iss = list.length;
-        var pen = list.filter(function(r){ return r.status === 'PENDING'; }).length;
-        var ret = list.filter(function(r){ return r.status !== 'PENDING'; }).length;
-
-        var card = el('div', 'background:#111827;border:1px solid #1e293b;border-radius:14px;padding:12px;cursor:pointer;');
-        card.onclick = function() {
-          ssState.selectedStaff = name;
-          ssState.level = 2;
-          pushSsHistoryTrap();
-          renderMlsStaffStockView();
-        };
-
-        var topRow = el('div', 'display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;');
-        topRow.appendChild(el('div', 'font-size:16px;font-weight:900;color:#f8fafc;', '👷 ' + name));
-        topRow.appendChild(el('div', 'font-size:12px;font-weight:800;color:#38bdf8;', 'देखें →'));
-        card.appendChild(topRow);
-
-        var grid = el('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;');
-
-        var bIss = el('div', 'background:#1e293b;border-radius:10px;padding:6px 4px;');
-        bIss.appendChild(el('div', 'font-size:10px;color:#94a3b8;font-weight:700;', 'Issue'));
-        bIss.appendChild(el('div', 'font-size:16px;font-weight:900;color:#fff;', String(iss)));
-
-        var bPen = el('div', 'background:#271a0c;border:1px solid #78350f;border-radius:10px;padding:6px 4px;');
-        bPen.appendChild(el('div', 'font-size:10px;color:#fbbf24;font-weight:700;', 'PENDING'));
-        bPen.appendChild(el('div', 'font-size:16px;font-weight:900;color:#f59e0b;', String(pen)));
-
-        var bRet = el('div', 'background:#062816;border:1px solid #14532d;border-radius:10px;padding:6px 4px;');
-        bRet.appendChild(el('div', 'font-size:10px;color:#86efac;font-weight:700;', 'Returned'));
-        bRet.appendChild(el('div', 'font-size:16px;font-weight:900;color:#4ade80;', String(ret)));
-
-        grid.appendChild(bIss);
-        grid.appendChild(bPen);
-        grid.appendChild(bRet);
-        card.appendChild(grid);
-        wrap1.appendChild(card);
-      });
-      body.appendChild(wrap1);
+  window.returnSingleMlsssItem = function(batteryCode) {
+    var rec = ssState.records.find(function(r){ return r.batteryCode === batteryCode && r.status === 'PENDING'; });
+    if (!rec) {
+      playBeep('ERR');
+      showBigPopup(false, 'PENDING में नहीं है', batteryCode, 'यह बैटरी बाहर नहीं है');
       return;
     }
-
-    var stName = ssState.selectedStaff;
-    var stRecords = ssState.records.filter(function(r){ return r.staffName === stName; });
-    var stPenCount = stRecords.filter(function(r){ return r.status === 'PENDING'; }).length;
-
-    if (retAllBtn) {
-      if (stPenCount > 0) {
-        retAllBtn.style.display = 'inline-block';
-        retAllBtn.textContent = '✅ सभी ' + stPenCount + ' जमा करें';
-      } else {
-        retAllBtn.style.display = 'none';
-      }
-    }
-
-    // LEVEL 2: Status Filter Cards
-    if (ssState.level === 2) {
-      if (bcd) bcd.textContent = '👷 ' + stName;
-      var stRetCount = stRecords.length - stPenCount;
-      var wrap2 = el('div', 'padding:12px;display:flex;flex-direction:column;gap:10px;');
-
-      var rows2 = new Array(
-        { key: 'ALL', label: '📋 कुल Issue (All)', count: stRecords.length, bg: '#111827', bd: '#1e293b', col: '#fff' },
-        { key: 'PENDING', label: '⏳ PENDING (बाहर बाकी)', count: stPenCount, bg: '#1c1917', bd: '#78350f', col: '#f59e0b' },
-        { key: 'RETURNED', label: '✅ Returned (वापस जमा)', count: stRetCount, bg: '#052e16', bd: '#14532d', col: '#4ade80' }
-      );
-
-      rows2.forEach(function(rw) {
-        var box = el('div', 'background:' + rw.bg + ';border:1px solid ' + rw.bd + ';border-radius:14px;padding:15px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;');
-        box.onclick = function() {
-          ssState.selectedStatus = rw.key;
-          ssState.level = 3;
-          pushSsHistoryTrap();
-          renderMlsStaffStockView();
-        };
-        box.appendChild(el('div', 'font-size:15px;font-weight:800;color:#e2e8f0;', rw.label));
-        box.appendChild(el('div', 'font-size:18px;font-weight:900;color:' + rw.col + ';', rw.count + ' →'));
-        wrap2.appendChild(box);
-      });
-
-      body.appendChild(wrap2);
-      return;
-    }
-
-    // LEVEL 3: Battery List
-    if (bcd) bcd.textContent = '👷 ' + stName + ' › ' + ssState.selectedStatus;
-    var filtered = stRecords.filter(function(r) {
-      if (ssState.selectedStatus === 'PENDING') return r.status === 'PENDING';
-      if (ssState.selectedStatus === 'RETURNED') return r.status !== 'PENDING';
-      return true;
-    });
-
-    if (filtered.length === 0) {
-      body.appendChild(el('div', 'padding:32px;text-align:center;color:#94a3b8;font-weight:700;', 'इस श्रेणी में कोई बैटरी नहीं है।'));
-      return;
-    }
-
-    var hdrRow = el('div', 'padding:8px 14px;font-size:12px;font-weight:700;color:#94a3b8;display:grid;grid-template-columns:1fr 1.2fr auto;border-bottom:1px solid #1e293b;background:#0f172a;');
-    hdrRow.appendChild(el('span', '', 'बैटरी नंबर'));
-    hdrRow.appendChild(el('span', '', 'दिनांक / स्टेटस'));
-    hdrRow.appendChild(el('span', '', 'एक्शन'));
-    body.appendChild(hdrRow);
-
-    filtered.forEach(function(item) {
-      var isPen = item.status === 'PENDING';
-      var row = el('div', 'border-bottom:1px solid #1e293b;background:#0f1623;display:grid;grid-template-columns:1fr 1.2fr auto;gap:6px;align-items:center;padding:10px 14px;font-size:14px;');
-
-      row.appendChild(el('div', 'font-weight:900;color:#fff;', '🔋 ' + item.batteryCode));
-
-      var mid = el('div', 'font-size:11px;color:#94a3b8;');
-      mid.appendChild(el('div', '', item.timestamp || ''));
-      mid.appendChild(el('div', 'font-weight:800;margin-top:2px;color:' + (isPen ? '#f59e0b' : '#4ade80') + ';', isPen ? '⏳ PENDING' : ('✅ जमा (' + (item.returnTime || '') + ')')));
-      row.appendChild(mid);
-
-      if (isPen) {
-        var btn = el('button', 'background:#16a34a;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:800;cursor:pointer;', 'जमा लें');
-        btn.type = 'button';
-        btn.onclick = function() { returnSingleMlsssBattery(item.batteryCode); };
-        row.appendChild(btn);
-      } else {
-        row.appendChild(el('span', 'color:#4ade80;font-size:12px;font-weight:800;', 'Done'));
-      }
-
-      body.appendChild(row);
-    });
-  }
-
-  window.openMlsssStaff = function(name) { ssState.selectedStaff = name; ssState.level = 2; pushSsHistoryTrap(); renderMlsStaffStockView(); };
-  window.openMlsssStatus = function(st) { ssState.selectedStatus = st; ssState.level = 3; pushSsHistoryTrap(); renderMlsStaffStockView(); };
-
-  window.returnSingleMlsssBattery = function(batteryCode) {
-    var stName = ssState.selectedStaff || '';
-    if (!confirm('क्या आप बैटरी ' + batteryCode + ' को वापस गोदाम में जमा (Returned) करना चाहते हैं?')) return;
-    playLaserScannerBeep('RETURN');
-    showBigPopup(true, stName, batteryCode, 'वापस गोदाम में जमा (RETURNED)', false);
-    ssState.records.forEach(function(r){ if (r.batteryCode === batteryCode && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; } });
+    playBeep('RETURN');
+    var stName = rec.staffName;
+    showBigPopup(true, stName, batteryCode, 'वापस गोदाम में जमा (RETURNED)');
+    rec.status = 'Returned';
+    rec.returnTime = 'अभी';
     renderMlsStaffStockView();
-    postSsApi({ type: 'RETURN_STAFF_STOCK', batteryCode: batteryCode }, function(res){
-      if (!res || !res.ok) alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+
+    postssApi({ type: 'RETURN_STAFF_STOCK', batteryCode: batteryCode }, function(res) {
+      if (!res || !res.ok) {
+        playBeep('ERR');
+        alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+        loadMlsssData(false);
+      }
     });
   };
 
@@ -8526,15 +7897,72 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (!stName) return;
     var penList = ssState.records.filter(function(r){ return r.staffName === stName && r.status === 'PENDING'; });
     if (penList.length === 0) return;
-    if (!confirm('क्या आप वाकई ' + stName + ' की सभी ' + penList.length + ' PENDING बैटरियाँ वापस गोदाम में जमा करना चाहते हैं?')) return;
-    playLaserScannerBeep('RETURN');
-    showBigPopup(true, stName, penList.length + ' बैटरी', 'सभी वापस जमा हो गईं!', false);
-    ssState.records.forEach(function(r){ if (r.staffName === stName && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; } });
+    if (!confirm('क्या आप वाकई ' + stName + ' की सभी ' + penList.length + ' PENDING बैटरियां वापस गोदाम में जमा करना चाहते हैं?')) return;
+
+    playBeep('RETURN');
+    showBigPopup(true, stName, penList.length + ' बैटरी', 'सभी वापस जमा हो गईं!');
+    ssState.records.forEach(function(r){
+      if (r.staffName === stName && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; }
+    });
     renderMlsStaffStockView();
-    postSsApi({ type: 'RETURN_STAFF_STOCK', staffName: stName, returnAll: true }, function(res){
-      if (!res || !res.ok) alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+
+    postssApi({ type: 'RETURN_STAFF_STOCK', staffName: stName, returnAll: true }, function(res) {
+      if (!res || !res.ok) {
+        playBeep('ERR');
+        alert((res && res.error) || 'शीट अपडेट नहीं हुई');
+        loadMlsssData(false);
+      }
     });
   };
+
+  window.toggleMlsssCamera = function() {
+    if (ssState.camStream) { stopMlsssCamera(); return; }
+    var wrap = document.getElementById('mlsssCamWrap');
+    var vid = document.getElementById('mlsssVideo');
+    wrap.style.display = 'block';
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      .then(function(stream) {
+        ssState.camStream = stream;
+        vid.srcObject = stream;
+        vid.play();
+        startBarcodeLoop(vid);
+      })
+      .catch(function(err) {
+        wrap.style.display = 'none';
+        alert('कैमरा चालू नहीं हो पाया: ' + err.message);
+      });
+  };
+
+  window.stopMlsssCamera = function() {
+    if (ssState.camTimer) { clearInterval(ssState.camTimer); ssState.camTimer = null; }
+    if (ssState.camStream) {
+      ssState.camStream.getTracks().forEach(function(t){ t.stop(); });
+      ssState.camStream = null;
+    }
+    var wrap = document.getElementById('mlsssCamWrap');
+    if (wrap) wrap.style.display = 'none';
+  };
+
+  function startBarcodeLoop(vid) {
+    if (!('BarcodeDetector' in window)) return;
+    var detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] });
+    ssState.camTimer = setInterval(function() {
+      if (!ssState.camStream || vid.readyState < 2) return;
+      detector.detect(vid).then(function(codes) {
+        if (codes && codes.length > 0) {
+          var raw = (codes[0].rawValue || '').trim().toUpperCase();
+          var now = Date.now();
+          if (raw && (raw !== ssState.lastScanCode || (now - ssState.lastScanTime) > 2200)) {
+            ssState.lastScanCode = raw;
+            ssState.lastScanTime = now;
+            processBatteryScan(raw);
+          }
+        }
+      }).catch(function(){});
+    }, 350);
+  }
 })();
 </script>
+</body>
 </html>
+
