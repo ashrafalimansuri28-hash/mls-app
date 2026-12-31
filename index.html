@@ -7585,206 +7585,242 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     })();
  </script>
 
-<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (CLASSIC PRO V7) ================= -->
+<!-- ================= GODOWN STAFF SCAN OUT & RETURN MODAL (PHONEPE STYLE V8 ULTIMATE) ================= -->
 <style>
-  @keyframes mlsLaserMove { 0%{top:10%;} 50%{top:88%;} 100%{top:10%;} }
-  @keyframes mlsFlashGlow {
-    0% { transform: translate(-50%,-50%) scale(0.8); opacity: 0; }
-    20% { transform: translate(-50%,-50%) scale(1.04); opacity: 1; }
+  @keyframes mlsSmartLaser {
+    0% { top: 8%; opacity: 0.95; }
+    50% { top: 88%; opacity: 1; }
+    100% { top: 8%; opacity: 0.95; }
+  }
+  @keyframes mlsFlashPop {
+    0% { transform: translate(-50%,-50%) scale(0.75); opacity: 0; }
+    20% { transform: translate(-50%,-50%) scale(1.05); opacity: 1; }
     100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
   }
-  .mlsv7-chip {
+  .mlsv8-chip {
     background: #1e293b; color: #f8fafc; border: 1px solid #334155;
-    border-radius: 20px; padding: 7px 14px; font-size: 13px; font-weight: 800;
-    cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 22px; padding: 8px 15px; font-size: 13px; font-weight: 800;
+    cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
     transition: 0.15s;
   }
-  .mlsv7-chip.active {
+  .mlsv8-chip.active {
     background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
-    border-color: #60a5fa; box-shadow: 0 0 12px rgba(37,99,235,0.7);
+    border-color: #60a5fa; box-shadow: 0 0 14px rgba(37,99,235,0.75);
   }
-  .mlsv7-stcard {
-    background: #0f172a; border: 1px solid #1e293b; border-radius: 14px;
-    padding: 12px; cursor: pointer; transition: 0.15s;
+  .mlsv8-stcard {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 15px;
+    padding: 13px; cursor: pointer; transition: 0.15s;
   }
-  .mlsv7-stcard.has-pen { border-color: #7f1d1d; background: linear-gradient(180deg, #16121e 0%, #0f172a 100%); }
-  .mlsv7-stcard.all-ret { border-color: #065f46; background: linear-gradient(180deg, #0d1f1c 0%, #0f172a 100%); }
-  .mlsv7-pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .mlsv7-pill-blue { background: #1d4ed8; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
-  .mlsv7-pill-red { background: #dc2626; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
-  .mlsv7-pill-gray { background: #334155; color: #cbd5e1; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
-  .mlsv7-pill-green { background: #15803d; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
+  .mlsv8-stcard.has-pen { border-color: #7f1d1d; background: linear-gradient(180deg, #181220 0%, #0f172a 100%); }
+  .mlsv8-stcard.all-ret { border-color: #065f46; background: linear-gradient(180deg, #0d211d 0%, #0f172a 100%); }
+  .mlsv8-pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .mlsv8-p-blue { background: #1d4ed8; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
+  .mlsv8-p-red { background: #dc2626; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
+  .mlsv8-p-gray { background: #334155; color: #cbd5e1; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
+  .mlsv8-p-green { background: #15803d; color: #fff; border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 12px; font-weight: 800; }
+
+  .pp-corner { position: absolute; width: 28px; height: 28px; border-color: #22c55e; border-style: solid; pointer-events: none; z-index: 4; }
+  .pp-tl { top: 14px; left: 14px; border-width: 4px 0 0 4px; border-top-left-radius: 12px; }
+  .pp-tr { top: 14px; right: 14px; border-width: 4px 4px 0 0; border-top-right-radius: 12px; }
+  .pp-bl { bottom: 14px; left: 14px; border-width: 0 0 4px 4px; border-bottom-left-radius: 12px; }
+  .pp-br { bottom: 14px; right: 14px; border-width: 0 4px 4px 0; border-bottom-right-radius: 12px; }
+  #mlsv8LaserLine {
+    display: none; position: absolute; left: 18px; right: 18px; height: 3px; z-index: 5;
+    background: linear-gradient(90deg, transparent, #22c55e, #86efac, #22c55e, transparent);
+    box-shadow: 0 0 16px 3px rgba(34, 197, 94, 0.85);
+    animation: mlsSmartLaser 1.35s infinite ease-in-out;
+  }
 </style>
 
-<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:2147483646;background:#090d16;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
-  <!-- Top Header -->
+<div id="mlsStaffStockScreen" style="display:none;position:fixed;inset:0;z-index:2147483646;background:#080c14;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
   <div style="background:#0f1624;border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;">
         <button type="button" onclick="mlsStaffStockBack()" style="background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:800;cursor:pointer;">←</button>
-        <div id="mlsv7Title" style="font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👷 Staff_Name</div>
+        <div id="mlsv8Title" style="font-size:15px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👷 गोदाम स्टॉक</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" id="mlsv7ReturnAllBtn" onclick="returnAllMlsv7Staff()" style="display:none;background:#15803d;color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">✅ सब जमा</button>
-        <button type="button" onclick="editMlsv7TotalStock()" style="background:#1e293b;color:#facc15;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">⚙️ स्टॉक</button>
-        <button type="button" onclick="loadMlsv7Data(true)" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">↻</button>
+        <button type="button" id="mlsv8ReturnAllBtn" onclick="returnAllMlsv8Staff()" style="display:none;background:#15803d;color:#fff;border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">✅ सब जमा</button>
+        <button type="button" onclick="editMlsv8TotalStock()" style="background:#1e293b;color:#facc15;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;">⚙️ स्टॉक</button>
+        <button type="button" onclick="loadMlsv8Data(true)" style="background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;">↻</button>
       </div>
     </div>
 
-    <!-- Top 3 Summary Cards -->
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;">
       <div style="background:#161e2e;border:1px solid #263248;border-radius:12px;padding:8px 6px;text-align:center;">
         <div style="font-size:11px;color:#cbd5e1;font-weight:700;">📦 कुल STOCK</div>
-        <div id="mlsv7TotalStock" style="font-size:18px;font-weight:950;color:#fbbf24;margin-top:2px;">1000</div>
+        <div id="mlsv8TotalStock" style="font-size:18px;font-weight:950;color:#fbbf24;margin-top:2px;">1000</div>
       </div>
       <div style="background:#26141b;border:1px solid #5c212c;border-radius:12px;padding:8px 6px;text-align:center;">
         <div style="font-size:11px;color:#fca5a5;font-weight:700;">📤 बाहर OUT</div>
-        <div id="mlsv7OutStock" style="font-size:18px;font-weight:950;color:#f87171;margin-top:2px;">0</div>
+        <div id="mlsv8OutStock" style="font-size:18px;font-weight:950;color:#f87171;margin-top:2px;">0</div>
       </div>
       <div style="background:#10261e;border:1px solid #1d5c43;border-radius:12px;padding:8px 6px;text-align:center;">
         <div style="font-size:11px;color:#86efac;font-weight:700;">✅ गोदाम AVAIL</div>
-        <div id="mlsv7AvailStock" style="font-size:18px;font-weight:950;color:#4ade80;margin-top:2px;">1000</div>
+        <div id="mlsv8AvailStock" style="font-size:18px;font-weight:950;color:#4ade80;margin-top:2px;">1000</div>
       </div>
     </div>
 
-    <!-- Search Box -->
     <div style="margin-top:8px;">
-      <input type="text" id="mlsv7SearchInput" oninput="renderMlsv7Main()" placeholder="🔍 स्टाफ नाम या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#131b2b;color:#fff;border:1px solid #283548;border-radius:10px;padding:8px 12px;font-size:13px;outline:none;">
+      <input type="text" id="mlsv8SearchInput" oninput="renderMlsv8Main()" placeholder="🔍 स्टाफ नाम या बैटरी नंबर खोजें..." style="width:100%;box-sizing:border-box;background:#131b2b;color:#fff;border:1px solid #283548;border-radius:10px;padding:8px 12px;font-size:13px;outline:none;">
     </div>
   </div>
 
-  <!-- Active Scan Panel (OUT or RETURN) -->
-  <div id="mlsv7ScanPanel" style="background:#0d1422;border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;">
+  <div id="mlsv8ScanPanel" style="background:#0d1422;border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-      <div id="mlsv7PanelLabel" style="font-size:14px;font-weight:900;color:#60a5fa;">📤 Scan Out (बैटरी दें)</div>
+      <div id="mlsv8PanelLabel" style="font-size:14px;font-weight:900;color:#60a5fa;">📤 Scan Out (बैटरी दें)</div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" id="mlsv7CamToggleBtn" onclick="toggleMlsv7Camera()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">📷 कैमरा चालू करें</button>
-        <button type="button" onclick="closeMlsv7ScanPanel()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕ बंद</button>
+        <button type="button" id="mlsv8TorchBtn" onclick="toggleMlsv8Torch()" style="display:none;background:#1e293b;color:#facc15;border:1px solid #facc15;border-radius:9px;padding:5px 9px;font-size:12px;font-weight:800;cursor:pointer;">🔦 लाइट</button>
+        <button type="button" id="mlsv8CamToggleBtn" onclick="toggleMlsv8Camera()" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">📷 कैमरा चालू करें</button>
+        <button type="button" onclick="closeMlsv8ScanPanel()" style="background:#dc2626;color:#fff;border:none;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;">✕ बंद</button>
       </div>
     </div>
 
-    <!-- Staff Chips Row (Only for OUT mode) -->
-    <div id="mlsv7StaffChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;"></div>
+    <div id="mlsv8StaffChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;"></div>
 
-    <div id="mlsv7HintBar" style="text-align:center;font-size:12px;font-weight:800;color:#facc15;margin:4px 0;">👆 पहले स्टाफ के नाम पर टैप करें — तब कैमरा चालू होगा!</div>
+    <div id="mlsv8HintBar" style="text-align:center;font-size:12px;font-weight:800;color:#facc15;margin:4px 0;">👆 पहले स्टाफ के नाम पर टैप करें — तब कैमरा चालू होगा!</div>
 
-    <!-- Camera Box -->
-    <div id="mlsv7CamBox" style="display:none;position:relative;width:100%;max-width:340px;height:180px;margin:8px auto;border-radius:14px;overflow:hidden;border:2px solid #22c55e;background:#000;">
-      <video id="mlsv7Video" playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
-      <div style="position:absolute;left:10%;right:10%;height:3px;background:#22c55e;box-shadow:0 0 14px #22c55e;animation:mlsLaserMove 1.6s infinite ease-in-out;"></div>
-    </div>
-
-    <!-- Manual Entry Bar -->
-    <div style="display:flex;gap:8px;margin-top:6px;">
-      <input type="text" id="mlsv7ManualInput" placeholder="मैनुअल बैटरी नंबर (जैसे A001)" style="flex:1;background:#162033;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:800;text-transform:uppercase;outline:none;" onkeydown="if(event.key==='Enter') submitMlsv7Manual()">
-      <button type="button" onclick="submitMlsv7Manual()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:0 16px;font-size:13px;font-weight:900;cursor:pointer;">OK</button>
+    <div id="mlsv8CamBox" style="display:none;position:relative;width:250px;height:250px;margin:8px auto 4px auto;border-radius:20px;overflow:hidden;background:#000;box-shadow:0 0 28px rgba(34,197,94,0.28);border:1px solid #1e293b;">
+      <video id="mlsv8Video" playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
+      <canvas id="mlsv8Canvas" style="display:none;"></canvas>
+      <div class="pp-corner pp-tl"></div>
+      <div class="pp-corner pp-tr"></div>
+      <div class="pp-corner pp-bl"></div>
+      <div class="pp-corner pp-br"></div>
+      <div id="mlsv8LaserLine"></div>
+      <div id="mlsv8ScanStatusBadge" style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(9,13,22,0.82);color:#94a3b8;font-size:11px;font-weight:800;padding:4px 10px;border-radius:12px;white-space:nowrap;z-index:6;">QR सामने लाएं...</div>
     </div>
   </div>
 
-  <!-- Main Scrollable Content (Staff Cards OR Single Staff Detail List) -->
-  <div id="mlsv7ScrollBody" style="flex:1;overflow-y:auto;padding:12px;"></div>
+  <div id="mlsv8ScrollBody" style="flex:1;overflow-y:auto;padding:12px;"></div>
 
-  <!-- Bottom Sticky Dual Action Buttons -->
   <div style="display:grid;grid-template-columns:1fr 1fr;flex-shrink:0;border-top:1px solid #1e293b;">
-    <button type="button" onclick="activateMlsv7Mode('OUT')" style="background:#2563eb;color:#fff;border:none;padding:14px 8px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">➕ Scan Out (दें)</button>
-    <button type="button" onclick="activateMlsv7Mode('IN')" style="background:#059669;color:#fff;border:none;padding:14px 8px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 Scan Return (लें)</button>
+    <button type="button" onclick="activateMlsv8Mode('OUT')" style="background:#2563eb;color:#fff;border:none;padding:14px 8px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">➕ Scan Out (दें)</button>
+    <button type="button" onclick="activateMlsv8Mode('IN')" style="background:#059669;color:#fff;border:none;padding:14px 8px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">📷 Scan Return (लें)</button>
   </div>
 </div>
 
-<!-- Glowing Red/Green Flash Alert Overlay -->
-<div id="mlsv7FlashOverlay" style="display:none;position:fixed;inset:0;z-index:2147483647;pointer-events:none;">
-  <div id="mlsv7FlashBox" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:22px;padding:22px 28px;text-align:center;min-width:260px;animation:mlsFlashGlow 0.16s ease-out;">
-    <div id="mlsv7FlashTitle" style="font-size:15px;font-weight:900;color:#fff;"></div>
-    <div id="mlsv7FlashCode" style="font-size:34px;font-weight:950;color:#fff;margin:4px 0;letter-spacing:1.5px;"></div>
-    <div id="mlsv7FlashSub" style="font-size:13px;font-weight:800;color:#fff;"></div>
+<div id="mlsv8FlashOverlay" style="display:none;position:fixed;inset:0;z-index:2147483647;pointer-events:none;">
+  <div id="mlsv8FlashBox" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:24px;padding:24px 30px;text-align:center;min-width:270px;animation:mlsFlashPop 0.16s ease-out;">
+    <div id="mlsv8FlashTitle" style="font-size:16px;font-weight:900;color:#fff;"></div>
+    <div id="mlsv8FlashCode" style="font-size:34px;font-weight:950;color:#fff;margin:4px 0;letter-spacing:1.5px;"></div>
+    <div id="mlsv8FlashSub" style="font-size:13px;font-weight:800;color:#fff;"></div>
   </div>
 </div>
-
 <script>
 (function(){
   var st = {
     mode: 'OUT',
-    panelOpen: true,
     selectedStaff: '',
     detailStaff: '',
     staffNames: [],
     records: [],
     totalStock: Number(localStorage.getItem('mls_godown_total_stock')) || 1000,
     camStream: null,
-    camTimer: null,
+    scanLoopId: null,
+    torchOn: false,
+    prevFrameSig: null,
+    laserHideTimer: null,
     lastCode: '',
     lastTime: 0
   };
 
   function getApiUrl() {
     if (typeof API_URL !== 'undefined' && API_URL) return API_URL;
-    if (typeof SCRIPT_URL !== 'undefined' && SCRIPT_URL) return SCRIPT_URL;
     return '';
   }
 
-  function getEmail() {
-    if (typeof currentUserEmail !== 'undefined' && currentUserEmail) return currentUserEmail;
-    return (localStorage.getItem('mls_user_email') || localStorage.getItem('userEmail') || 'ashrafalimansuri28@gmail.com').trim();
+  function getLoggedEmail() {
+    if (typeof getMlsLoggedEmail === 'function') {
+      var e = getMlsLoggedEmail();
+      if (e) return e;
+    }
+    return (localStorage.getItem('MLS_ACCOUNT_EMAIL') || localStorage.getItem('mls_user_email') || 'ashrafalimansuri28@gmail.com').trim().toLowerCase();
   }
 
-  function callApi(payload, cb) {
+  function getViewEmail() {
+    if (typeof getMlsViewEmail === 'function') return getMlsViewEmail();
+    return String(sessionStorage.getItem('mls_admin_view_email') || '').trim().toLowerCase();
+  }
+
+  function callGodownApi(payload, cb) {
     var url = getApiUrl();
     if (!url) { alert('API_URL नहीं मिला!'); return; }
-    payload.email = getEmail();
-    payload.viewAs = (typeof viewAsUserEmail !== 'undefined' ? viewAsUserEmail : '') || localStorage.getItem('mls_view_as') || '';
+    payload.email = getLoggedEmail();
+    payload.viewAs = getViewEmail();
     fetch(url, { method: 'POST', body: JSON.stringify(payload) })
       .then(function(r){ return r.json(); })
       .then(function(res){ if (cb) cb(res); })
       .catch(function(err){ if (cb) cb({ ok: false, error: err.message }); });
   }
 
-  function playClassicSound(type) {
+  function playBeepAndVibrate(type) {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate(type === 'ERR' ? [220, 100, 220] : [90, 60, 90]);
+      }
+    } catch(e) {}
     try {
       var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var now = ctx.currentTime;
-      function tone(freq, start, dur) {
+      function beep(freq, start, dur, wave) {
         var o = ctx.createOscillator();
         var g = ctx.createGain();
-        o.type = (type === 'ERR') ? 'sawtooth' : 'sine';
+        o.type = wave || 'sine';
         o.frequency.setValueAtTime(freq, now + start);
-        g.gain.setValueAtTime(0.22, now + start);
+        g.gain.setValueAtTime(0.28, now + start);
         g.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
         o.connect(g); g.connect(ctx.destination);
         o.start(now + start);
         o.stop(now + start + dur);
       }
       if (type === 'ERR') {
-        tone(190, 0, 0.16);
-        tone(150, 0.18, 0.24);
-      } else if (type === 'IN') {
-        tone(780, 0, 0.09);
-        tone(1040, 0.11, 0.14);
+        beep(180, 0, 0.18, 'sawtooth');
+        beep(140, 0.20, 0.26, 'sawtooth');
       } else {
-        tone(880, 0, 0.08);
-        tone(1180, 0.10, 0.08);
-        tone(1480, 0.20, 0.12);
+        beep(1150, 0, 0.07, 'sine');
+        beep(1150, 0.11, 0.07, 'sine');
+        beep(1450, 0.22, 0.11, 'sine');
       }
-      setTimeout(function(){ ctx.close(); }, 600);
+      setTimeout(function(){ ctx.close(); }, 650);
     } catch(e) {}
   }
 
-  function showGlowFlash(isGreen, title, code, sub) {
-    var ov = document.getElementById('mlsv7FlashOverlay');
-    var box = document.getElementById('mlsv7FlashBox');
-    ov.style.background = isGreen ? 'rgba(22, 163, 74, 0.25)' : 'rgba(220, 38, 38, 0.30)';
-    box.style.background = isGreen ? 'linear-gradient(135deg,#15803d,#166534)' : 'linear-gradient(135deg,#dc2626,#991b1b)';
-    box.style.border = isGreen ? '3px solid #4ade80' : '3px solid #f87171';
-    box.style.boxShadow = isGreen ? '0 0 40px rgba(74,222,128,0.85)' : '0 0 40px rgba(248,113,113,0.9)';
-    document.getElementById('mlsv7FlashTitle').innerText = title;
-    document.getElementById('mlsv7FlashCode').innerText = code;
-    document.getElementById('mlsv7FlashSub').innerText = sub;
+  function triggerBrightAlert(isGreen, title, code, sub) {
+    var ov = document.getElementById('mlsv8FlashOverlay');
+    var box = document.getElementById('mlsv8FlashBox');
+    ov.style.background = isGreen ? 'rgba(22, 163, 74, 0.35)' : 'rgba(220, 38, 38, 0.42)';
+    box.style.background = isGreen ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#ef4444,#b91c1c)';
+    box.style.border = isGreen ? '4px solid #86efac' : '4px solid #fca5a5';
+    box.style.boxShadow = isGreen ? '0 0 55px rgba(74,222,128,0.95)' : '0 0 55px rgba(248,113,113,0.98)';
+    document.getElementById('mlsv8FlashTitle').innerText = title;
+    document.getElementById('mlsv8FlashCode').innerText = code;
+    document.getElementById('mlsv8FlashSub').innerText = sub;
     ov.style.display = 'block';
     clearTimeout(ov._t);
-    ov._t = setTimeout(function(){ ov.style.display = 'none'; }, 1350);
+    ov._t = setTimeout(function(){ ov.style.display = 'none'; }, 1400);
   }
 
-  function isValidCode(c) {
+  function isValidBattery(c) {
     return /^[A-Z]{1,2}(00[1-9]|0[1-9][0-9]|100)$/.test(c);
+  }
+
+  function pulseSmartLaser(activeText) {
+    var line = document.getElementById('mlsv8LaserLine');
+    var badge = document.getElementById('mlsv8ScanStatusBadge');
+    if (line) line.style.display = 'block';
+    if (badge) {
+      badge.innerText = activeText || '⚡ स्कैन हो रहा है...';
+      badge.style.color = '#4ade80';
+    }
+    clearTimeout(st.laserHideTimer);
+    st.laserHideTimer = setTimeout(function(){
+      if (line) line.style.display = 'none';
+      if (badge) {
+        badge.innerText = 'QR सामने लाएं...';
+        badge.style.color = '#94a3b8';
+      }
+    }, 650);
   }
 
   window.openMlsStaffStockScreen = function() {
@@ -7792,89 +7828,88 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (scr) {
       scr.style.display = 'flex';
       st.detailStaff = '';
-      activateMlsv7Mode('OUT');
-      loadMlsv7Data(true);
+      activateMlsv8Mode('OUT');
+      loadMlsv8Data(true);
     }
   };
 
   window.mlsStaffStockBack = function() {
-    stopMlsv7Camera();
+    stopMlsv8Camera();
     if (st.detailStaff) {
       st.detailStaff = '';
-      document.getElementById('mlsv7Title').innerText = '👷 Staff_Name';
-      document.getElementById('mlsv7ReturnAllBtn').style.display = 'none';
-      renderMlsv7Main();
+      document.getElementById('mlsv8Title').innerText = '👷 गोदाम स्टॉक';
+      document.getElementById('mlsv8ReturnAllBtn').style.display = 'none';
+      renderMlsv8Main();
     } else {
       var scr = document.getElementById('mlsStaffStockScreen');
       if (scr) scr.style.display = 'none';
     }
   };
 
-  window.editMlsv7TotalStock = function() {
+  window.editMlsv8TotalStock = function() {
     var val = prompt('गोदाम का कुल बैटरी स्टॉक दर्ज करें:', st.totalStock);
     if (val && !isNaN(val) && Number(val) > 0) {
       st.totalStock = Number(val);
       localStorage.setItem('mls_godown_total_stock', st.totalStock);
-      renderMlsv7Main();
+      renderMlsv8Main();
     }
   };
 
-  window.activateMlsv7Mode = function(mode) {
+  window.activateMlsv8Mode = function(mode) {
     st.mode = mode;
-    st.panelOpen = true;
-    document.getElementById('mlsv7ScanPanel').style.display = 'block';
-    var lbl = document.getElementById('mlsv7PanelLabel');
-    var chipsRow = document.getElementById('mlsv7StaffChipsRow');
-    var hint = document.getElementById('mlsv7HintBar');
+    document.getElementById('mlsv8ScanPanel').style.display = 'block';
+    var lbl = document.getElementById('mlsv8PanelLabel');
+    var chipsRow = document.getElementById('mlsv8StaffChipsRow');
+    var hint = document.getElementById('mlsv8HintBar');
 
     if (mode === 'OUT') {
       lbl.innerHTML = '📤 Scan Out (बैटरी दें)';
       lbl.style.color = '#60a5fa';
       chipsRow.style.display = 'flex';
-      hint.innerText = st.selectedStaff ? ('✅ ' + st.selectedStaff + ' चुना गया — अब बैटरी स्कैन करें') : '👆 पहले स्टाफ के नाम पर टैप करें — तब कैमरा चालू होगा!';
+      hint.innerText = st.selectedStaff ? ('✅ ' + st.selectedStaff + ' चुना गया — QR कैमरे के सामने लाएं!') : '👆 पहले स्टाफ के नाम पर टैप करें — तब कैमरा चालू होगा!';
       hint.style.color = st.selectedStaff ? '#4ade80' : '#facc15';
+      if (st.selectedStaff) startMlsv8Camera();
     } else {
       lbl.innerHTML = '📥 Scan Return (वापस गोदाम लें)';
       lbl.style.color = '#4ade80';
       chipsRow.style.display = 'none';
-      hint.innerText = '📷 किसी भी स्टाफ की बैटरी स्कैन करें — तुरंत गोदाम में जमा होगी!';
+      hint.innerText = '📷 किसी भी स्टाफ की बैटरी का QR सामने लाएं!';
       hint.style.color = '#4ade80';
-      startMlsv7Camera();
+      startMlsv8Camera();
     }
-    renderMlsv7Chips();
+    renderMlsv8Chips();
   };
 
-  window.closeMlsv7ScanPanel = function() {
-    stopMlsv7Camera();
-    st.panelOpen = false;
-    document.getElementById('mlsv7ScanPanel').style.display = 'none';
+  window.closeMlsv8ScanPanel = function() {
+    stopMlsv8Camera();
+    document.getElementById('mlsv8ScanPanel').style.display = 'none';
   };
 
-  window.selectMlsv7ChipStaff = function(name) {
+  window.selectMlsv8ChipStaff = function(name) {
     st.selectedStaff = name;
-    var hint = document.getElementById('mlsv7HintBar');
-    hint.innerText = '✅ ' + name + ' चुना गया — कैमरा चालू है, बैटरी स्कैन करें!';
+    var hint = document.getElementById('mlsv8HintBar');
+    hint.innerText = '✅ ' + name + ' चुना गया — QR सामने लाएं!';
     hint.style.color = '#4ade80';
-    renderMlsv7Chips();
-    startMlsv7Camera();
+    renderMlsv8Chips();
+    startMlsv8Camera();
   };
 
-  function renderMlsv7Chips() {
+  function renderMlsv8Chips() {
     var html = '';
     st.staffNames.forEach(function(name) {
-      var cls = (name === st.selectedStaff) ? 'mlsv7-chip active' : 'mlsv7-chip';
-      html += '<button type="button" class="' + cls + '" onclick="selectMlsv7ChipStaff(\'' + name.replace(/'/g, "\\'") + '\')">👷 ' + name + '</button>';
+      var cls = (name === st.selectedStaff) ? 'mlsv8-chip active' : 'mlsv8-chip';
+      html += '<button type="button" class="' + cls + '" onclick="selectMlsv8ChipStaff(\'' + name.replace(/'/g, "\\'") + '\')">👷 ' + name + '</button>';
     });
-    document.getElementById('mlsv7StaffChipsRow').innerHTML = html;
+    document.getElementById('mlsv8StaffChipsRow').innerHTML = html;
   }
 
-  window.loadMlsv7Data = function(showLoader) {
+  window.loadMlsv8Data = function(showLoader) {
     if (showLoader) {
-      document.getElementById('mlsv7ScrollBody').innerHTML = '<div style="text-align:center;color:#94a3b8;padding:24px;font-weight:700;">⏳ स्टाफ और स्टॉक लोड हो रहा है...</div>';
+      document.getElementById('mlsv8ScrollBody').innerHTML = '<div style="text-align:center;color:#94a3b8;padding:30px;font-weight:800;">⏳ सभी स्टाफ और स्टॉक लोड हो रहा है...</div>';
     }
-    callApi({ type: 'GET_STAFF_STOCK' }, function(res) {
+    callGodownApi({ type: 'GET_STAFF_STOCK' }, function(res) {
       if (!res || !res.ok) {
-        document.getElementById('mlsv7ScrollBody').innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;font-weight:700;">❌ ' + ((res && res.error) || 'डेटा लोड नहीं हुआ') + '</div>';
+        document.getElementById('mlsv8ScrollBody').innerHTML = '<div style="text-align:center;color:#f87171;padding:24px;font-weight:800;">❌ ' + ((res && res.error) || 'डेटा लोड नहीं हुआ') + '</div>';
         return;
       }
       st.records = res.records || [];
@@ -7882,48 +7917,48 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       if (res.totalStock && !localStorage.getItem('mls_godown_total_stock')) {
         st.totalStock = res.totalStock;
       }
-      renderMlsv7Chips();
-      renderMlsv7Main();
+      renderMlsv8Chips();
+      renderMlsv8Main();
     });
   };
 
-  window.openMlsv7StaffDetail = function(name) {
+  window.openMlsv8StaffDetail = function(name) {
     st.detailStaff = name;
     st.selectedStaff = name;
-    document.getElementById('mlsv7Title').innerText = '👷 ' + name;
-    renderMlsv7Chips();
-    renderMlsv7Main();
+    document.getElementById('mlsv8Title').innerText = '👷 ' + name;
+    renderMlsv8Chips();
+    renderMlsv8Main();
   };
 
-  window.renderMlsv7Main = function() {
+  window.renderMlsv8Main = function() {
     var pendingAll = st.records.filter(function(r){ return r.status === 'PENDING'; });
-    document.getElementById('mlsv7TotalStock').innerText = st.totalStock;
-    document.getElementById('mlsv7OutStock').innerText = pendingAll.length;
-    document.getElementById('mlsv7AvailStock').innerText = Math.max(0, st.totalStock - pendingAll.length);
+    document.getElementById('mlsv8TotalStock').innerText = st.totalStock;
+    document.getElementById('mlsv8OutStock').innerText = pendingAll.length;
+    document.getElementById('mlsv8AvailStock').innerText = Math.max(0, st.totalStock - pendingAll.length);
 
-    var q = (document.getElementById('mlsv7SearchInput').value || '').trim().toLowerCase();
-    var body = document.getElementById('mlsv7ScrollBody');
+    var q = (document.getElementById('mlsv8SearchInput').value || '').trim().toLowerCase();
+    var body = document.getElementById('mlsv8ScrollBody');
 
     if (st.detailStaff) {
       var staffRecs = st.records.filter(function(r){
         return r.staffName === st.detailStaff && (!q || r.batteryCode.toLowerCase().includes(q));
       });
       var penRecs = staffRecs.filter(function(r){ return r.status === 'PENDING'; });
-      document.getElementById('mlsv7ReturnAllBtn').style.display = penRecs.length > 0 ? 'inline-block' : 'none';
+      document.getElementById('mlsv8ReturnAllBtn').style.display = penRecs.length > 0 ? 'inline-block' : 'none';
 
       if (staffRecs.length === 0) {
-        body.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">कोई रिकॉर्ड नहीं मिला</div>';
+        body.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px;font-weight:800;">इस स्टाफ के पास कोई बैटरी रिकॉर्ड नहीं है</div>';
         return;
       }
       var dHtml = '<div style="display:flex;flex-direction:column;gap:8px;">';
       staffRecs.forEach(function(r) {
         var isPen = (r.status === 'PENDING');
-        dHtml += '<div style="background:#0f172a;border:1px solid ' + (isPen ? '#7f1d1d' : '#1e293b') + ';border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        dHtml += '<div style="background:#0f172a;border:1px solid ' + (isPen ? '#7f1d1d' : '#14532d') + ';border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;">' +
           '<div>' +
-            '<div style="font-size:15px;font-weight:900;color:#fff;">🔋 ' + r.batteryCode + ' <span style="font-size:11px;padding:2px 7px;border-radius:6px;background:' + (isPen ? '#dc2626' : '#15803d') + ';color:#fff;">' + (isPen ? 'PENDING' : 'RETURNED') + '</span></div>' +
+            '<div style="font-size:16px;font-weight:900;color:#fff;">🔋 ' + r.batteryCode + ' <span style="font-size:11px;padding:2px 7px;border-radius:6px;background:' + (isPen ? '#dc2626' : '#15803d') + ';">' + (isPen ? 'PENDING' : 'RETURNED') + '</span></div>' +
             '<div style="font-size:11px;color:#94a3b8;margin-top:3px;">📤 ' + (r.timestamp || '') + (r.returnTime ? (' | 📥 ' + r.returnTime) : '') + '</div>' +
           '</div>' +
-          (isPen ? '<button type="button" onclick="returnSingleMlsv7(\'' + r.batteryCode + '\')" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:800;cursor:pointer;">📥 जमा करें</button>' : '') +
+          (isPen ? '<button type="button" onclick="returnSingleMlsv8(\'' + r.batteryCode + '\')" style="background:#15803d;color:#fff;border:none;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;">📥 जमा करें</button>' : '') +
         '</div>';
       });
       dHtml += '</div>';
@@ -7931,7 +7966,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       return;
     }
 
-    document.getElementById('mlsv7ReturnAllBtn').style.display = 'none';
+    document.getElementById('mlsv8ReturnAllBtn').style.display = 'none';
     var filteredStaff = st.staffNames.filter(function(name) {
       if (!q) return true;
       if (name.toLowerCase().includes(q)) return true;
@@ -7939,7 +7974,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     });
 
     if (filteredStaff.length === 0) {
-      body.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px;font-weight:700;">कोई स्टाफ नहीं मिला</div>';
+      body.innerHTML = '<div style="text-align:center;color:#64748b;padding:30px;font-weight:800;">कोई स्टाफ नहीं मिला</div>';
       return;
     }
 
@@ -7949,18 +7984,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var issueCnt = myRecs.length;
       var penCnt = myRecs.filter(function(r){ return r.status === 'PENDING'; }).length;
       var retCnt = issueCnt - penCnt;
-      var cardCls = penCnt > 0 ? 'mlsv7-stcard has-pen' : 'mlsv7-stcard all-ret';
-      var penPillCls = penCnt > 0 ? 'mlsv7-pill-red' : 'mlsv7-pill-gray';
+      var cardCls = penCnt > 0 ? 'mlsv8-stcard has-pen' : 'mlsv8-stcard all-ret';
+      var penPillCls = penCnt > 0 ? 'mlsv8-p-red' : 'mlsv8-p-gray';
 
-      html += '<div class="' + cardCls + '" onclick="openMlsv7StaffDetail(\'' + name.replace(/'/g, "\\'") + '\')">' +
+      html += '<div class="' + cardCls + '" onclick="openMlsv8StaffDetail(\'' + name.replace(/'/g, "\\'") + '\')">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;">' +
-          '<div style="font-size:16px;font-weight:900;color:#f8fafc;">👷 ' + name + '</div>' +
-          '<div style="font-size:18px;color:#94a3b8;font-weight:900;">›</div>' +
+          '<div style="font-size:16px;font-weight:900;color:#fff;">👷 ' + name + '</div>' +
+          '<div style="color:#94a3b8;font-size:18px;font-weight:900;">›</div>' +
         '</div>' +
-        '<div class="mlsv7-pill-row">' +
-          '<div class="mlsv7-pill-blue">Issue: ' + issueCnt + '</div>' +
+        '<div class="mlsv8-pill-row">' +
+          '<div class="mlsv8-p-blue">Issue: ' + issueCnt + '</div>' +
           '<div class="' + penPillCls + '">PENDING: ' + penCnt + '</div>' +
-          '<div class="mlsv7-pill-green">Returned: ' + retCnt + '</div>' +
+          '<div class="mlsv8-p-green">Returned: ' + retCnt + '</div>' +
         '</div>' +
       '</div>';
     });
@@ -7968,157 +8003,206 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     body.innerHTML = html;
   };
 
-  function handleBatteryScan(raw) {
+  function processScannedQr(raw) {
     var code = String(raw || '').trim().toUpperCase();
     if (!code) return;
-    if (!isValidCode(code)) {
-      playClassicSound('ERR');
-      showGlowFlash(false, '❌ गलत बैटरी नंबर', code, 'A001 से ZZ100 तक ही मान्य है');
+    pulseSmartLaser('🎯 QR पकड़ा गया: ' + code);
+
+    if (!isValidBattery(code)) {
+      playBeepAndVibrate('ERR');
+      triggerBrightAlert(false, '🔴 अमान्य QR कोड', code, 'A001 से ZZ100 तक ही मान्य है');
       return;
     }
 
     if (st.mode === 'OUT') {
       if (!st.selectedStaff) {
-        playClassicSound('ERR');
-        showGlowFlash(false, '⚠️ स्टाफ चुनें', code, 'पहले ऊपर से स्टाफ के नाम पर टैप करें');
+        playBeepAndVibrate('ERR');
+        triggerBrightAlert(false, '⚠️ पहले स्टाफ चुनें', code, 'ऊपर स्टाफ के नाम पर टैप करें');
         return;
       }
       var dup = st.records.find(function(r){ return r.batteryCode === code && r.status === 'PENDING'; });
       if (dup) {
-        playClassicSound('ERR');
-        showGlowFlash(false, '🔴 पहले से बाहर है!', code, dup.staffName + ' के पास PENDING है');
+        playBeepAndVibrate('ERR');
+        triggerBrightAlert(false, '🔴 पहले से बाहर है!', code, dup.staffName + ' के पास PENDING है');
         return;
       }
-      playClassicSound('OUT');
+      playBeepAndVibrate('OUT');
       var targetStaff = st.selectedStaff;
-      showGlowFlash(true, '🟢 ' + targetStaff + ' को दी गई', code, 'Scan Out सफल (PENDING)');
+      triggerBrightAlert(true, '🟢 ' + targetStaff + ' को दी गई', code, 'गोदाम से OUT (PENDING)');
       st.records.unshift({ timestamp: 'अभी', staffName: targetStaff, batteryCode: code, status: 'PENDING' });
-      renderMlsv7Main();
+      renderMlsv8Main();
 
-      callApi({ type: 'ADD_STAFF_STOCK_OUT', staffName: targetStaff, batteryCode: code }, function(res) {
+      callGodownApi({ type: 'ADD_STAFF_STOCK_OUT', staffName: targetStaff, batteryCode: code }, function(res) {
         if (!res || !res.ok) {
-          playClassicSound('ERR');
-          showGlowFlash(false, '❌ सेव नहीं हुआ', code, (res && res.error) || 'नेटवर्क एरर');
-          loadMlsv7Data(false);
+          playBeepAndVibrate('ERR');
+          triggerBrightAlert(false, '🔴 सेव नहीं हुआ', code, (res && res.error) || 'नेटवर्क एरर');
+          loadMlsv8Data(false);
         }
       });
     } else {
-      returnSingleMlsv7(code);
+      returnSingleMlsv8(code);
     }
   }
 
-  window.submitMlsv7Manual = function() {
-    var inp = document.getElementById('mlsv7ManualInput');
-    var v = inp.value;
-    inp.value = '';
-    handleBatteryScan(v);
-    inp.focus();
-  };
-
-  window.returnSingleMlsv7 = function(code) {
+  window.returnSingleMlsv8 = function(code) {
     var rec = st.records.find(function(r){ return r.batteryCode === code && r.status === 'PENDING'; });
     if (!rec) {
-      playClassicSound('ERR');
-      showGlowFlash(false, '🔴 PENDING में नहीं है', code, 'यह बैटरी पहले से गोदाम में है');
+      playBeepAndVibrate('ERR');
+      triggerBrightAlert(false, '🔴 PENDING में नहीं है', code, 'यह बैटरी पहले से गोदाम में है');
       return;
     }
-    playClassicSound('IN');
+    playBeepAndVibrate('IN');
     var sName = rec.staffName;
-    showGlowFlash(true, '🟢 ' + sName + ' से जमा हुई', code, 'वापस गोदाम में RETURNED');
+    triggerBrightAlert(true, '🟢 ' + sName + ' से जमा हुई', code, 'वापस गोदाम में RETURNED');
     rec.status = 'Returned';
     rec.returnTime = 'अभी';
-    renderMlsv7Main();
+    renderMlsv8Main();
 
-    callApi({ type: 'RETURN_STAFF_STOCK', batteryCode: code }, function(res) {
+    callGodownApi({ type: 'RETURN_STAFF_STOCK', batteryCode: code }, function(res) {
       if (!res || !res.ok) {
-        playClassicSound('ERR');
-        showGlowFlash(false, '❌ अपडेट नहीं हुआ', code, (res && res.error) || 'नेटवर्क एरर');
-        loadMlsv7Data(false);
+        playBeepAndVibrate('ERR');
+        triggerBrightAlert(false, '🔴 अपडेट नहीं हुआ', code, (res && res.error) || 'नेटवर्क एरर');
+        loadMlsv8Data(false);
       }
     });
   };
 
-  window.returnAllMlsv7Staff = function() {
+  window.returnAllMlsv8Staff = function() {
     var sName = st.detailStaff;
     if (!sName) return;
     var pens = st.records.filter(function(r){ return r.staffName === sName && r.status === 'PENDING'; });
     if (pens.length === 0) return;
     if (!confirm('क्या आप ' + sName + ' की सभी ' + pens.length + ' PENDING बैटरियां गोदाम में जमा करना चाहते हैं?')) return;
 
-    playClassicSound('IN');
-    showGlowFlash(true, '🟢 ' + sName, pens.length + ' बैटरियां', 'सभी वापस गोदाम में जमा!');
+    playBeepAndVibrate('IN');
+    triggerBrightAlert(true, '🟢 ' + sName, pens.length + ' बैटरियां', 'सभी वापस गोदाम में जमा!');
     st.records.forEach(function(r){
       if (r.staffName === sName && r.status === 'PENDING') { r.status = 'Returned'; r.returnTime = 'अभी'; }
     });
-    renderMlsv7Main();
+    renderMlsv8Main();
 
-    callApi({ type: 'RETURN_STAFF_STOCK', staffName: sName, returnAll: true }, function(res) {
+    callGodownApi({ type: 'RETURN_STAFF_STOCK', staffName: sName, returnAll: true }, function(res) {
       if (!res || !res.ok) {
-        playClassicSound('ERR');
+        playBeepAndVibrate('ERR');
         alert((res && res.error) || 'शीट अपडेट नहीं हुई');
-        loadMlsv7Data(false);
+        loadMlsv8Data(false);
       }
     });
   };
 
-  window.toggleMlsv7Camera = function() {
-    if (st.camStream) { stopMlsv7Camera(); return; }
+  window.toggleMlsv8Camera = function() {
+    if (st.camStream) { stopMlsv8Camera(); return; }
     if (st.mode === 'OUT' && !st.selectedStaff) {
-      playClassicSound('ERR');
-      showGlowFlash(false, '⚠️ पहले स्टाफ चुनें', 'स्टाफ टैप करें', 'तब कैमरा चालू होगा');
+      playBeepAndVibrate('ERR');
+      triggerBrightAlert(false, '⚠️ पहले स्टाफ चुनें', 'स्टाफ टैप करें', 'तब कैमरा चालू होगा');
       return;
     }
-    startMlsv7Camera();
+    startMlsv8Camera();
   };
 
-  function startMlsv7Camera() {
+  window.toggleMlsv8Torch = function() {
+    if (!st.camStream) return;
+    var track = st.camStream.getVideoTracks()[0];
+    if (!track) return;
+    st.torchOn = !st.torchOn;
+    track.applyConstraints({ advanced: [{ torch: st.torchOn }] }).catch(function(){});
+    var tBtn = document.getElementById('mlsv8TorchBtn');
+    if (tBtn) tBtn.style.background = st.torchOn ? '#facc15' : '#1e293b';
+    if (tBtn) tBtn.style.color = st.torchOn ? '#000' : '#facc15';
+  };
+
+  function startMlsv8Camera() {
     if (st.camStream) return;
-    var box = document.getElementById('mlsv7CamBox');
-    var vid = document.getElementById('mlsv7Video');
-    var btn = document.getElementById('mlsv7CamToggleBtn');
+    var box = document.getElementById('mlsv8CamBox');
+    var vid = document.getElementById('mlsv8Video');
+    var btn = document.getElementById('mlsv8CamToggleBtn');
     box.style.display = 'block';
-    btn.innerText = '⏹ कैमरा बंद करें';
+    btn.innerText = '⏹ बंद करें';
     btn.style.borderColor = '#f87171';
     btn.style.color = '#f87171';
 
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-      .then(function(stream) {
-        st.camStream = stream;
-        vid.srcObject = stream;
-        vid.play();
-        if ('BarcodeDetector' in window) {
-          var det = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] });
-          st.camTimer = setInterval(function() {
-            if (!st.camStream || vid.readyState < 2) return;
-            det.detect(vid).then(function(codes) {
-              if (codes && codes.length > 0) {
-                var raw = (codes[0].rawValue || '').trim().toUpperCase();
-                var now = Date.now();
-                if (raw && (raw !== st.lastCode || (now - st.lastTime) > 2000)) {
-                  st.lastCode = raw;
-                  st.lastTime = now;
-                  handleBatteryScan(raw);
-                }
-              }
-            }).catch(function(){});
-          }, 300);
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }
+    }).then(function(stream) {
+      st.camStream = stream;
+      vid.srcObject = stream;
+      vid.play();
+
+      var track = stream.getVideoTracks()[0];
+      if (track && track.getCapabilities && track.getCapabilities().torch) {
+        document.getElementById('mlsv8TorchBtn').style.display = 'inline-block';
+      }
+
+      var nativeDet = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39'] }) : null;
+      var canvas = document.getElementById('mlsv8Canvas');
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+      st.scanLoopId = setInterval(function() {
+        if (!st.camStream || vid.readyState < 2) return;
+        var w = 320, h = 320;
+        canvas.width = w; canvas.height = h;
+        ctx.drawImage(vid, 0, 0, w, h);
+
+        try {
+          var imgData = ctx.getImageData(60, 60, 200, 200).data;
+          var sig = 0;
+          for (var p = 0; p < imgData.length; p += 160) {
+            sig += imgData[p];
+          }
+          if (st.prevFrameSig !== null && Math.abs(sig - st.prevFrameSig) > 2200) {
+            pulseSmartLaser('🔍 QR जाँच हो रही है...');
+          }
+          st.prevFrameSig = sig;
+        } catch(e) {}
+
+        var decoded = '';
+        if (typeof jsQR === 'function') {
+          try {
+            var fullImg = ctx.getImageData(0, 0, w, h);
+            var qrRes = jsQR(fullImg.data, w, h, { inversionAttempts: 'dontInvert' });
+            if (qrRes && qrRes.data) decoded = qrRes.data;
+          } catch(e) {}
         }
-      })
-      .catch(function(err) {
-        stopMlsv7Camera();
-        alert('कैमरा चालू नहीं हो पाया: ' + err.message);
-      });
+
+        if (decoded) {
+          onRawQrFound(decoded);
+        } else if (nativeDet) {
+          nativeDet.detect(vid).then(function(codes) {
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              onRawQrFound(codes[0].rawValue);
+            }
+          }).catch(function(){});
+        }
+      }, 240);
+    }).catch(function(err) {
+      stopMlsv8Camera();
+      alert('कैमरा चालू नहीं हो पाया: ' + err.message);
+    });
   }
 
-  window.stopMlsv7Camera = function() {
-    if (st.camTimer) { clearInterval(st.camTimer); st.camTimer = null; }
+  function onRawQrFound(rawVal) {
+    var clean = String(rawVal || '').trim().toUpperCase();
+    var now = Date.now();
+    if (clean && (clean !== st.lastCode || (now - st.lastTime) > 1800)) {
+      st.lastCode = clean;
+      st.lastTime = now;
+      processScannedQr(clean);
+    }
+  }
+
+  window.stopMlsv8Camera = function() {
+    if (st.scanLoopId) { clearInterval(st.scanLoopId); st.scanLoopId = null; }
     if (st.camStream) {
       st.camStream.getTracks().forEach(function(t){ t.stop(); });
       st.camStream = null;
     }
-    var box = document.getElementById('mlsv7CamBox');
-    var btn = document.getElementById('mlsv7CamToggleBtn');
+    st.torchOn = false;
+    st.prevFrameSig = null;
+    var box = document.getElementById('mlsv8CamBox');
+    var btn = document.getElementById('mlsv8CamToggleBtn');
+    var tBtn = document.getElementById('mlsv8TorchBtn');
     if (box) box.style.display = 'none';
+    if (tBtn) tBtn.style.display = 'none';
     if (btn) {
       btn.innerText = '📷 कैमरा चालू करें';
       btn.style.borderColor = '#38bdf8';
