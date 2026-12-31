@@ -8367,16 +8367,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     modal.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0f172a;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;';
 
     modal.innerHTML =
-      '<style>' +
+          '<style>' +
         '@media print {' +
-          'body > *:not(#mlsv8PrintModal) { display: none !important; }' +
-          '#mlsv8PrintModal { position: static !important; background: #fff !important; }' +
+          '@page { size: A4 portrait; margin: 6mm; }' +
+          'html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; height: auto !important; overflow: visible !important; }' +
+          'body * { visibility: hidden !important; }' +
+          '#mlsv8PrintModal, #mlsv8PrintModal * { visibility: visible !important; }' +
+          '#mlsv8PrintModal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: auto !important; background: #ffffff !important; display: block !important; }' +
           '#mlsv8PrintTopBar { display: none !important; }' +
-          '#mlsv8PrintScroll { padding: 0 !important; overflow: visible !important; background: #fff !important; }' +
-          '@page { size: A4 portrait; margin: 7mm; }' +
+          '#mlsv8PrintScroll { padding: 0 !important; overflow: visible !important; background: #ffffff !important; display: block !important; }' +
           '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }' +
         '}' +
       '</style>' +
+
       '<div id="mlsv8PrintTopBar" style="background:#1e293b;border-bottom:2px solid #f59e0b;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">' +
         '<button type="button" onclick="document.getElementById(\'mlsv8PrintModal\').remove()" style="background:#334155;color:#fff;border:1px solid #475569;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;">← वापस</button>' +
         '<button type="button" onclick="window.print()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(22,163,74,0.5);">🖨️ प्रिंट / PDF सेव करें</button>' +
