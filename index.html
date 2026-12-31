@@ -8349,24 +8349,24 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       '</div>';
     }
 
-      var cnt = Math.max(1, items.length);
+        var cnt = Math.max(1, items.length);
     var sheetW = 766;
-    var sheetH = 865;
-    var cols = Math.max(2, Math.min(12, Math.round(Math.sqrt(cnt * (sheetW / sheetH)))));
+    var sheetH = 740;
+    var cols = Math.max(2, Math.min(14, Math.round(Math.sqrt(cnt * (sheetW / sheetH)))));
     var rows = Math.ceil(cnt / cols);
-    var gapPx = Math.max(2, Math.min(8, Math.round(140 / Math.max(cols, rows))));
-    var boxH = Math.max(20, Math.floor((sheetH - ((rows - 1) * gapPx)) / rows));
+    var gapPx = Math.max(2, Math.min(8, Math.round(110 / Math.max(cols, rows))));
+    var boxH = Math.max(14, Math.floor((sheetH - ((rows - 1) * gapPx)) / rows));
     var cellW = Math.floor((sheetW - ((cols - 1) * gapPx)) / cols);
-    var srFont = Math.max(7.5, Math.min(14, Math.round(boxH * 0.24)));
-    var codeFont = Math.max(9.5, Math.min(24, Math.round(Math.min(boxH * 0.44, cellW * 0.24))));
+    var srFont = Math.max(6.5, Math.min(13, Math.round(boxH * 0.24)));
+    var codeFont = Math.max(8, Math.min(22, Math.round(Math.min(boxH * 0.44, cellW * 0.24))));
 
     var gridHtml = items.map(function(it) {
       var bg = it.isRet ? '#ecfdf5' : '#eff6ff';
       var bdr = it.isRet ? '#10b981' : '#3b82f6';
       var srBg = it.isRet ? '#059669' : '#1d4ed8';
-      return '<div style="height:' + boxH + 'px;box-sizing:border-box;border:1.2px solid ' + bdr + ';background:' + bg + ';border-radius:5px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">' +
-        '<div style="background:' + srBg + ';color:#ffffff;font-size:' + srFont + 'px;font-weight:800;line-height:1.25;padding:1px 0;">#' + it.sr + '</div>' +
-        '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:' + codeFont + 'px;font-weight:950;color:#0f172a;letter-spacing:0.2px;">' + it.code + '</div>' +
+      return '<div style="height:' + boxH + 'px;box-sizing:border-box;border:1px solid ' + bdr + ';background:' + bg + ';border-radius:4px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;text-align:center;">' +
+        '<div style="background:' + srBg + ';color:#ffffff;font-size:' + srFont + 'px;font-weight:800;line-height:1.15;padding:1px 0;">#' + it.sr + '</div>' +
+        '<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:' + codeFont + 'px;font-weight:950;color:#0f172a;letter-spacing:0.1px;">' + it.code + '</div>' +
       '</div>';
     }).join('');
 
@@ -8387,7 +8387,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           '#mlsv8PrintModal { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: auto !important; background: #ffffff !important; display: block !important; }' +
           '#mlsv8PrintTopBar { display: none !important; }' +
           '#mlsv8PrintScroll { padding: 0 !important; overflow: visible !important; background: #ffffff !important; display: block !important; }' +
-          '#mlsv8PrintSheet { min-height: 282mm !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; }' +
+          '#mlsv8PrintSheet { height: 278mm !important; max-height: 278mm !important; min-height: 278mm !important; page-break-inside: avoid !important; break-inside: avoid !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; overflow: hidden !important; }' +
           '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }' +
         '}' +
       '</style>' +
@@ -8396,25 +8396,25 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         '<button type="button" onclick="window.print()" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(22,163,74,0.5);">🖨️ प्रिंट / PDF सेव करें</button>' +
       '</div>' +
       '<div id="mlsv8PrintScroll" style="flex:1;overflow-y:auto;padding:10px;background:#cbd5e1;">' +
-        '<div id="mlsv8PrintSheet" style="max-width:790px;min-height:1050px;margin:0 auto;border:2.5px solid #1e3a8a;border-radius:12px;overflow:hidden;background:#ffffff;color:#0f172a;display:flex;flex-direction:column;justify-content:space-between;">' +
+        '<div id="mlsv8PrintSheet" style="max-width:790px;min-height:1020px;margin:0 auto;border:2.5px solid #1e3a8a;border-radius:12px;overflow:hidden;background:#ffffff;color:#0f172a;display:flex;flex-direction:column;justify-content:space-between;">' +
           '<div>' +
-            '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#1d4ed8 100%);color:#ffffff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid #f59e0b;">' +
+            '<div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 65%,#1d4ed8 100%);color:#ffffff;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid #f59e0b;">' +
               '<div>' +
-                '<div style="font-size:17px;font-weight:950;letter-spacing:0.5px;color:#fbbf24;">⚡ MUSHARRAF LIGHTING SOLUTION</div>' +
-                '<div style="font-size:11px;font-weight:700;color:#e2e8f0;margin-top:1px;">गोदाम बैटरी हैंडओवर रसीद (Official Staff Stock Slip)</div>' +
-                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
-                  '<span style="background:#2563eb;color:#fff;border:1px solid #93c5fd;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;">👷 स्टाफ: ' + sName + '</span>' +
-                  '<span style="background:#f59e0b;color:#0f172a;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:900;">🔋 कुल बैटरी: ' + items.length + '</span>' +
-                  '<span style="background:#059669;color:#fff;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;">🕒 ' + nowStr + '</span>' +
+                '<div style="font-size:16px;font-weight:950;letter-spacing:0.5px;color:#fbbf24;">⚡ MUSHARRAF LIGHTING SOLUTION</div>' +
+                '<div style="font-size:10.5px;font-weight:700;color:#e2e8f0;margin-top:1px;">गोदाम बैटरी हैंडओवर रसीद (Official Staff Stock Slip)</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:5px;">' +
+                  '<span style="background:#2563eb;color:#fff;border:1px solid #93c5fd;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:800;">👷 स्टाफ: ' + sName + '</span>' +
+                  '<span style="background:#f59e0b;color:#0f172a;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:900;">🔋 कुल बैटरी: ' + items.length + '</span>' +
+                  '<span style="background:#059669;color:#fff;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:800;">🕒 ' + nowStr + '</span>' +
                 '</div>' +
               '</div>' +
               photoHtml +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:' + gapPx + 'px;padding:10px 12px;">' + gridHtml + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(' + cols + ',1fr);gap:' + gapPx + 'px;padding:8px 12px;">' + gridHtml + '</div>' +
           '</div>' +
-          '<div style="display:flex;justify-content:space-between;margin:10px 14px 12px 14px;gap:20px;">' +
-            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:26px 8px 6px 8px;text-align:center;font-size:12px;font-weight:900;color:#1e3a8a;">✍️ गोदाम इंचार्ज के हस्ताक्षर</div>' +
-            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:26px 8px 6px 8px;text-align:center;font-size:12px;font-weight:900;color:#1e3a8a;">✍️ स्टाफ के हस्ताक्षर (' + sName + ')</div>' +
+          '<div style="display:flex;justify-content:space-between;margin:6px 14px 10px 14px;gap:20px;">' +
+            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:22px 8px 5px 8px;text-align:center;font-size:11.5px;font-weight:900;color:#1e3a8a;">✍️ गोदाम इंचार्ज के हस्ताक्षर</div>' +
+            '<div style="width:42%;background:#f8fafc;border:1.5px dashed #3b82f6;border-radius:8px;padding:22px 8px 5px 8px;text-align:center;font-size:11.5px;font-weight:900;color:#1e3a8a;">✍️ स्टाफ के हस्ताक्षर (' + sName + ')</div>' +
           '</div>' +
         '</div>' +
       '</div>';
