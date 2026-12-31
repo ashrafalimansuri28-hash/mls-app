@@ -7742,17 +7742,29 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (typeof getMlsViewEmail === 'function') return getMlsViewEmail();
     return String(sessionStorage.getItem('mls_admin_view_email') || '').trim().toLowerCase();
   }
-
   function callGodownApi(payload, cb) {
+    if (typeof postApiData === 'function') {
+      postApiData(payload, function(res) {
+        if (cb) cb(res);
+      }).catch(function(err) {
+        if (cb) cb({ ok: false, error: (err && err.message) || 'Network Error' });
+      });
+      return;
+    }
     var url = getApiUrl();
     if (!url) { alert('API_URL नहीं मिला!'); return; }
     payload.email = getLoggedEmail();
     payload.viewAs = getViewEmail();
-    fetch(url, { method: 'POST', body: JSON.stringify(payload) })
-      .then(function(r){ return r.json(); })
+    fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); })
       .then(function(res){ if (cb) cb(res); })
       .catch(function(err){ if (cb) cb({ ok: false, error: err.message }); });
   }
+
 
   function playBeepAndVibrate(type) {
     try {
