@@ -8219,5 +8219,178 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   };
 })();
 </script>
+  <!-- ================= GODOWN RECEIPT, CRATE PHOTO & SERIAL NO ADD-ON ================= -->
+<script>
+(function(){
+  if (window._mlsGodownReceiptAddon) return;
+  window._mlsGodownReceiptAddon = true;
+  window._mlsCratePhotos = window._mlsCratePhotos || {};
+
+  function injectAddonButtons() {
+    var titleEl = document.getElementById('mlsv8Title');
+    if (!titleEl) return;
+    var btnWrap = titleEl.parentElement && titleEl.parentElement.nextElementSibling;
+    if (!btnWrap || document.getElementById('mlsv8PdfBtn')) return;
+
+    var fileInp = document.createElement('input');
+    fileInp.type = 'file';
+    fileInp.id = 'mlsv8CrateFileInp';
+    fileInp.accept = 'image/*';
+    fileInp.setAttribute('capture', 'environment');
+    fileInp.style.display = 'none';
+    fileInp.onchange = function() { handleCratePhoto(this); };
+
+    var pBtn = document.createElement('button');
+    pBtn.type = 'button';
+    pBtn.id = 'mlsv8PhotoBtn';
+    pBtn.innerText = '📸 बॉक्स फोटो';
+    pBtn.style.cssText = 'display:none;background:#0284c7;color:#fff;border:none;border-radius:10px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;';
+    pBtn.onclick = function() { fileInp.click(); };
+
+    var pdfBtn = document.createElement('button');
+    pdfBtn.type = 'button';
+    pdfBtn.id = 'mlsv8PdfBtn';
+    pdfBtn.innerText = '📄 PDF पर्ची';
+    pdfBtn.style.cssText = 'display:none;background:#7c3aed;color:#fff;border:none;border-radius:10px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;';
+    pdfBtn.onclick = function() { openStaffHandoverPdf(); };
+
+    btnWrap.insertBefore(pdfBtn, btnWrap.firstChild);
+    btnWrap.insertBefore(pBtn, btnWrap.firstChild);
+    btnWrap.insertBefore(fileInp, btnWrap.firstChild);
+  }
+
+  function enhanceStaffDetailUi() {
+    injectAddonButtons();
+    var titleEl = document.getElementById('mlsv8Title');
+    var bodyEl = document.getElementById('mlsv8ScrollBody');
+    var pBtn = document.getElementById('mlsv8PhotoBtn');
+    var pdfBtn = document.getElementById('mlsv8PdfBtn');
+    if (!titleEl || !bodyEl) return;
+
+    var titleTxt = (titleEl.innerText || '').trim();
+    var isStaffOpen = titleTxt.indexOf('👷') === 0 && titleTxt.indexOf('गोदाम स्टॉक') === -1;
+    var sName = titleTxt.replace('👷', '').trim();
+
+    if (!isStaffOpen) {
+      if (pBtn) pBtn.style.display = 'none';
+      if (pdfBtn) pdfBtn.style.display = 'none';
+      return;
+    }
+
+    var pCnt = (window._mlsCratePhotos[sName] || []).length;
+    if (pBtn) {
+      pBtn.style.display = 'inline-block';
+      pBtn.innerText = pCnt > 0 ? ('📸 फोटो (' + pCnt + ')') : '📸 बॉक्स फोटो';
+    }
+
+    var cards = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
+    if (pdfBtn) pdfBtn.style.display = cards.length > 0 ? 'inline-block' : 'none';
+
+    cards.forEach(function(card, idx) {
+      if (card.querySelector('.mlsv8-sr-badge')) return;
+      var badge = document.createElement('div');
+      badge.className = 'mlsv8-sr-badge';
+      badge.innerText = '#' + (idx + 1);
+      badge.style.cssText = 'background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:8px;min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:950;margin-right:10px;flex-shrink:0;';
+      card.insertBefore(badge, card.firstChild);
+    });
+  }
+
+  function handleCratePhoto(inp) {
+    if (!inp || !inp.files || !inp.files[0]) return;
+    var file = inp.files[0];
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = new Image();
+      img.onload = function() {
+        var canvas = document.createElement('canvas');
+        var maxW = 720;
+        var scale = Math.min(1, maxW / img.width);
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        var titleEl = document.getElementById('mlsv8Title');
+        var sName = (titleEl ? titleEl.innerText : '').replace('👷', '').trim();
+        if (!window._mlsCratePhotos[sName]) window._mlsCratePhotos[sName] = [];
+        window._mlsCratePhotos[sName].push(dataUrl);
+        enhanceStaffDetailUi();
+        alert('✅ कैरेट/बॉक्स की फोटो जुड़ गई है! (कुल फोटो: ' + window._mlsCratePhotos[sName].length + ')');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    inp.value = '';
+  }
+
+  function openStaffHandoverPdf() {
+    var titleEl = document.getElementById('mlsv8Title');
+    var bodyEl = document.getElementById('mlsv8ScrollBody');
+    var sName = (titleEl ? titleEl.innerText : '').replace('👷', '').trim();
+    var cards = bodyEl ? bodyEl.querySelectorAll('div[style*="border-radius:12px"]') : [];
+    var items = [];
+    cards.forEach(function(c, i) {
+      var txt = c.innerText || '';
+      var m = txt.match(/🔋\s*([A-Z0-9]+)/);
+      var st = txt.indexOf('RETURNED') !== -1 ? 'RETURNED' : 'PENDING';
+      if (m) items.push({ sr: i + 1, code: m[1], status: st });
+    });
+
+    var photos = window._mlsCratePhotos[sName] || [];
+    var nowStr = new Date().toLocaleString('hi-IN');
+
+    var photoHtml = '';
+    if (photos.length > 0) {
+      photoHtml = '<div style="margin:12px 0;text-align:center;">' +
+        '<div style="font-size:12px;font-weight:800;margin-bottom:6px;color:#334155;">📸 कैरेट / बॉक्स प्रमाण फोटो (' + photos.length + ')</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
+        photos.map(function(src){ return '<img src="' + src + '" style="width:210px;height:155px;object-fit:cover;border:1.5px solid #0f172a;border-radius:8px;">'; }).join('') +
+        '</div></div>';
+    }
+
+    var rowsHtml = items.map(function(it) {
+      return '<tr><td style="border:1px solid #94a3b8;padding:5px 8px;text-align:center;font-weight:700;">' + it.sr + '</td>' +
+        '<td style="border:1px solid #94a3b8;padding:5px 8px;font-weight:900;font-size:14px;">' + it.code + '</td>' +
+        '<td style="border:1px solid #94a3b8;padding:5px 8px;text-align:center;font-weight:700;">' + it.status + '</td></tr>';
+    }).join('');
+
+    var win = window.open('', '_blank');
+    if (!win) { alert('कृपया पॉपअप अनुमति दें'); return; }
+    win.document.write('<html><head><title>' + sName + ' - Handover Slip</title></head><body style="font-family:sans-serif;padding:18px;color:#0f172a;">' +
+      '<div style="border:2px solid #0f172a;border-radius:10px;padding:14px;">' +
+        '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;">' +
+          '<div style="font-size:18px;font-weight:900;">MUSHARRAF LIGHTING SOLUTION</div>' +
+          '<div style="font-size:13px;font-weight:700;color:#334155;">गोदाम बैटरी हैंडओवर रसीद (Staff Stock Slip)</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:13px;font-weight:700;">' +
+          '<div>👷 स्टाफ नाम: <span style="font-size:15px;font-weight:900;">' + sName + '</span></div>' +
+          '<div>📦 कुल बैटरी: <span style="font-size:15px;font-weight:900;">' + items.length + '</span></div>' +
+          '<div>🕒 दिनांक: ' + nowStr + '</div>' +
+        '</div>' +
+        photoHtml +
+        '<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;">' +
+          '<thead><tr style="background:#e2e8f0;"><th style="border:1px solid #94a3b8;padding:6px;">क्र. सं.</th><th style="border:1px solid #94a3b8;padding:6px;">बैटरी नंबर</th><th style="border:1px solid #94a3b8;padding:6px;">स्थिति</th></tr></thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '<div style="display:flex;justify-content:space-between;margin-top:48px;padding-top:10px;font-size:13px;font-weight:800;">' +
+          '<div style="text-align:center;width:42%;border-top:1.5px solid #0f172a;padding-top:6px;">गोदाम इंचार्ज के हस्ताक्षर</div>' +
+          '<div style="text-align:center;width:42%;border-top:1.5px solid #0f172a;padding-top:6px;">स्टाफ के हस्ताक्षर (' + sName + ')</div>' +
+        '</div>' +
+      '</div>' +
+      '<script>window.onload=function(){window.print();};<\/script>' +
+    '</body></html>');
+    win.document.close();
+  }
+
+  var origRender = window.renderMlsv8Main;
+  if (typeof origRender === 'function') {
+    window.renderMlsv8Main = function() {
+      origRender.apply(this, arguments);
+      enhanceStaffDetailUi();
+    };
+  }
+})();
+</script>
+
 </body>
 </html>
