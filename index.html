@@ -7743,26 +7743,20 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     return String(sessionStorage.getItem('mls_admin_view_email') || '').trim().toLowerCase();
   }
   function callGodownApi(payload, cb) {
+    var url = getApiUrl();
+    if (!url) { alert('API_URL नहीं मिला!'); return; }
     payload = payload || {};
     payload.userEmail = getLoggedEmail();
     payload.viewEmail = getViewEmail();
-    if (typeof postApiData === 'function') {
-      postApiData(payload, function(res) {
-        if (cb) cb(res);
-      });
-      return;
-    }
-    var url = getApiUrl();
-    if (!url) { alert('API_URL नहीं मिला!'); return; }
     fetch(url, {
       method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     }).then(function(r){ return r.json(); })
       .then(function(res){ if (cb) cb(res); })
       .catch(function(err){ if (cb) cb({ ok: false, error: err.message }); });
   }
+
+
 
 
 
@@ -8044,7 +8038,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       st.records.unshift({ timestamp: 'अभी', staffName: targetStaff, batteryCode: code, status: 'PENDING' });
       renderMlsv8Main();
 
-      callGodownApi({ type: 'ADD_STAFF_STOCK_OUT', staffName: targetStaff, batteryCode: code }, function(res) {
+           callGodownApi({ type: 'ADD_STAFF_STOCK_SCAN', staffName: targetStaff, batteryCode: code }, function(res) {
+
+
         if (!res || !res.ok) {
           playBeepAndVibrate('ERR');
           triggerBrightAlert(false, '🔴 सेव नहीं हुआ', code, (res && res.error) || 'नेटवर्क एरर');
