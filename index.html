@@ -7707,6 +7707,187 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     return node;
   }
 
+  var ssOpenLockUntil = 0;
+
+  function ensureMlsSsDom() {
+    var existing = document.getElementById('mlsStaffStockScreen');
+    if (existing) {
+      if (existing.parentNode !== document.body) document.body.appendChild(existing);
+      return existing;
+    }
+
+    if (!document.getElementById('mlsSsDynStyle')) {
+      var st = document.createElement('style');
+      st.id = 'mlsSsDynStyle';
+      st.textContent = '@keyframes mlsLaserMove{0%{top:10%;}50%{top:88%;}100%{top:10%;}}'
+        + '@keyframes mlsPopScale{0%{transform:translate(-50%,-50%) scale(0.82);opacity:0;}100%{transform:translate(-50%,-50%) scale(1);opacity:1;}}'
+        + '@keyframes mlsAlarmPulse{0%,49%{background:rgba(220,38,38,0.98);border-color:#fff;box-shadow:0 0 36px rgba(239,68,68,1);}50%,100%{background:rgba(22,163,74,0.98);border-color:#fde047;box-shadow:0 0 36px rgba(34,197,94,1);}}'
+        + '.mls-ss-chip{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:20px;padding:8px 15px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;}'
+        + '.mls-ss-chip.active{background:#2563eb;color:#fff;border-color:#60a5fa;box-shadow:0 0 12px rgba(37,99,235,0.65);}'
+        + '.mls-ss-alarm-blink{animation:mlsAlarmPulse 0.34s infinite linear !important;}';
+      document.head.appendChild(st);
+    }
+
+    var root = el('div', 'display:none;position:fixed;inset:0;z-index:2147483646;background:#0b0f17;color:#f1f5f9;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;overflow:hidden;');
+    root.id = 'mlsStaffStockScreen';
+
+    var hdr = el('div', 'background:linear-gradient(180deg,#151c2c 0%,#0f1522 100%);border-bottom:1px solid #1e293b;padding:10px 12px;flex-shrink:0;');
+    var topBar = el('div', 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;');
+
+    var leftBox = el('div', 'display:flex;align-items:center;gap:8px;min-width:0;');
+    var btnBack = el('button', 'background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:6px 12px;font-size:14px;font-weight:800;cursor:pointer;', '←');
+    btnBack.type = 'button';
+    btnBack.onclick = function() { window.mlsStaffStockBack(); };
+    var bcd = el('div', 'font-size:14px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;', '👷 Staff_Name');
+    bcd.id = 'mlsSsBreadcrumb';
+    leftBox.appendChild(btnBack);
+    leftBox.appendChild(bcd);
+
+    var rightBox = el('div', 'display:flex;align-items:center;gap:6px;flex-shrink:0;');
+    var btnRetAll = el('button', 'display:none;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;', '✅ सभी जमा करें');
+    btnRetAll.type = 'button';
+    btnRetAll.id = 'mlsSsReturnAllHeaderBtn';
+    btnRetAll.onclick = function() { window.returnAllMlsssStaff(); };
+
+    var btnStock = el('button', 'background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:10px;padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer;', '⚙ स्टॉक');
+    btnStock.type = 'button';
+    btnStock.onclick = function() { window.editMlsGodownTotalStock(); };
+
+    var btnRef = el('button', 'background:#1e293b;color:#38bdf8;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;cursor:pointer;', '↻');
+    btnRef.type = 'button';
+    btnRef.onclick = function() { window.loadMlsStaffStockData(true); };
+
+    var btnCls = el('button', 'background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:800;cursor:pointer;', '✕ बंद');
+    btnCls.type = 'button';
+    btnCls.onclick = function() { window.closeMlsStaffStockScreen(false); };
+
+    rightBox.appendChild(btnRetAll);
+    rightBox.appendChild(btnStock);
+    rightBox.appendChild(btnRef);
+    rightBox.appendChild(btnCls);
+    topBar.appendChild(leftBox);
+    topBar.appendChild(rightBox);
+    hdr.appendChild(topBar);
+
+    var cntGrid = el('div', 'display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;');
+    var c1 = el('div', 'background:#111827;border:1px solid #1e293b;border-radius:12px;padding:8px 6px;text-align:center;');
+    c1.appendChild(el('div', 'font-size:11px;font-weight:700;color:#94a3b8;', '📦 कुल STOCK'));
+    var vTot = el('div', 'font-size:20px;font-weight:900;color:#f8fafc;margin-top:2px;', '300');
+    vTot.id = 'mlsSsTotalVal';
+    c1.appendChild(vTot);
+
+    var c2 = el('div', 'background:#1c1917;border:1px solid #78350f;border-radius:12px;padding:8px 6px;text-align:center;');
+    c2.appendChild(el('div', 'font-size:11px;font-weight:700;color:#fbbf24;', '📤 बाहर OUT'));
+    var vOut = el('div', 'font-size:20px;font-weight:900;color:#f59e0b;margin-top:2px;', '0');
+    vOut.id = 'mlsSsOutVal';
+    c2.appendChild(vOut);
+
+    var c3 = el('div', 'background:#052e16;border:1px solid #14532d;border-radius:12px;padding:8px 6px;text-align:center;');
+    c3.appendChild(el('div', 'font-size:11px;font-weight:700;color:#86efac;', '✅ गोदाम AVAIL'));
+    var vAvl = el('div', 'font-size:20px;font-weight:900;color:#4ade80;margin-top:2px;', '300');
+    vAvl.id = 'mlsSsAvailVal';
+    c3.appendChild(vAvl);
+
+    cntGrid.appendChild(c1);
+    cntGrid.appendChild(c2);
+    cntGrid.appendChild(c3);
+    hdr.appendChild(cntGrid);
+    root.appendChild(hdr);
+
+    var sPanel = el('div', 'display:none;background:#0f172a;border-bottom:2px solid #2563eb;padding:10px 12px;flex-shrink:0;');
+    sPanel.id = 'mlsSsScannerPanel';
+    var sTop = el('div', 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;');
+    var sTitle = el('div', 'font-size:14px;font-weight:900;color:#60a5fa;', '📤 Scan Out');
+    sTitle.id = 'mlsSsScanModeTitle';
+    var sClose = el('button', 'background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;', '✕ स्कैनर बंद');
+    sClose.type = 'button';
+    sClose.onclick = function() { window.closeMlsssScanner(); };
+    sTop.appendChild(sTitle);
+    sTop.appendChild(sClose);
+    sPanel.appendChild(sTop);
+
+    var sStaffRow = el('div', 'margin-bottom:8px;');
+    sStaffRow.id = 'mlsSsStaffRow';
+    var sChips = el('div', 'display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;');
+    sChips.id = 'mlsssStaffChips';
+    sStaffRow.appendChild(sChips);
+    sPanel.appendChild(sStaffRow);
+
+    var camWrap = el('div', 'display:none;position:relative;width:220px;height:220px;margin:4px auto 8px;overflow:hidden;border-radius:16px;border:3px solid #3b82f6;background:#000;');
+    camWrap.id = 'mlsSsCamWrap';
+    var vid = document.createElement('video');
+    vid.id = 'mlsssVideo';
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('autoplay', '');
+    vid.setAttribute('muted', '');
+    vid.muted = true;
+    vid.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+    var frameBox = el('div', 'position:absolute;inset:22px;border:2px solid rgba(74,222,128,0.7);border-radius:12px;pointer-events:none;');
+    var laser = el('div', 'position:absolute;left:16px;right:16px;top:50%;height:2.5px;background:#4ade80;box-shadow:0 0 8px #4ade80;animation:mlsLaserMove 1.8s infinite ease-in-out;pointer-events:none;');
+    laser.id = 'mlsSsLaserLine';
+    var badge = el('div', 'position:absolute;bottom:6px;left:6px;right:6px;background:rgba(11,18,32,0.88);color:#4ade80;font-size:11px;font-weight:800;padding:3px 6px;border-radius:6px;text-align:center;', 'चौकोर बॉक्स में QR लाएँ');
+    badge.id = 'mlsSsLastScanBadge';
+    camWrap.appendChild(vid);
+    camWrap.appendChild(frameBox);
+    camWrap.appendChild(laser);
+    camWrap.appendChild(badge);
+    sPanel.appendChild(camWrap);
+
+    var manRow = el('div', 'display:flex;gap:6px;margin-top:6px;');
+    var manInp = el('input', 'flex:1;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;text-transform:uppercase;outline:none;');
+    manInp.type = 'text';
+    manInp.id = 'mlsSsManualInput';
+    manInp.placeholder = 'बैटरी नंबर लिखें (जैसे AX001)...';
+    manInp.onkeydown = function(e) { if (e.key === 'Enter') window.submitMlsssManualCode(); };
+    var manBtn = el('button', 'background:#2563eb;color:#fff;border:none;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;', 'OK');
+    manBtn.type = 'button';
+    manBtn.onclick = function() { window.submitMlsssManualCode(); };
+    manRow.appendChild(manInp);
+    manRow.appendChild(manBtn);
+    sPanel.appendChild(manRow);
+
+    var sMsg = el('div', 'margin-top:5px;font-size:13px;font-weight:800;color:#fbbf24;min-height:18px;text-align:center;');
+    sMsg.id = 'mlsssScanStatusMsg';
+    sPanel.appendChild(sMsg);
+    root.appendChild(sPanel);
+
+    var pop = el('div', 'display:none;position:fixed;top:44%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;min-width:280px;max-width:90%;background:rgba(6,78,59,0.98);border:2px solid #34d399;border-radius:22px;padding:20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.85);animation:mlsPopScale 0.16s ease-out;');
+    pop.id = 'mlsSsBigPopup';
+    pop.onclick = function() { window.closeMlsssPopup(); };
+    var pIcon = el('div', 'width:52px;height:52px;margin:0 auto 8px;border-radius:50%;border:2px solid #34d399;display:flex;align-items:center;justify-content:center;font-size:26px;', '✅');
+    pIcon.id = 'mlsSsBigPopIcon';
+    var pStaff = el('div', 'font-size:16px;font-weight:900;color:#fde047;margin-bottom:6px;', '👷 Staff');
+    pStaff.id = 'mlsSsBigPopStaff';
+    var pCode = el('div', 'display:inline-block;padding:6px 18px;border-radius:12px;border:1.5px solid #34d399;font-size:30px;font-weight:900;color:#fff;letter-spacing:1px;', 'AX001');
+    pCode.id = 'mlsSsBigPopCode';
+    var pTxt = el('div', 'font-size:14px;font-weight:800;color:#e2e8f0;margin-top:6px;', 'वापस जमा');
+    pTxt.id = 'mlsSsBigPopText';
+    pop.appendChild(pIcon);
+    pop.appendChild(pStaff);
+    pop.appendChild(pCode);
+    pop.appendChild(pTxt);
+    pop.appendChild(el('div', 'font-size:10px;color:#94a3b8;margin-top:8px;', 'बंद करने के लिए कहीं भी टैप करें'));
+    root.appendChild(pop);
+
+    var listBody = el('div', 'flex:1;overflow-y:auto;padding-bottom:84px;');
+    listBody.id = 'mlsSsListBody';
+    root.appendChild(listBody);
+
+    var btm = el('div', 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #334155;background:#0f172a;');
+    var bOut = el('button', 'background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-right:1px solid #334155;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;', '➕ Scan Out (दें)');
+    bOut.type = 'button';
+    bOut.onclick = function() { window.openMlsssMode('OUT'); };
+    var bRet = el('button', 'background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:none;padding:15px 10px;font-size:15px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;', '📷 Scan Return (लें)');
+    bRet.type = 'button';
+    bRet.onclick = function() { window.openMlsssMode('RETURN'); };
+    btm.appendChild(bOut);
+    btm.appendChild(bRet);
+    root.appendChild(btm);
+
+    document.body.appendChild(root);
+    return root;
+  }
+
   function pushSsHistoryTrap() {
     try {
       if (!history.state || !history.state.mlsGodownTrap) {
@@ -7718,8 +7899,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   window.addEventListener('popstate', function(ev) {
     if (!ssState.isOpen) return;
     if (ev && ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-    var pop = document.getElementById('mlsSsBigPopup');
+    if (Date.now() < ssOpenLockUntil) {
+      pushSsHistoryTrap();
+      var s = ensureMlsSsDom();
+      if (s) s.style.display = 'flex';
+      return;
+    }
     var pop = document.getElementById('mlsSsBigPopup');
     var panel = document.getElementById('mlsSsScannerPanel');
 
@@ -7855,10 +8040,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
   setInterval(function(){
     if (!ssState.isOpen) return;
-    var scr = document.getElementById('mlsStaffStockScreen');
+    var scr = ensureMlsSsDom();
     if (scr) {
       if (scr.parentNode !== document.body) document.body.appendChild(scr);
-      if (scr.style.display !== 'flex') scr.style.display = 'flex';
+      if (scr.style.display !== 'flex') scr.style.setProperty('display', 'flex', 'important');
       scr.style.visibility = 'visible';
       scr.style.opacity = '1';
     }
@@ -7882,21 +8067,22 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       try { window.closeMlsSideDrawer(); } catch(e) {}
     }
 
-    var scr = document.getElementById('mlsStaffStockScreen');
+    var scr = ensureMlsSsDom();
     if (scr) {
-      if (scr.parentNode !== document.body) document.body.appendChild(scr);
       scr.style.cssText = 'display:flex !important;position:fixed !important;inset:0 !important;z-index:2147483646 !important;background:#0b0f17 !important;color:#f1f5f9 !important;flex-direction:column !important;font-family:system-ui,-apple-system,sans-serif !important;overflow:hidden !important;';
     }
 
     setTimeout(function() {
       ssState.isOpen = true;
       pushSsHistoryTrap();
-      if (scr) scr.style.display = 'flex';
+      var s2 = ensureMlsSsDom();
+      if (s2) s2.style.setProperty('display', 'flex', 'important');
     }, 350);
 
     renderMlsStaffStockView();
     loadMlsStaffStockData(true);
   };
+
 
   window.closeMlsStaffStockScreen = function(fromPopstate) {
     if (fromPopstate && Date.now() < ssOpenLockUntil) {
