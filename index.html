@@ -8724,20 +8724,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
        var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
     var sessionCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
-    var allCachedRecs = [];
-    try {
-      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
-        var kName = localStorage.key(kIdx) || '';
-        if (kName.indexOf('mlsv8') !== -1 || kName.indexOf('godown') !== -1) {
-          var parsedObj = JSON.parse(localStorage.getItem(kName) || '{}');
-          var arr = Array.isArray(parsedObj) ? parsedObj : (parsedObj.records || parsedObj.data || []);
-          if (Array.isArray(arr) && arr.length > 0 && arr[0].batteryCode) {
-            allCachedRecs = arr;
-            break;
-          }
-        }
-      }
-    } catch(e) {}
+    var allCachedRecs = (typeof mlsv8State !== 'undefined' && Array.isArray(mlsv8State.records)) ? mlsv8State.records : [];
+    if (allCachedRecs.length === 0) {
+      try { allCachedRecs = JSON.parse(localStorage.getItem('mlsv8_records_cache') || '[]'); } catch(e) {}
+    }
+
 
     var combinedList = [];
     var seenSet = {};
