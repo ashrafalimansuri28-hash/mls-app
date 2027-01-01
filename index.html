@@ -8163,12 +8163,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           }
           st.prevFrameSig = sig;
         } catch(e) {}
-
         var decoded = '';
+        var cropS = 166;
+        var cropOff = 77;
+        var cCanvas = window._mlsCenterCropCanvas || (window._mlsCenterCropCanvas = document.createElement('canvas'));
+        cCanvas.width = cropS;
+        cCanvas.height = cropS;
+        var cCtx = cCanvas.getContext('2d', { willReadFrequently: true });
+        cCtx.drawImage(vid, cropOff, cropOff, cropS, cropS, 0, 0, cropS, cropS);
+
         if (typeof jsQR === 'function') {
           try {
-            var fullImg = ctx.getImageData(0, 0, w, h);
-            var qrRes = jsQR(fullImg.data, w, h, { inversionAttempts: 'dontInvert' });
+            var centerImg = cCtx.getImageData(0, 0, cropS, cropS);
+            var qrRes = jsQR(centerImg.data, cropS, cropS, { inversionAttempts: 'dontInvert' });
             if (qrRes && qrRes.data) decoded = qrRes.data;
           } catch(e) {}
         }
@@ -8176,12 +8183,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         if (decoded) {
           onRawQrFound(decoded);
         } else if (nativeDet) {
-          nativeDet.detect(vid).then(function(codes) {
+          nativeDet.detect(cCanvas).then(function(codes) {
             if (codes && codes.length > 0 && codes[0].rawValue) {
               onRawQrFound(codes[0].rawValue);
             }
           }).catch(function(){});
         }
+      }, 220);
+
       }, 240);
     }).catch(function(err) {
       stopMlsv8Camera();
@@ -8712,17 +8721,37 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (Object.keys(cachedCounts).length > 0) window._mlsCockpitStats = cachedCounts;
     var statsMap = window._mlsCockpitStats || {};
 
-     var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
-    var liveCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
+       var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
+    var sessionCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
+    var allCachedRecs = [];
+    try { allCachedRecs = JSON.parse(localStorage.getItem('mls_godown_cached_records') || '[]'); } catch(e) {}
+
+    var combinedList = [];
+    var seenSet = {};
+    sessionCodes.forEach(function(item) {
+      if (!seenSet[item.code]) {
+        seenSet[item.code] = true;
+        combinedList.push(item);
+      }
+    });
+
+    if (mode === 'OUT' && staffName) {
+      allCachedRecs.forEach(function(r) {
+        if (r.staffName === staffName && r.status === 'PENDING' && !seenSet[r.batteryCode]) {
+          seenSet[r.batteryCode] = true;
+          combinedList.push({ code: r.batteryCode, time: (r.timestamp || '').split(' ')[1] || 'PENDING', mode: 'OUT' });
+        }
+      });
+    }
 
     if (c1 && c2 && c3) {
       var l1 = c1.previousElementSibling;
       var l2 = c2.previousElementSibling;
       var l3 = c3.previousElementSibling;
       var baseInfo = (staffName && statsMap[staffName]) ? statsMap[staffName] : { iss: 0, pen: 0, ret: 0 };
-      var showIss = baseInfo.iss || (mode === 'OUT' ? liveCodes.length : 0);
-      var showPen = baseInfo.pen || (mode === 'OUT' ? liveCodes.length : 0);
-      var showRet = baseInfo.ret || (mode === 'IN' ? liveCodes.length : 0);
+      var showIss = Math.max(baseInfo.iss, combinedList.length);
+      var showPen = (mode === 'OUT') ? Math.max(baseInfo.pen, combinedList.length) : baseInfo.pen;
+      var showRet = baseInfo.ret || (mode === 'IN' ? sessionCodes.length : 0);
       if (l1) l1.innerText = staffName ? ('📦 ' + staffName + ' Issue') : '📦 Issue';
       if (l2) l2.innerText = '🔴 PENDING';
       if (l3) l3.innerText = '✅ Returned';
@@ -8731,24 +8760,23 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       c3.innerText = showRet;
     }
 
-
     var headerTitle = (mode === 'IN')
-      ? (staffName ? ('📥 ' + staffName + ' की वापस जमा बैटरियां (' + liveCodes.length + ')') : '📥 किसी भी स्टाफ की बैटरी स्कैन करें')
-      : (staffName ? ('⚡ ' + staffName + ' की बैटरियां (' + liveCodes.length + '/' + window._mlsv8TargetCount + ')') : '👆 ऊपर से स्टाफ चुनें — बैटरियां यहाँ दिखेंगी');
+      ? (staffName ? ('📥 ' + staffName + ' की वापस जमा बैटरियां (' + combinedList.length + ')') : '📥 किसी भी स्टाफ की बैटरी स्कैन करें')
+      : (staffName ? ('⚡ ' + staffName + ' की कुल बैटरियां (' + combinedList.length + '/' + window._mlsv8TargetCount + ')') : '👆 ऊपर से स्टाफ चुनें — बैटरियां यहाँ दिखेंगी');
 
     var chipsHtml = '';
-    if (liveCodes.length === 0) {
+    if (combinedList.length === 0) {
       chipsHtml = '<div style="text-align:center;color:#64748b;padding:22px;font-size:13px;font-weight:800;background:#0f172a;border:1px dashed #1e293b;border-radius:14px;">' +
         (mode === 'IN' ? '📷 जिस स्टाफ की बैटरी स्कैन होगी, उसका नाम और हिसाब यहाँ अपने आप खुल जाएगा!' : (staffName ? ('📷 ' + staffName + ' के लिए QR स्कैन करें — हर बैटरी यहाँ जुड़ती जाएगी!') : '👆 पहले ऊपर किसी स्टाफ के नाम पर टैप करें')) +
       '</div>';
     } else {
       chipsHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
-        liveCodes.map(function(item, idx) {
+        combinedList.map(function(item, idx) {
           var isRet = item.mode === 'IN';
           var bg = isRet ? 'linear-gradient(135deg,#064e3b,#0f172a)' : 'linear-gradient(135deg,#172554,#0f172a)';
           var bdr = isRet ? '#10b981' : '#3b82f6';
           return '<div style="background:' + bg + ';border:1.5px solid ' + bdr + ';border-radius:12px;padding:8px 6px;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,0.3);">' +
-            '<div style="font-size:10px;color:#93c5fd;font-weight:800;">#' + (liveCodes.length - idx) + ' • ' + item.time + '</div>' +
+            '<div style="font-size:10px;color:#93c5fd;font-weight:800;">#' + (combinedList.length - idx) + ' • ' + item.time + '</div>' +
             '<div style="font-size:15px;font-weight:950;color:#fff;margin-top:2px;">🔋 ' + item.code + '</div>' +
           '</div>';
         }).join('') +
@@ -8760,6 +8788,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         '<span>' + headerTitle + '</span>' +
       '</div>' + chipsHtml;
   }
+
 
   function showStylishConfirm(msgText, onYes) {
     var old = document.getElementById('mlsv8ConfirmPop');
