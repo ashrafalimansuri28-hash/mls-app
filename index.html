@@ -8163,33 +8163,35 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           }
           st.prevFrameSig = sig;
         } catch(e) {}
-        var decoded = '';
-        var cropS = 166;
-        var cropOff = 77;
-        var cCanvas = window._mlsCenterCropCanvas || (window._mlsCenterCropCanvas = document.createElement('canvas'));
-        cCanvas.width = cropS;
-        cCanvas.height = cropS;
-        var cCtx = cCanvas.getContext('2d', { willReadFrequently: true });
-        cCtx.drawImage(vid, cropOff, cropOff, cropS, cropS, 0, 0, cropS, cropS);
-
+             var decoded = '';
         if (typeof jsQR === 'function') {
           try {
-            var centerImg = cCtx.getImageData(0, 0, cropS, cropS);
-            var qrRes = jsQR(centerImg.data, cropS, cropS, { inversionAttempts: 'dontInvert' });
-            if (qrRes && qrRes.data) decoded = qrRes.data;
+            var fullImg = ctx.getImageData(0, 0, w, h);
+            var qrRes = jsQR(fullImg.data, w, h, { inversionAttempts: 'dontInvert' });
+            if (qrRes && qrRes.data) {
+              var loc = qrRes.location;
+              var cx = (loc.topLeftCorner.x + loc.bottomRightCorner.x) / 2;
+              var cy = (loc.topLeftCorner.y + loc.bottomRightCorner.y) / 2;
+              if (cx > w * 0.16 && cx < w * 0.84 && cy > h * 0.16 && cy < h * 0.84) {
+                decoded = qrRes.data;
+              }
+            }
           } catch(e) {}
         }
 
         if (decoded) {
           onRawQrFound(decoded);
         } else if (nativeDet) {
-          nativeDet.detect(cCanvas).then(function(codes) {
+          nativeDet.detect(vid).then(function(codes) {
             if (codes && codes.length > 0 && codes[0].rawValue) {
-              onRawQrFound(codes[0].rawValue);
+              var bb = codes[0].boundingBox;
+              if (!bb || !vid.videoWidth || ((bb.x + bb.width / 2) > vid.videoWidth * 0.16 && (bb.x + bb.width / 2) < vid.videoWidth * 0.84)) {
+                onRawQrFound(codes[0].rawValue);
+              }
             }
           }).catch(function(){});
         }
-      }, 220);
+      }, 150);
 
     }).catch(function(err) {
       stopMlsv8Camera();
@@ -8989,22 +8991,30 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var l3 = c3.previousElementSibling;
 
     var titleTxt = (titleEl.innerText || '').trim();
-    var isStaffOpen = titleTxt.indexOf('👷') === 0 && titleTxt.indexOf('गोदाम स्टॉक') === -1;
+    var isStaffOpen = titleTxt.indexOf('👷') === 0 && titleTxt.indexOf('गोदाम स्टॉक') === -1 && titleTxt.indexOf('🏭') !== 0;
+    var searchQ = (document.getElementById('mlsv8SearchInput') || {}).value || '';
 
     if (!isStaffOpen) {
       var oldBar = document.getElementById('mlsv8DateFilterBar');
       if (oldBar) oldBar.remove();
+      var oldNameBanner = document.getElementById('mlsv8StaffNameTopBanner');
+      if (oldNameBanner) oldNameBanner.remove();
 
       var totGodown = Number(localStorage.getItem('mls_godown_total_stock')) || 1000;
-      var totIss = 0, totPen = 0, totRet = 0;
+      var totIss = 0, totPen = 0;
       var stCards = bodyEl.querySelectorAll('.mlsv8-stcard');
       stCards.forEach(function(sc) {
         var b = sc.querySelector('.mlsv8-p-blue');
         var r = sc.querySelector('.mlsv8-p-red, .mlsv8-p-gray');
-        var g = sc.querySelector('.mlsv8-p-green');
-        if (b) totIss += parseInt(b.innerText.replace(/\D/g, '') || '0', 10);
-        if (r) totPen += parseInt(r.innerText.replace(/\D/g, '') || '0', 10);
-        if (g) totRet += parseInt(g.innerText.replace(/\D/g, '') || '0', 10);
+        var issVal = b ? parseInt(b.innerText.replace(/\D/g, '') || '0', 10) : 0;
+        var penVal = r ? parseInt(r.innerText.replace(/\D/g, '') || '0', 10) : 0;
+        totIss += issVal;
+        totPen += penVal;
+        if (!searchQ.trim() && issVal === 0 && penVal === 0) {
+          sc.style.display = 'none';
+        } else {
+          sc.style.display = 'block';
+        }
       });
       var availGodown = Math.max(0, totGodown - totPen);
 
@@ -9032,10 +9042,19 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       return;
     }
 
-    // Staff Detail View
     var c4Hide = document.getElementById('mlsv8FourthCard');
     if (c4Hide) c4Hide.style.display = 'none';
     if (gridRow) gridRow.style.gridTemplateColumns = 'repeat(3,1fr)';
+
+    var activeStaffName = window._mlsv8ActiveDetailStaff || titleTxt.replace('👷', '').trim();
+    var nameBanner = document.getElementById('mlsv8StaffNameTopBanner');
+    if (!nameBanner) {
+      nameBanner = document.createElement('div');
+      nameBanner.id = 'mlsv8StaffNameTopBanner';
+      nameBanner.style.cssText = 'background:linear-gradient(135deg,#1e3a8a,#1d4ed8);border:1px solid #60a5fa;border-radius:10px;padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:15px;font-weight:950;';
+      bodyEl.insertBefore(nameBanner, bodyEl.firstChild);
+    }
+    nameBanner.innerHTML = '<span>👷 ' + activeStaffName + '</span><span style="font-size:11px;background:#f59e0b;color:#0f172a;padding:2px 8px;border-radius:12px;font-weight:900;">स्टाफ प्रोफाइल</span>';
 
     var filterBar = document.getElementById('mlsv8DateFilterBar');
     if (!filterBar) {
@@ -9048,7 +9067,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
           '<button type="button" id="mlsv8FltAll" onclick="setMlsv8DateMode(\'ALL\')" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;">📋 पूरा इतिहास</button>' +
         '</div>' +
         '<input type="date" id="mlsv8DatePicker" onchange="setMlsv8DateMode(\'PICK\')" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:7px;padding:4px 7px;font-size:11px;font-weight:700;">';
-      bodyEl.insertBefore(filterBar, bodyEl.firstChild);
+      nameBanner.insertAdjacentElement('afterend', filterBar);
     }
 
     var mode = window._mlsv8DateMode || 'TODAY';
@@ -9105,8 +9124,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window._mlsv8DateMode = m;
     applyDateFilterAndCounters();
   };
+
+  var origLoadData = window.loadMlsv8Data;
+  if (typeof origLoadData === 'function') {
+    window.loadMlsv8Data = function() {
+      var hasCache = !!localStorage.getItem('mls_godown_cached_records');
+      origLoadData.call(this, !hasCache);
+    };
+  }
 })();
 </script>
 </body>
 </html>
-
