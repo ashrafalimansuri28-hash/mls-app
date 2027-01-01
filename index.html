@@ -8752,21 +8752,34 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       });
     }
 
-    if (c1 && c2 && c3) {
+     if (c1 && c2 && c3) {
       var l1 = c1.previousElementSibling;
       var l2 = c2.previousElementSibling;
       var l3 = c3.previousElementSibling;
-      var baseInfo = (staffName && statsMap[staffName]) ? statsMap[staffName] : { iss: 0, pen: 0, ret: 0 };
-      var showIss = Math.max(baseInfo.iss, combinedList.length);
-      var showPen = (mode === 'OUT') ? Math.max(baseInfo.pen, combinedList.length) : baseInfo.pen;
-      var showRet = baseInfo.ret || (mode === 'IN' ? sessionCodes.length : 0);
+      var realIss = 0, realPen = 0, realRet = 0;
+      if (staffName && allCachedRecs.length > 0) {
+        allCachedRecs.forEach(function(r) {
+          if (String(r.staffName || '').trim() === staffName) {
+            realIss++;
+            var stUp = String(r.status || '').toUpperCase();
+            if (stUp === 'RETURNED' || stUp === 'IN') realRet++;
+            else realPen++;
+          }
+        });
+      }
+      if (realIss === 0 && staffName && statsMap[staffName]) {
+        realIss = statsMap[staffName].iss;
+        realPen = statsMap[staffName].pen;
+        realRet = statsMap[staffName].ret;
+      }
       if (l1) l1.innerText = staffName ? ('📦 ' + staffName + ' Issue') : '📦 Issue';
       if (l2) l2.innerText = '🔴 PENDING';
       if (l3) l3.innerText = '✅ Returned';
-      c1.innerText = showIss;
-      c2.innerText = showPen;
-      c3.innerText = showRet;
+      c1.innerText = realIss;
+      c2.innerText = realPen;
+      c3.innerText = realRet;
     }
+
 
     var headerTitle = (mode === 'IN')
       ? (staffName ? ('📥 ' + staffName + ' की वापस जमा बैटरियां (' + combinedList.length + ')') : '📥 किसी भी स्टाफ की बैटरी स्कैन करें')
