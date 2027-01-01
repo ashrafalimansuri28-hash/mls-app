@@ -8685,6 +8685,14 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
             window._mlsCockpitStats[activeName].pen += 1;
           }
         }
+        renderLiveCockpitFeed(isReturn ? 'RETURN_LOG' : activeName, isReturn ? 'IN' : 'OUT');
+        return;
+      }
+      origRender.apply(this, arguments);
+      enhanceStaffDetailUi();
+      applyDateFilterAndCounters();
+    };
+  }
 
 
   function applyDateFilterAndCounters() {
