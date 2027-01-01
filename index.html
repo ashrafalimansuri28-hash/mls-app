@@ -8741,16 +8741,26 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }
     });
 
-    if (mode === 'OUT' && staffName) {
+        if (staffName) {
+      var nowD = new Date();
+      var tStr = String(nowD.getDate()).padStart(2, '0') + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + nowD.getFullYear();
       allCachedRecs.forEach(function(r) {
+        if (String(r.staffName || '').trim() !== staffName || seenSet[r.batteryCode]) return;
         var stNorm = String(r.status || '').toUpperCase();
-        var isPendingOrOut = (stNorm !== 'RETURNED' && stNorm !== 'IN');
-        if (String(r.staffName || '').trim() === staffName && isPendingOrOut && !seenSet[r.batteryCode]) {
+        var isRet = (stNorm === 'RETURNED' || stNorm === 'IN');
+        if (mode === 'OUT' && !isRet) {
           seenSet[r.batteryCode] = true;
           combinedList.push({ code: r.batteryCode, time: (r.timestamp || '').split(' ')[1] || 'ACTIVE', mode: 'OUT' });
+        } else if (mode === 'IN' && isRet) {
+          var rTime = String(r.returnTime || r.timestamp || '');
+          if (!rTime || rTime.indexOf(tStr) !== -1) {
+            seenSet[r.batteryCode] = true;
+            combinedList.push({ code: r.batteryCode, time: (rTime.split(' ')[1] || 'RETURNED'), mode: 'IN' });
+          }
         }
       });
     }
+
 
      if (c1 && c2 && c3) {
       var l1 = c1.previousElementSibling;
