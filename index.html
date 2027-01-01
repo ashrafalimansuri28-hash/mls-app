@@ -8453,16 +8453,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window._lastMlsv8SlipData = { staff: sName, count: items.length, date: nowStr, codes: items.map(function(x){ return '#' + x.sr + ' ' + x.code; }) };
   }
 
-  window.sendMlsv8SlipWhatsApp = function() {
+  window.sendMlsv8SlipWhatsApp = function(forceAsk) {
     var d = window._lastMlsv8SlipData;
     if (!d) return;
     var key = 'mls_staff_phone_' + d.staff.toLowerCase();
-    var phone = localStorage.getItem(key) || '';
+    var phone = forceAsk ? '' : (localStorage.getItem(key) || '');
     if (!phone) {
-      phone = prompt(d.staff + ' का WhatsApp मोबाइल नंबर दर्ज करें (10 अंक):', '');
-      if (!phone) return;
-      phone = phone.replace(/\D/g, '');
-      if (phone.length === 10) phone = '91' + phone;
+      var inputNum = prompt(d.staff + ' का WhatsApp नंबर दर्ज करें (देश कोड सहित जैसे 97798... या 9198...):', localStorage.getItem(key) || '');
+      if (!inputNum) return;
+      phone = inputNum.replace(/\D/g, '');
+      if (phone.length === 10) {
+        phone = (phone.indexOf('98') === 0 || phone.indexOf('97') === 0) ? ('977' + phone) : ('91' + phone);
+      }
       localStorage.setItem(key, phone);
     }
     var msg = '⚡ *MUSHARRAF LIGHTING SOLUTION*\n' +
@@ -8475,11 +8477,49 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.open('https://wa.me' + phone + '?text=' + encodeURIComponent(msg), '_blank');
   };
 
+  function setScannerDedicatedMode(isScanning) {
+    var scanPanel = document.getElementById('mlsv8ScanPanel');
+    var scrollBody = document.getElementById('mlsv8ScrollBody');
+    var searchInp = document.getElementById('mlsv8SearchInput');
+    if (scanPanel) scanPanel.style.display = isScanning ? 'block' : 'none';
+    if (scrollBody) scrollBody.style.display = isScanning ? 'none' : 'block';
+    if (searchInp && searchInp.parentElement) searchInp.parentElement.style.display = isScanning ? 'none' : 'block';
+  }
+
   var origOpen = window.openMlsStaffStockScreen;
   if (typeof origOpen === 'function') {
     window.openMlsStaffStockScreen = function() {
       origOpen.apply(this, arguments);
-      if (typeof closeMlsv8ScanPanel === 'function') closeMlsv8ScanPanel();
+      setScannerDedicatedMode(false);
+    };
+  }
+
+  var origActivate = window.activateMlsv8Mode;
+  if (typeof origActivate === 'function') {
+    window.activateMlsv8Mode = function(mode) {
+      origActivate.apply(this, arguments);
+      setScannerDedicatedMode(true);
+    };
+  }
+
+  var origClosePanel = window.closeMlsv8ScanPanel;
+  if (typeof origClosePanel === 'function') {
+    window.closeMlsv8ScanPanel = function() {
+      origClosePanel.apply(this, arguments);
+      setScannerDedicatedMode(false);
+    };
+  }
+
+  var origBack = window.mlsStaffStockBack;
+  if (typeof origBack === 'function') {
+    window.mlsStaffStockBack = function() {
+      var scanPanel = document.getElementById('mlsv8ScanPanel');
+      if (scanPanel && scanPanel.style.display !== 'none') {
+        if (typeof stopMlsv8Camera === 'function') stopMlsv8Camera();
+        setScannerDedicatedMode(false);
+        return;
+      }
+      origBack.apply(this, arguments);
     };
   }
 
@@ -8488,11 +8528,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.renderMlsv8Main = function() {
       origRender.apply(this, arguments);
       enhanceStaffDetailUi();
-      updateSmartGodownCounters();
+      applyDateFilterAndCounters();
     };
   }
 
-  function updateSmartGodownCounters() {
+  function applyDateFilterAndCounters() {
     var titleEl = document.getElementById('mlsv8Title');
     var bodyEl = document.getElementById('mlsv8ScrollBody');
     var c1 = document.getElementById('mlsv8TotalStock');
@@ -8508,6 +8548,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var isStaffOpen = titleTxt.indexOf('👷') === 0 && titleTxt.indexOf('गोदाम स्टॉक') === -1;
 
     if (!isStaffOpen) {
+      var oldBar = document.getElementById('mlsv8DateFilterBar');
+      if (oldBar) oldBar.remove();
       var totIss = 0, totPen = 0, totRet = 0;
       var stCards = bodyEl.querySelectorAll('.mlsv8-stcard');
       stCards.forEach(function(sc) {
@@ -8524,29 +8566,78 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       c1.innerText = totIss;
       c2.innerText = totPen;
       c3.innerText = totRet;
-    } else {
-      var rows = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
-      var sIss = rows.length, sPen = 0, sRet = 0;
-      var todayStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
-      rows.forEach(function(row) {
-        var t = row.innerText || '';
-        if (t.indexOf('RETURNED') !== -1) {
-          sRet++;
-          if (t.indexOf('अभी') === -1 && t.indexOf(todayStr) === -1) {
-            row.style.display = 'none';
-          }
-        } else {
-          sPen++;
-        }
-      });
-      if (l1) l1.innerText = '📦 स्टाफ Issue';
-      if (l2) l2.innerText = '🔴 स्टाफ PENDING';
-      if (l3) l3.innerText = '✅ स्टाफ Returned';
-      c1.innerText = sIss;
-      c2.innerText = sPen;
-      c3.innerText = sRet;
+      return;
     }
+
+    // Staff Detail View: Inject Date Filter Bar
+    var filterBar = document.getElementById('mlsv8DateFilterBar');
+    if (!filterBar) {
+      filterBar = document.createElement('div');
+      filterBar.id = 'mlsv8DateFilterBar';
+      filterBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:7px 10px;margin-bottom:8px;';
+      filterBar.innerHTML =
+        '<div style="display:flex;gap:5px;">' +
+          '<button type="button" id="mlsv8FltToday" onclick="setMlsv8DateMode(\'TODAY\')" style="background:#2563eb;color:#fff;border:none;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;">📅 आज + बाकी</button>' +
+          '<button type="button" id="mlsv8FltAll" onclick="setMlsv8DateMode(\'ALL\')" style="background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer;">📋 पूरा इतिहास</button>' +
+        '</div>' +
+        '<input type="date" id="mlsv8DatePicker" onchange="setMlsv8DateMode(\'PICK\')" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:7px;padding:4px 7px;font-size:11px;font-weight:700;">';
+      bodyEl.insertBefore(filterBar, bodyEl.firstChild);
+    }
+
+    var mode = window._mlsv8DateMode || 'TODAY';
+    var pickedIso = (document.getElementById('mlsv8DatePicker') || {}).value || '';
+    var pickedDmy = '';
+    if (pickedIso && pickedIso.indexOf('-') !== -1) {
+      var pts = pickedIso.split('-');
+      pickedDmy = pts[2] + '-' + pts[1] + '-' + pts[0];
+    }
+
+    var btnToday = document.getElementById('mlsv8FltToday');
+    var btnAll = document.getElementById('mlsv8FltAll');
+    if (btnToday) btnToday.style.background = (mode === 'TODAY') ? '#2563eb' : '#1e293b';
+    if (btnAll) btnAll.style.background = (mode === 'ALL') ? '#2563eb' : '#1e293b';
+
+    var now = new Date();
+    var dd = String(now.getDate()).padStart(2, '0');
+    var mm = String(now.getMonth() + 1).padStart(2, '0');
+    var yyyy = now.getFullYear();
+    var todayStr = dd + '-' + mm + '-' + yyyy;
+
+    var rows = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
+    var sIss = rows.length, sPen = 0, sRet = 0, visIdx = 0;
+
+    rows.forEach(function(row) {
+      var t = row.innerText || '';
+      var isRet = t.indexOf('RETURNED') !== -1;
+      if (isRet) sRet++; else sPen++;
+
+      var showRow = true;
+      if (mode === 'TODAY') {
+        if (isRet && t.indexOf('अभी') === -1 && t.indexOf(todayStr) === -1) showRow = false;
+      } else if (mode === 'PICK' && pickedDmy) {
+        if (t.indexOf(pickedDmy) === -1) showRow = false;
+      }
+
+      row.style.display = showRow ? 'flex' : 'none';
+      if (showRow) {
+        visIdx++;
+        var bdg = row.querySelector('.mlsv8-sr-badge');
+        if (bdg) bdg.innerText = '#' + visIdx;
+      }
+    });
+
+    if (l1) l1.innerText = '📦 स्टाफ Issue';
+    if (l2) l2.innerText = '🔴 स्टाफ PENDING';
+    if (l3) l3.innerText = '✅ स्टाफ Returned';
+    c1.innerText = sIss;
+    c2.innerText = sPen;
+    c3.innerText = sRet;
   }
+
+  window.setMlsv8DateMode = function(m) {
+    window._mlsv8DateMode = m;
+    applyDateFilterAndCounters();
+  };
 })();
 </script>
 </body>
