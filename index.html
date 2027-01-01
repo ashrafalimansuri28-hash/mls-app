@@ -8840,10 +8840,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     document.getElementById('mlsv8ConfNo').onclick = function() { pop.remove(); };
     document.getElementById('mlsv8ConfYes').onclick = function() { pop.remove(); if (onYes) onYes(); };
   }
-
   var origOpenStaffDetail = window.openMlsv8StaffDetail;
   if (typeof origOpenStaffDetail === 'function') {
     window.openMlsv8StaffDetail = function(name) {
+      var sInp = document.getElementById('mlsv8SearchInput');
+      if (sInp) sInp.value = '';
       window._mlsv8ActiveDetailStaff = name;
       origOpenStaffDetail.apply(this, arguments);
     };
@@ -8881,6 +8882,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   var origOpen = window.openMlsStaffStockScreen;
   if (typeof origOpen === 'function') {
     window.openMlsStaffStockScreen = function() {
+      var sInp = document.getElementById('mlsv8SearchInput');
+      if (sInp) sInp.value = '';
       window._mlsv8ActiveDetailStaff = '';
       origOpen.apply(this, arguments);
       setScannerDedicatedMode(false);
@@ -8889,6 +8892,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       if (typeof applyDateFilterAndCounters === 'function') applyDateFilterAndCounters();
     };
   }
+
+
 
   var origActivate = window.activateMlsv8Mode;
   if (typeof origActivate === 'function') {
@@ -9119,13 +9124,38 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var yyyy = now.getFullYear();
     var todayStr = dd + '-' + mm + '-' + yyyy;
 
-    var rows = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
-    var sIss = rows.length, sPen = 0, sRet = 0, visIdx = 0;
+      var rows = bodyEl.querySelectorAll('div[style*="border-radius:12px"]');
+    var sIss = 0, sPen = 0, sRet = 0;
+    var allRecsNow = (window._mlsv8LiveState && Array.isArray(window._mlsv8LiveState.records)) ? window._mlsv8LiveState.records : [];
+    var realOrderMap = {};
+    var ordCounter = 0;
 
+    allRecsNow.forEach(function(r) {
+      if (String(r.staffName || '').trim() === activeStaffName) {
+        sIss++;
+        var stUp = String(r.status || '').toUpperCase();
+        var isRetR = (stUp === 'RETURNED' || stUp === 'IN');
+        if (isRetR) sRet++; else sPen++;
+        var tR = String(r.returnTime || r.timestamp || '');
+        var showInMode = true;
+        if (mode === 'TODAY') {
+          if (isRetR && tR.indexOf('अभी') === -1 && tR.indexOf(todayStr) === -1) showInMode = false;
+        } else if (mode === 'PICK' && pickedDmy) {
+          if (tR.indexOf(pickedDmy) === -1) showInMode = false;
+        }
+        if (showInMode) {
+          ordCounter++;
+          realOrderMap[r.batteryCode] = ordCounter;
+        }
+      }
+    });
+
+    if (sIss === 0) sIss = rows.length;
+    var visIdx = 0;
     rows.forEach(function(row) {
       var t = row.innerText || '';
       var isRet = t.indexOf('RETURNED') !== -1;
-      if (isRet) sRet++; else sPen++;
+      if (allRecsNow.length === 0) { if (isRet) sRet++; else sPen++; }
 
       var showRow = true;
       if (mode === 'TODAY') {
@@ -9137,8 +9167,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       row.style.display = showRow ? 'flex' : 'none';
       if (showRow) {
         visIdx++;
+        var mCode = t.match(/🔋\s*([A-Z0-9]+)/);
+        var fixedNo = (mCode && realOrderMap[mCode[1]]) ? realOrderMap[mCode[1]] : visIdx;
         var bdg = row.querySelector('.mlsv8-sr-badge');
-        if (bdg) bdg.innerText = '#' + visIdx;
+        if (bdg) bdg.innerText = '#' + fixedNo;
       }
     });
 
@@ -9149,6 +9181,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     c2.innerText = sPen;
     c3.innerText = sRet;
   }
+
 
   window.setMlsv8DateMode = function(m) {
     window._mlsv8DateMode = m;
