@@ -8485,7 +8485,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         localStorage.setItem(key, phone);
       }
       var msg = '⚡ *MUSHARRAF LIGHTING SOLUTION*\n📋 *गोदाम बैटरी हैंडओवर रसीद*\n👷 स्टाफ: *' + d.staff + '*\n🔋 कुल बैटरी: *' + d.count + '*\n🕒 समय: ' + d.date + '\n\n*बैटरी लिस्ट:*\n' + d.codes.join(', ');
-           window.location.href = 'https://wa.me' + phone + '?text=' + encodeURIComponent(msg);
+              var encTxt = encodeURIComponent(msg);
+      window.location.href = 'whatsapp://send?phone=' + phone + '&text=' + encTxt;
+      setTimeout(function() {
+        if (document.hasFocus()) window.location.href = 'https://' + 'wa.' + 'me/' + phone + '?text=' + encTxt;
+
+      }, 900);
 
     }
 
@@ -8707,18 +8712,25 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (Object.keys(cachedCounts).length > 0) window._mlsCockpitStats = cachedCounts;
     var statsMap = window._mlsCockpitStats || {};
 
+     var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
+    var liveCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
+
     if (c1 && c2 && c3) {
       var l1 = c1.previousElementSibling;
       var l2 = c2.previousElementSibling;
       var l3 = c3.previousElementSibling;
-      var info = (staffName && statsMap[staffName]) ? statsMap[staffName] : { iss: 0, pen: 0, ret: 0 };
+      var baseInfo = (staffName && statsMap[staffName]) ? statsMap[staffName] : { iss: 0, pen: 0, ret: 0 };
+      var showIss = baseInfo.iss || (mode === 'OUT' ? liveCodes.length : 0);
+      var showPen = baseInfo.pen || (mode === 'OUT' ? liveCodes.length : 0);
+      var showRet = baseInfo.ret || (mode === 'IN' ? liveCodes.length : 0);
       if (l1) l1.innerText = staffName ? ('📦 ' + staffName + ' Issue') : '📦 Issue';
       if (l2) l2.innerText = '🔴 PENDING';
       if (l3) l3.innerText = '✅ Returned';
-      c1.innerText = info.iss;
-      c2.innerText = info.pen;
-      c3.innerText = info.ret;
+      c1.innerText = showIss;
+      c2.innerText = showPen;
+      c3.innerText = showRet;
     }
+
 
     var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
     var liveCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
