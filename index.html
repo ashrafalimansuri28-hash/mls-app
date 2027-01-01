@@ -8724,8 +8724,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
        var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
     var sessionCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
-    var allCachedRecs = [];
-    try { allCachedRecs = JSON.parse(localStorage.getItem('mls_godown_cached_records') || '[]'); } catch(e) {}
+      var allCachedRecs = [];
+    try {
+      var rawC = JSON.parse(localStorage.getItem('mlsv8_cache_v1') || '{}');
+      allCachedRecs = Array.isArray(rawC) ? rawC : (rawC.records || []);
+    } catch(e) {}
+
 
     var combinedList = [];
     var seenSet = {};
@@ -9128,10 +9132,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   var origLoadData = window.loadMlsv8Data;
   if (typeof origLoadData === 'function') {
     window.loadMlsv8Data = function() {
-      var hasCache = !!localStorage.getItem('mls_godown_cached_records');
-      origLoadData.call(this, !hasCache);
+      origLoadData.call(this, false);
     };
   }
+
 })();
 </script>
 </body>
