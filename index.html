@@ -8725,7 +8725,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
        var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
     var sessionCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
-    var allCachedRecs = (typeof mlsv8State !== 'undefined' && Array.isArray(mlsv8State.records)) ? mlsv8State.records : [];
+     var allCachedRecs = (window._mlsv8LiveState && Array.isArray(window._mlsv8LiveState.records)) ? window._mlsv8LiveState.records : [];
+
     if (allCachedRecs.length === 0) {
       try { allCachedRecs = JSON.parse(localStorage.getItem('mlsv8_records_cache') || '[]'); } catch(e) {}
     }
