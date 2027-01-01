@@ -8474,7 +8474,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       '🕒 समय: ' + d.date + '\n\n' +
       '*बैटरी लिस्ट:*\n' + d.codes.join(', ') + '\n\n' +
       '✅ कृपया गिनती चेक कर लें।';
-    window.open('https://wa.me' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+    var encoded = encodeURIComponent(msg);
+    var waUrl = 'https://wa.me' + phone + '?text=' + encoded;
+    window.location.href = 'whatsapp://send?phone=' + phone + '&text=' + encoded;
+    setTimeout(function() {
+      if (document.hasFocus()) window.location.href = waUrl;
+    }, 900);
   };
 
   function setScannerDedicatedMode(isScanning, mode) {
@@ -8614,8 +8619,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.openMlsStaffStockScreen = function() {
       origOpen.apply(this, arguments);
       setScannerDedicatedMode(false);
+      var titleEl = document.getElementById('mlsv8Title');
+      if (titleEl) titleEl.innerText = '🏭 गोदाम स्टॉक';
+      if (typeof applyDateFilterAndCounters === 'function') applyDateFilterAndCounters();
     };
   }
+
 
   var origActivate = window.activateMlsv8Mode;
   if (typeof origActivate === 'function') {
