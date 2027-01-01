@@ -8732,11 +8732,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
 
 
-    var mapKey = (mode === 'IN') ? ('IN_' + (staffName || 'ALL')) : ('OUT_' + (staffName || ''));
-    var liveCodes = (window._mlsLiveScannedMap && window._mlsLiveScannedMap[mapKey]) ? window._mlsLiveScannedMap[mapKey] : [];
     var headerTitle = (mode === 'IN')
       ? (staffName ? ('📥 ' + staffName + ' की वापस जमा बैटरियां (' + liveCodes.length + ')') : '📥 किसी भी स्टाफ की बैटरी स्कैन करें')
-      : (staffName ? ('⚡ ' + staffName + ' को अभी दी गई बैटरियां (' + liveCodes.length + '/' + window._mlsv8TargetCount + ')') : '👆 ऊपर से स्टाफ चुनें — बैटरियां यहाँ दिखेंगी');
+      : (staffName ? ('⚡ ' + staffName + ' की बैटरियां (' + liveCodes.length + '/' + window._mlsv8TargetCount + ')') : '👆 ऊपर से स्टाफ चुनें — बैटरियां यहाँ दिखेंगी');
 
     var chipsHtml = '';
     if (liveCodes.length === 0) {
@@ -8763,9 +8761,67 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       '</div>' + chipsHtml;
   }
 
+  function showStylishConfirm(msgText, onYes) {
+    var old = document.getElementById('mlsv8ConfirmPop');
+    if (old) old.remove();
+    var pop = document.createElement('div');
+    pop.id = 'mlsv8ConfirmPop';
+    pop.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,-apple-system,sans-serif;';
+    pop.innerHTML =
+      '<div style="background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f59e0b;border-radius:18px;padding:20px;max-width:340px;width:100%;text-align:center;box-shadow:0 15px 40px rgba(0,0,0,0.7);">' +
+        '<div style="font-size:32px;margin-bottom:6px;">⚠️</div>' +
+        '<div style="font-size:16px;font-weight:900;color:#f8fafc;line-height:1.4;">' + msgText + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;">' +
+          '<button type="button" id="mlsv8ConfNo" style="background:#334155;color:#f1f5f9;border:1px solid #475569;border-radius:11px;padding:11px;font-size:13px;font-weight:800;cursor:pointer;">❌ रद्द करें</button>' +
+          '<button type="button" id="mlsv8ConfYes" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;border-radius:11px;padding:11px;font-size:13px;font-weight:900;cursor:pointer;">✅ हाँ, जमा करें</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(pop);
+    document.getElementById('mlsv8ConfNo').onclick = function() { pop.remove(); };
+    document.getElementById('mlsv8ConfYes').onclick = function() { pop.remove(); if (onYes) onYes(); };
+  }
+
+  var origOpenStaffDetail = window.openMlsv8StaffDetail;
+  if (typeof origOpenStaffDetail === 'function') {
+    window.openMlsv8StaffDetail = function(name) {
+      window._mlsv8ActiveDetailStaff = name;
+      origOpenStaffDetail.apply(this, arguments);
+    };
+  }
+
+  var origSingleRet = window.returnSingleMlsv8;
+  if (typeof origSingleRet === 'function') {
+    window.returnSingleMlsv8 = function(code) {
+      var scanPanel = document.getElementById('mlsv8ScanPanel');
+      if (scanPanel && scanPanel.style.display !== 'none') {
+        origSingleRet.apply(this, arguments);
+        return;
+      }
+      var self = this, args = arguments;
+      showStylishConfirm('क्या आप बैटरी <span style="color:#38bdf8;">' + code + '</span> को वापस गोदाम में जमा करना चाहते हैं?', function() {
+        origSingleRet.apply(self, args);
+      });
+    };
+  }
+
+  var origAllRet = window.returnAllMlsv8Staff;
+  if (typeof origAllRet === 'function') {
+    window.returnAllMlsv8Staff = function() {
+      var sName = window._mlsv8ActiveDetailStaff || document.getElementById('mlsv8Title').innerText.replace('👷', '').trim();
+      var self = this, args = arguments;
+      var origConf = window.confirm;
+      window.confirm = function() { return true; };
+      showStylishConfirm('क्या आप <span style="color:#fbbf24;">' + sName + '</span> की सभी PENDING बैटरियां एक साथ गोदाम में जमा करना चाहते हैं?', function() {
+        origAllRet.apply(self, args);
+        window.confirm = origConf;
+      });
+    };
+  }
+
   var origOpen = window.openMlsStaffStockScreen;
   if (typeof origOpen === 'function') {
     window.openMlsStaffStockScreen = function() {
+      window._mlsv8ActiveDetailStaff = '';
       origOpen.apply(this, arguments);
       setScannerDedicatedMode(false);
       var titleEl = document.getElementById('mlsv8Title');
@@ -8792,14 +8848,20 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     };
   }
 
+  function restoreProperTitleAndView() {
+    setScannerDedicatedMode(false);
+    var titleEl = document.getElementById('mlsv8Title');
+    if (titleEl) {
+      titleEl.innerText = window._mlsv8ActiveDetailStaff ? ('👷 ' + window._mlsv8ActiveDetailStaff) : '🏭 गोदाम स्टॉक';
+    }
+    if (typeof renderMlsv8Main === 'function') renderMlsv8Main();
+  }
+
   var origClosePanel = window.closeMlsv8ScanPanel;
   if (typeof origClosePanel === 'function') {
     window.closeMlsv8ScanPanel = function() {
       origClosePanel.apply(this, arguments);
-      setScannerDedicatedMode(false);
-      var titleEl = document.getElementById('mlsv8Title');
-      if (titleEl) titleEl.innerText = '👷 गोदाम स्टॉक';
-      if (typeof renderMlsv8Main === 'function') renderMlsv8Main();
+      restoreProperTitleAndView();
     };
   }
 
@@ -8809,15 +8871,18 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var scanPanel = document.getElementById('mlsv8ScanPanel');
       if (scanPanel && scanPanel.style.display !== 'none') {
         if (typeof stopMlsv8Camera === 'function') stopMlsv8Camera();
-        setScannerDedicatedMode(false);
-        var titleEl = document.getElementById('mlsv8Title');
-        if (titleEl) titleEl.innerText = '👷 गोदाम स्टॉक';
-        if (typeof renderMlsv8Main === 'function') renderMlsv8Main();
+        restoreProperTitleAndView();
         return;
       }
+      window._mlsv8ActiveDetailStaff = '';
       origBack.apply(this, arguments);
+      var titleEl = document.getElementById('mlsv8Title');
+      if (titleEl && document.getElementById('mlsStaffStockScreen').style.display !== 'none') {
+        titleEl.innerText = '🏭 गोदाम स्टॉक';
+      }
     };
   }
+
 
   var origRender = window.renderMlsv8Main;
   if (typeof origRender === 'function') {
