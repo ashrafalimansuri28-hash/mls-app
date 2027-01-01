@@ -8477,13 +8477,46 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.open('https://wa.me' + phone + '?text=' + encodeURIComponent(msg), '_blank');
   };
 
-  function setScannerDedicatedMode(isScanning) {
+  function setScannerDedicatedMode(isScanning, mode) {
     var scanPanel = document.getElementById('mlsv8ScanPanel');
     var scrollBody = document.getElementById('mlsv8ScrollBody');
     var searchInp = document.getElementById('mlsv8SearchInput');
-    if (scanPanel) scanPanel.style.display = isScanning ? 'block' : 'none';
-    if (scrollBody) scrollBody.style.display = isScanning ? 'none' : 'block';
-    if (searchInp && searchInp.parentElement) searchInp.parentElement.style.display = isScanning ? 'none' : 'block';
+    var titleEl = document.getElementById('mlsv8Title');
+    var camBox = document.getElementById('mlsv8CamBox');
+    var pBtn = document.getElementById('mlsv8PhotoBtn');
+    var delBtn = document.getElementById('mlsv8DelPhotoBtn');
+    var pdfBtn = document.getElementById('mlsv8PdfBtn');
+    var retAllBtn = document.getElementById('mlsv8ReturnAllBtn');
+
+    if (isScanning) {
+      if (scanPanel) {
+        scanPanel.style.display = 'flex';
+        scanPanel.style.flexDirection = 'column';
+        scanPanel.style.justifyContent = 'center';
+        scanPanel.style.flex = '1';
+      }
+      if (camBox) {
+        camBox.style.width = '285px';
+        camBox.style.height = '285px';
+        camBox.style.margin = '14px auto';
+      }
+      if (scrollBody) scrollBody.style.display = 'none';
+      if (searchInp && searchInp.parentElement) searchInp.parentElement.style.display = 'none';
+      if (pBtn) pBtn.style.display = 'none';
+      if (delBtn) delBtn.style.display = 'none';
+      if (pdfBtn) pdfBtn.style.display = 'none';
+      if (retAllBtn) retAllBtn.style.display = 'none';
+      if (titleEl) {
+        titleEl.innerText = (mode === 'IN') ? '📥 गोदाम Scan Return' : '📤 गोदाम Scan Out';
+      }
+    } else {
+      if (scanPanel) {
+        scanPanel.style.display = 'none';
+        scanPanel.style.flex = 'none';
+      }
+      if (scrollBody) scrollBody.style.display = 'block';
+      if (searchInp && searchInp.parentElement) searchInp.parentElement.style.display = 'block';
+    }
   }
 
   var origOpen = window.openMlsStaffStockScreen;
@@ -8498,7 +8531,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   if (typeof origActivate === 'function') {
     window.activateMlsv8Mode = function(mode) {
       origActivate.apply(this, arguments);
-      setScannerDedicatedMode(true);
+      setScannerDedicatedMode(true, mode);
+    };
+  }
+
+  var origSelectChip = window.selectMlsv8ChipStaff;
+  if (typeof origSelectChip === 'function') {
+    window.selectMlsv8ChipStaff = function(name) {
+      origSelectChip.apply(this, arguments);
+      var titleEl = document.getElementById('mlsv8Title');
+      if (titleEl) titleEl.innerText = '📤 दें: ' + name;
     };
   }
 
@@ -8507,6 +8549,11 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     window.closeMlsv8ScanPanel = function() {
       origClosePanel.apply(this, arguments);
       setScannerDedicatedMode(false);
+      var titleEl = document.getElementById('mlsv8Title');
+      if (titleEl && titleEl.innerText.indexOf('गोदाम Scan') !== -1 || (titleEl && titleEl.innerText.indexOf('दें:') !== -1)) {
+        titleEl.innerText = '👷 गोदाम स्टॉक';
+      }
+      if (typeof renderMlsv8Main === 'function') renderMlsv8Main();
     };
   }
 
@@ -8517,6 +8564,9 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       if (scanPanel && scanPanel.style.display !== 'none') {
         if (typeof stopMlsv8Camera === 'function') stopMlsv8Camera();
         setScannerDedicatedMode(false);
+        var titleEl = document.getElementById('mlsv8Title');
+        if (titleEl) titleEl.innerText = '👷 गोदाम स्टॉक';
+        if (typeof renderMlsv8Main === 'function') renderMlsv8Main();
         return;
       }
       origBack.apply(this, arguments);
@@ -8540,6 +8590,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var c3 = document.getElementById('mlsv8AvailStock');
     if (!titleEl || !bodyEl || !c1 || !c2 || !c3) return;
 
+    var gridRow = c1.parentElement && c1.parentElement.parentElement;
     var l1 = c1.previousElementSibling;
     var l2 = c2.previousElementSibling;
     var l3 = c3.previousElementSibling;
@@ -8550,6 +8601,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     if (!isStaffOpen) {
       var oldBar = document.getElementById('mlsv8DateFilterBar');
       if (oldBar) oldBar.remove();
+
+      var totGodown = Number(localStorage.getItem('mls_godown_total_stock')) || 1000;
       var totIss = 0, totPen = 0, totRet = 0;
       var stCards = bodyEl.querySelectorAll('.mlsv8-stcard');
       stCards.forEach(function(sc) {
@@ -8560,16 +8613,37 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         if (r) totPen += parseInt(r.innerText.replace(/\D/g, '') || '0', 10);
         if (g) totRet += parseInt(g.innerText.replace(/\D/g, '') || '0', 10);
       });
-      if (l1) l1.innerText = '📦 कुल Issue';
-      if (l2) l2.innerText = '🔴 कुल PENDING';
-      if (l3) l3.innerText = '✅ कुल Returned';
-      c1.innerText = totIss;
-      c2.innerText = totPen;
-      c3.innerText = totRet;
+      var availGodown = Math.max(0, totGodown - totPen);
+
+      if (gridRow) gridRow.style.gridTemplateColumns = 'repeat(4,1fr)';
+      if (l1) l1.innerText = '🏭 कुल स्टॉक';
+      if (l2) l2.innerText = '✅ गोदाम बाकी';
+      if (l3) l3.innerText = '🔴 बाहर PENDING';
+      c1.innerText = totGodown;
+      c2.innerText = availGodown;
+      c3.innerText = totPen;
+
+      var c4Card = document.getElementById('mlsv8FourthCard');
+      if (!c4Card && gridRow) {
+        c4Card = document.createElement('div');
+        c4Card.id = 'mlsv8FourthCard';
+        c4Card.style.cssText = 'background:#132238;border:1px solid #1e40af;border-radius:12px;padding:8px 4px;text-align:center;';
+        c4Card.innerHTML = '<div style="font-size:10.5px;color:#93c5fd;font-weight:700;">📦 कुल Issue</div><div id="mlsv8FourthVal" style="font-size:17px;font-weight:950;color:#60a5fa;margin-top:2px;">0</div>';
+        gridRow.appendChild(c4Card);
+      }
+      if (c4Card) {
+        c4Card.style.display = 'block';
+        var v4 = document.getElementById('mlsv8FourthVal');
+        if (v4) v4.innerText = totIss;
+      }
       return;
     }
 
-    // Staff Detail View: Inject Date Filter Bar
+    // Staff Detail View
+    var c4Hide = document.getElementById('mlsv8FourthCard');
+    if (c4Hide) c4Hide.style.display = 'none';
+    if (gridRow) gridRow.style.gridTemplateColumns = 'repeat(3,1fr)';
+
     var filterBar = document.getElementById('mlsv8DateFilterBar');
     if (!filterBar) {
       filterBar = document.createElement('div');
@@ -8642,3 +8716,4 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 </script>
 </body>
 </html>
+
